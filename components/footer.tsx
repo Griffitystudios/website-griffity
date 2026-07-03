@@ -47,12 +47,13 @@ const Footer = () => {
   return (
     <footer
       id="contact-us"
-      className="relative w-full max-w-screen-3xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 xl:px-14 mt-16 pt-12 pb-8 text-white "
+      className="relative mt-16 w-full text-white"
       aria-label="Footer with contact information and social links"
     >
-      <div className="flex flex-col  lg:flex-row lg:justify-between gap-12 lg:gap-8">
-        {/* Brand + registration + badge */}
-        <div className="flex flex-col gap-4 max-w-sm">
+      <div className="w-full bg-[#040D12]">
+        <div className="mx-auto flex flex-col gap-12 px-4 py-12 sm:px-6 md:px-8 lg:flex-row lg:justify-between lg:gap-8 lg:px-12 xl:px-14 max-w-screen-3xl">
+          {/* Brand + registration + badge */}
+          <div className="flex flex-col gap-4 max-w-sm">
           <p className={`text-3xl sm:text-4xl font-semibold ${montserrat.className}`}>
             GRIFFITY<span className="font-light">STUDIOS</span>
           </p>
@@ -122,15 +123,15 @@ const Footer = () => {
               ))}
             </ul>
           </nav>
+          </div>
         </div>
       </div>
 
-      {/* Contact details + social icons row */}
-    
       {/* Copyright */}
-      <div className="flex w-full text-center justify-between items-center text-white/70 text-sm sm:text-base mt-8">
-        <p>© {new Date().getFullYear()} Griffity Studios Pvt. Ltd. All Rights Reserved.</p>
-         <Link
+      <div className="w-full bg-[#040B0F]">
+        <div className="mx-auto flex flex-col items-center justify-between gap-4 px-4 py-6 text-center text-sm text-white/70 sm:flex-row sm:px-6 sm:text-base md:px-8 lg:px-12 xl:px-14 max-w-screen-3xl">
+          <p>© {new Date().getFullYear()} Griffity Studios Pvt. Ltd. All Rights Reserved.</p>
+          <Link
             href="https://techbehemoths.com/company/griffity-studios"
             target="_blank"
             rel="noopener noreferrer"
@@ -143,6 +144,7 @@ const Footer = () => {
               height={40}
             />
           </Link>
+        </div>
       </div>
     </footer>
   );

@@ -56,7 +56,7 @@ export function StorySection() {
             together with
           </motion.h2>
           <motion.h2
-            className="text-[#F59E0B] text-6xl xl:text-7xl font-bold leading-tight mb-8"
+            className="text-primary text-6xl xl:text-7xl font-bold leading-tight mb-8"
             variants={itemVariants}
           >
             heart & soul

@@ -138,7 +138,7 @@ const Page = () => {
         </p>
         <Loader />
         <Hero />
-        <div className="relative overflow-hidden">
+        <div className=" overflow-hidden">
           {/* <GradientRec /> */}
           <About />
           {/* <Clientnumber /> */}
@@ -153,10 +153,9 @@ const Page = () => {
         <Client />
         <Testimonial />
         <div className="relative overflow-hidden max-w-screen-3xl mx-auto">
-     
           <JoinUs />
-          <Footer />
         </div>
+        <Footer />
       </main>
     </>
   );

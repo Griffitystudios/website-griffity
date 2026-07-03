@@ -37,7 +37,8 @@ export async function POST(req: Request) {
     const name = data.get("name") || data.get("fullName");
     const email = data.get("email");
     const contact = data.get("contact");
-    const message = data.get("message") || data.get("coverLetter");
+    const message =
+      data.get("message") || data.get("coverLetter") || data.get("Message");
     const attachment = data.get("attachment") as File | null;
 
     // Validation

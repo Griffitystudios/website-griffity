@@ -192,12 +192,12 @@ const JoinUs = () => {
             </div>
           </div>
 
-          <label htmlFor="coverLetter" className="block text-sm sm:text-2xl mb-2 text-white/90">
+          <label htmlFor="message" className="block text-sm sm:text-2xl mb-2 text-white/90">
            Your Message
           </label>
           <textarea
-            id="Message"
-            name="Message"
+            id="message"
+            name="message"
             rows={5}
             className="mb-6 pb-2 border-b-2 border-primary text-sm sm:text-2xl focus:border-primary outline-none transition-colors w-full bg-transparent text-white resize-none placeholder-white/40"
             placeholder="Tell Us About Your Needs............."
