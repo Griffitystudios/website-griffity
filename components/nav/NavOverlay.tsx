@@ -97,7 +97,7 @@ export default function NavOverlay({
 
 
     return (
-        <div className={`relative z-30`}>
+        <div className={` z-30`}>
             {/* ── SVG Filter Definitions ── */}
             <svg style={{ display: 'none' }} xmlns="http://www.w3.org/2000/svg">
                 <defs>

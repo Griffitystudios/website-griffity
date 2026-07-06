@@ -131,7 +131,7 @@ const Page = () => {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
       />
-      <main className="relative ">
+      <main className=" ">
 
         <h4 className="sr-only">Griffity Studios | Creative Branding & Web Development in Nepal</h4>
         <p className="sr-only">
