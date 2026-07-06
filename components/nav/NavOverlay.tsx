@@ -145,7 +145,6 @@ export default function NavOverlay({
             </button>
 
             {/* ── Sticky navbar — slides in after scroll ── */}
-            {/* ── Sticky navbar — slides in after scroll ── */}
             <div
                 className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between pl-6 md:pl-12 pr-15 pb-10 pt-10 transition-all duration-300 ${scrolled && !open
                     ? "opacity-100 translate-y-0"
@@ -199,20 +198,22 @@ export default function NavOverlay({
                 </div>
             </div>
 
-            {/* ── Top Left Logo ── */}
-            {griffityLogo && (
-                <Link
-                    href="/"
-                    className={`top-5 left-6 md:top-10 relative md:left-12 transition-opacity block duration-300 ${scrolled && !open ? "opacity-0 pointer-events-none" : "opacity-100"
-                        }`}
-                >
-                    <img
-                        src="/logos/griffity.png"
-                        alt="Griffity Studios logo"
-                        className="w-8 sm:w-7 md:w-9 h-auto ml-5"
-                    />
-                </Link>
-            )}
+           {/* ── Top Left Logo ── */}
+{griffityLogo && (
+    <Link
+        href="/"
+        aria-label="Home"
+        className={`fixed top-5 left-6 md:top-10 md:left-12 z-40 block transition-opacity duration-300 ${
+            scrolled || open ? "opacity-0 pointer-events-none" : "opacity-100"
+        }`}
+    >
+        <img
+            src="/logos/griffity.png"
+            alt="Griffity Studios logo"
+            className="w-8 sm:w-7 md:w-9 h-auto"
+        />
+    </Link>
+)}
 
 
             {/* ── Fullscreen overlay ── */}
