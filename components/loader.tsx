@@ -27,7 +27,7 @@ export default function Loader() {
   if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-50 h-full w-full overflow-hidden">
+    <div className="fixed inset-0 z-[100] h-full w-full overflow-hidden">
       <motion.div
         className={`absolute inset-0 flex h-full w-full items-center justify-center ${montserrat.className} bg-[#020608]`}
         style={{ willChange: "transform" }}
