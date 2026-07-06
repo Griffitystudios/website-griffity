@@ -58,9 +58,10 @@ const Footer = () => {
             GRIFFITY<span className="font-light">STUDIOS</span>
           </p>
           <p className="text-sm sm:text-base text-white/70 leading-relaxed">
-            Registered with the Office of the Company Registrar (OCR), Nepal
-            <br />
-            Reg. No. 351010/81/82
+Griffity Studios Pvt Ltd <br />
+Company Reg. No.: 3510108182 <br />
+            Mahalaxmisthan, Lalitpur-14 <br />
+Bagmati Province, Nepal   
           </p>
 
          
