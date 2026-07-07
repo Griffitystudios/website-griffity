@@ -86,7 +86,7 @@ ${message}
   // ----- ✉️ 4. Send Email -----
   try {
     await transporter.sendMail({
-      from: `"HeyJob Form" <${process.env.SENDER_MAIL}>`,
+      from: `"Work at Form" <${process.env.SENDER_MAIL}>`,
       to: process.env.CONTACT_RECEIVER,
       subject,
       text,
