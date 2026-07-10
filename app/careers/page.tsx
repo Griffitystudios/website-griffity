@@ -70,10 +70,7 @@ const Page = () => {
       <HeroSectionCareers />
       <StorySection />
       <JobOpeningsSection />
-      <div className="relative overflow-hidden max-w-screen-3xl mx-auto">
-        <JobForm />
-        <Footer />
-      </div>
+      <Footer />
     </section>
   );
 };

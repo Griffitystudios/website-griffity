@@ -131,7 +131,7 @@ const Page = () => {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
       />
-      <main className="relative ">
+      <main className=" ">
 
         <h4 className="sr-only">Griffity Studios | Creative Branding & Web Development in Nepal</h4>
         <p className="sr-only">
@@ -139,7 +139,7 @@ const Page = () => {
         </p>
         <Loader />
         <Hero />
-        <div className="relative overflow-hidden">
+        <div className=" overflow-hidden">
           {/* <GradientRec /> */}
           <About />
           {/* <Clientnumber /> */}
@@ -155,10 +155,9 @@ const Page = () => {
         <Client />
         <Testimonial />
         <div className="relative overflow-hidden max-w-screen-3xl mx-auto">
-     
           <JoinUs />
-          <Footer />
         </div>
+        <Footer />
       </main>
     </>
   );

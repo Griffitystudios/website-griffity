@@ -2,6 +2,12 @@
 import Image from "next/image";
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
+import { Caveat } from "next/font/google";
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+});
 
 export function StorySection() {
   const ref = useRef(null);
@@ -56,7 +62,7 @@ export function StorySection() {
             together with
           </motion.h2>
           <motion.h2
-            className="text-[#F59E0B] text-6xl xl:text-7xl font-bold leading-tight mb-8"
+            className="text-primary text-6xl xl:text-7xl font-bold leading-tight mb-8"
             variants={itemVariants}
           >
             heart & soul
@@ -73,23 +79,45 @@ export function StorySection() {
           </motion.p>
         </motion.div>
 
-        {/* Right Column: Image */}
+        {/* Right Column: Polaroid Photo Card */}
         <motion.div
-  className="relative flex flex-1 justify-center lg:ml-0 w-full max-h-96 md:max-h-[500px] lg:max-h-full md:justify-end md:col-span-2"
-  variants={itemVariants}
+          className="relative flex justify-center md:justify-end lg:col-span-2 w-full py-10"
+          variants={itemVariants}
+        >
+       <motion.div
+  className="relative bg-[#f2efe9] p-4 pb-6 rounded-sm shadow-2xl w-full max-w-[480px] rotate-[8deg]"
+  whileHover={{ rotate: 4, scale: 1.02 }}
+  transition={{ type: "spring", stiffness: 200, damping: 15 }}
 >
-  {/* Dark overlay */}
-  <div className="absolute inset-0 bg-[#081c26] bg-opacity-20 rounded-lg z-10" />
+  {/* Tape - translucent with zigzag top & bottom */}
+  <div
+    className="absolute -top-12 left-1/2 -translate-x-1/2 w-12 h-24 z-20 rotate-[10deg] bg-gradient-to-br from-amber-400/70 via-amber-500/60 to-amber-600/70 shadow-sm backdrop-blur-[0.5px]"
+    style={{
+      clipPath:
+        "polygon(0% 12%, 10% 0%, 20% 12%, 30% 0%, 40% 12%, 50% 0%, 60% 12%, 70% 0%, 80% 12%, 90% 0%, 100% 12%, 100% 88%, 90% 100%, 80% 88%, 70% 100%, 60% 88%, 50% 100%, 40% 88%, 30% 100%, 20% 88%, 10% 100%, 0% 88%)",
+    }}
+  />
 
-  <Image
-  src="/images/careers/Life_at_griffity.jpg"
-  alt="Group of team members collaborating at a table"
-  width={700}
-  height={1200}
-  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-  className="rounded-lg shadow-lg object-cover w-full h-auto z-0"
-/>
+  {/* Photo with blue border */}
+  <div className="relative rounded-[2px] overflow-hidden">
+    <Image
+      src="/images/careers/Life_at_griffity.jpg"
+      alt="Group of team members collaborating at a table"
+      width={760}
+      height={520}
+      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+      className="object-cover w-full h-auto"
+    />
+  </div>
+
+  {/* Handwritten caption */}
+  <p
+    className={`${caveat.className} text-center text-2xl sm:text-3xl text-neutral-900 mt-2 -rotate-2`}
+  >
+    life at griffity
+  </p>
 </motion.div>
+        </motion.div>
       </div>
     </motion.section>
   );
