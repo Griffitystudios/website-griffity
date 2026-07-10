@@ -165,7 +165,7 @@ export default function Portfolio() {
 
                 <motion.div className=" flex flex-col items-center justify-center mt-10 sm:mt-12 lg:mt-14" {...fadeUp(0.25)}>
                     <Link
-                        href="#clients"
+                        href="/portfolio"
                         className="flex w-1/4 items-center justify-center rounded-xl bg-primary px-6 py-4 sm:py-5 text-sm sm:text-base font-bold tracking-[0.12em] uppercase text-body transition-colors hover:bg-primary/90"
                     >
                         Explore Works
