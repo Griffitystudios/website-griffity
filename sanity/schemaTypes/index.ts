@@ -14,7 +14,7 @@ import {textImageBlock} from './objects/blocks/textImage'
 import {quoteBlock} from './objects/blocks/quote'
 import {galleryBlock} from './objects/blocks/gallery'
 import {posterGridBlock} from './objects/blocks/posterGrid'
-import {flowerShowcaseBlock} from './objects/blocks/flowerShowcase'
+
 import {project} from './documents/project'
 
 export const schema: { types: SchemaTypeDefinition[] } = {
@@ -34,6 +34,5 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     quoteBlock,
     galleryBlock,
     posterGridBlock,
-    flowerShowcaseBlock,
   ],
 }
