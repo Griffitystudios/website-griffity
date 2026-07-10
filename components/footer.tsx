@@ -15,7 +15,7 @@ import { montserrat } from "@/fonts";
 import Link from "next/link";
 
 const quickLinks = [
-  { label: "Career", href: "/careers" },
+  { label: "Career", href: "/career" },
   { label: "Portfolio", href: "/portfolio" },
   { label: "About Us", href: "/about" },
   { label: "Services", href: "/services" },
@@ -29,8 +29,9 @@ const connectLinks = [
 ];
 
 const legalLinks = [
-  { label: "Terms", href: "/terms" },
-  { label: "Privacy", href: "/privacy" },
+  { label: "Terms of Service", href: "/terms-of-service" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Cookie Policy", href: "/cookie-policy" },
 ];
 
 const socialIcons = [
@@ -59,7 +60,7 @@ const Footer = () => {
           </p>
           <p className="text-sm sm:text-base text-white/70 leading-relaxed">
 Griffity Studios Pvt Ltd <br />
-Company Reg. No.: 3510108182 <br />
+Company Reg. No.: 3510108182<br />
             Mahalaxmisthan, Lalitpur-14 <br />
 Bagmati Province, Nepal   
           </p>

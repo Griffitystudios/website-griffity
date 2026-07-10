@@ -9,6 +9,14 @@ html {
   scroll-behavior: smooth;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @layer components {
   .heading-h1 {
     @apply text-[5rem]/none xs:text-[3.2rem] xsm:text-[4rem] sm:text-[4.375rem]/none md:text-[5.5rem]/none xl:text-h1/none;
