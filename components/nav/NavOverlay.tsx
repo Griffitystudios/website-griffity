@@ -101,7 +101,7 @@ export default function NavOverlay({
             {/* ── SVG Filter Definitions ── */}
             <svg style={{ display: 'none' }} xmlns="http://www.w3.org/2000/svg">
                 <defs>
-                    <filter id="lg-nav" x="-5%" y="-20%" width="110%" height="140%" color-interpolation-filters="sRGB">
+                    <filter id="lg-nav" x="-5%" y="-20%" width="110%" height="140%" colorInterpolationFilters="sRGB">
                         {navMapUrl && (
                             <feImage href={navMapUrl} x="0" y="0" width="100%" height="100%"
                                 result="dispMap" preserveAspectRatio="none" />
@@ -111,7 +111,7 @@ export default function NavOverlay({
                         <feComposite in="displaced" in2="SourceGraphic" operator="in" />
                     </filter>
 
-                    <filter id="lg-panel" x="-5%" y="-2%" width="110%" height="104%" color-interpolation-filters="sRGB">
+                    <filter id="lg-panel" x="-5%" y="-2%" width="110%" height="104%" colorInterpolationFilters="sRGB">
                         {panelMapUrl && (
                             <feImage href={panelMapUrl} x="0" y="0" width="100%" height="100%"
                                 result="dispMap" preserveAspectRatio="none" />
