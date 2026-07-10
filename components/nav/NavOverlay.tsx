@@ -2,15 +2,12 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { usePathname } from "next/navigation";
+import { motion, AnimatePresence, type Variants, easeIn, easeOut  } from "framer-motion";
 import { montserrat } from "@/fonts";
 import { generateLiquidGlassMap } from "@/utils/liquidGlassFilter";
 
 import type { NavLink, NavContact, NavSocials } from "./Nav";
 import Image from "next/image";
-
-const BLACK_PAGES = [""];
 
 interface NavOverlayProps {
     brandName: string;
@@ -23,26 +20,49 @@ interface NavOverlayProps {
 }
 
 // Animation variants
-const panelVariants = {
-    left: {
-        hidden: { x: "-100%", opacity: 0 },
-        visible: { x: "0%", opacity: 1, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } },
-        exit: { x: "-100%", opacity: 0, transition: { duration: 0.45, ease: [0.55, 0, 0.84, 0] } },
+const panelVariants: Record<string, Variants> = {
+  left: {
+    hidden: { x: "-100%", opacity: 0 },
+    visible: {
+      x: "0%",
+      opacity: 1,
+      transition: {
+        duration: 0.6,
+        ease: easeOut,
+      },
     },
-    right: {
-        hidden: { x: "100%", opacity: 0 },
-        visible: { x: "0%", opacity: 1, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } },
-        exit: { x: "100%", opacity: 0, transition: { duration: 0.45, ease: [0.55, 0, 0.84, 0] } },
+    exit: {
+      x: "-100%",
+      opacity: 0,
+      transition: {
+        duration: 0.45,
+        ease: easeIn,
+      },
     },
+  },
+  right: {
+    hidden: { x: "100%", opacity: 0 },
+    visible: {
+      x: "0%",
+      opacity: 1,
+      transition: {
+        duration: 0.6,
+        ease: easeOut,
+      },
+    },
+    exit: {
+      x: "100%",
+      opacity: 0,
+      transition: {
+        duration: 0.45,
+        ease: easeIn,
+      },
+    },
+  },
 };
 
-const illustrationVariants = {
-    hidden: { opacity: 0, scale: 0.92 },
-    visible: { opacity: 1, scale: 1, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.4 } },
-    exit: { opacity: 0, scale: 0.95, transition: { duration: 0.25 } },
-};
 
-const linkContainerVariants = {
+const linkContainerVariants: Variants = {
     visible: {
         transition: { staggerChildren: 0.06, delayChildren: 0.3 },
     },
@@ -51,13 +71,13 @@ const linkContainerVariants = {
     },
 };
 
-const linkItemVariants = {
+const linkItemVariants: Variants = {
     hidden: { y: 24, opacity: 0 },
     visible: { y: 0, opacity: 1, transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] } },
     exit: { y: -16, opacity: 0, transition: { duration: 0.25, ease: [0.55, 0, 0.84, 0] } },
 };
 
-const bottomVariants = {
+const bottomVariants: Variants = {
     hidden: { y: 16, opacity: 0 },
     visible: { y: 0, opacity: 1, transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1], delay: 0.5 } },
     exit: { y: 12, opacity: 0, transition: { duration: 0.2, ease: [0.55, 0, 0.84, 0] } },

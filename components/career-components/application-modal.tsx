@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, type Variants } from "framer-motion";
 import ReCAPTCHA from "react-google-recaptcha";
 import { generateLiquidGlassMap } from "@/utils/liquidGlassFilter";
 import type { Job } from "@/app/data/jobs-data";
@@ -12,25 +12,25 @@ interface ApplicationModalProps {
   onClose: () => void;
 }
 
-const overlayVariants = {
+const overlayVariants: Variants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { duration: 0.3 } },
   exit: { opacity: 0, transition: { duration: 0.25 } },
 };
 
-const panelVariants = {
+const panelVariants: Variants = {
   hidden: { opacity: 0, scale: 0.94, y: 24 },
   visible: {
     opacity: 1,
     scale: 1,
     y: 0,
-    transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
+    transition: { duration: 0.45, ease: "circOut" },
   },
   exit: {
     opacity: 0,
     scale: 0.96,
     y: 12,
-    transition: { duration: 0.25, ease: [0.55, 0, 0.84, 0] },
+    transition: { duration: 0.25, ease: "circIn" },
   },
 };
 

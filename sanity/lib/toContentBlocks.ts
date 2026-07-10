@@ -1,4 +1,4 @@
-import type { ContentBlock } from "@/lib/works/types"; // adjust to your actual types.ts path
+
 
 /**
  * Sanity object names are camelCase (imagePair, textImage, posterGrid,
@@ -7,6 +7,23 @@ import type { ContentBlock } from "@/lib/works/types"; // adjust to your actual 
  * ("image-pair", "text-image", "poster-grid", "flower-showcase").
  * This adapter is the single place that bridges the two.
  */
+
+type ContentBlockType =
+  | "heading"
+  | "paragraph"
+  | "image"
+  | "image-pair"
+  | "text-image"
+  | "quote"
+  | "gallery"
+  | "poster-grid"
+  | "flower-showcase";
+
+type ContentBlock = {
+  type: ContentBlockType;
+  [key: string]: unknown;
+};
+
 const TYPE_MAP: Record<string, ContentBlock["type"]> = {
   heading: "heading",
   paragraph: "paragraph",

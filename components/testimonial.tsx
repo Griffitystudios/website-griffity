@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, type Variants  } from "framer-motion";
 import { generateLiquidGlassMap } from "@/utils/liquidGlassFilter";
 import Image from "next/image";
 
@@ -117,7 +117,7 @@ export default function Testimonial() {
   const swipeConfidenceThreshold = 10000;
   const swipePower = (offset: number, velocity: number) => Math.abs(offset) * velocity;
 
-  const slideVariants = {
+  const slideVariants: Variants = {
     enter: (dir: number) => ({ x: dir > 0 ? 300 : -300, opacity: 0, scale: 0.95 }),
     center: {
       zIndex: 1, x: 0, opacity: 1, scale: 1,
