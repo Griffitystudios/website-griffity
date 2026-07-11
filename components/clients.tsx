@@ -17,7 +17,7 @@ const pairedClients: PairedClient[] = [
   { name: "gurukul", text: "GURUKUL ACADEMY" },
   { name: "opera", text: "OPERA ENGINEERING CONSULTANCY" },
   { name: "majestic", text: "MAJESTIC GROUP" },
-  { name: "sukoon", text: "SUKOON" },
+  { name: "sattya-logo", text: "SATTYA MEDIA ARTS COLLECTIVE" },
   { name: "nepakids", text: "NEPAKIDS" },
     { name: "bstax", text: "BS TAX ACCOUNTANTS" },
 ];
