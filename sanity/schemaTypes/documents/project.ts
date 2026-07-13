@@ -99,7 +99,6 @@ export const project = defineType({
         { type: "quote" },
         { type: "gallery" },
         { type: "posterGrid" },
-        { type: "flowerShowcase" },
       ],
     }),
 

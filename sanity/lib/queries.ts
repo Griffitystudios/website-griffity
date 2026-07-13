@@ -16,8 +16,6 @@ export const PROJECTS_LIST_QUERY = groq`
   category,
   year,
   offsetTop,
-  flowerType,
-  bgClass,
   "thumbnail": thumbnail.asset->url
 }
 `;
@@ -35,9 +33,7 @@ export const PROJECT_BY_SLUG_QUERY = groq`
   category,
   role,
   tech,
-  bgClass,
   offsetTop,
-  flowerType,
   "thumbnail": thumbnail.asset->url,
   content[]{
     _type,
@@ -61,8 +57,7 @@ export const PROJECT_BY_SLUG_QUERY = groq`
     },
     _type == "posterGrid" => {
       items[]{ title, "image": image ${imageWithAspectProjection} }
-    },
-    _type == "flowerShowcase" => { flowerType, bgClass, isSpecial }
+    }
   }
 }
 `;

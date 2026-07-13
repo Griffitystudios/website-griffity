@@ -1,10 +1,10 @@
 
 
 /**
- * Sanity object names are camelCase (imagePair, textImage, posterGrid,
- * flowerShowcase) because GROQ/Studio don't allow hyphens in _type names.
+ * Sanity object names are camelCase (imagePair, textImage, posterGrid)
+ * because GROQ/Studio don't allow hyphens in _type names.
  * The frontend ContentBlock union uses hyphenated `type` strings
- * ("image-pair", "text-image", "poster-grid", "flower-showcase").
+ * ("image-pair", "text-image", "poster-grid").
  * This adapter is the single place that bridges the two.
  */
 
@@ -16,8 +16,7 @@ type ContentBlockType =
   | "text-image"
   | "quote"
   | "gallery"
-  | "poster-grid"
-  | "flower-showcase";
+  | "poster-grid";
 
 type ContentBlock = {
   type: ContentBlockType;
@@ -33,7 +32,6 @@ const TYPE_MAP: Record<string, ContentBlock["type"]> = {
   quote: "quote",
   gallery: "gallery",
   posterGrid: "poster-grid",
-  flowerShowcase: "flower-showcase",
 };
 
 // Raw shape coming back from PROJECT_BY_SLUG_QUERY (lib/queries.ts).
