@@ -11,19 +11,21 @@ import { useEffect, useRef, useState } from "react";
 
 function ServiceArrowIcon({ className }: { className?: string }) {
     return (
-        <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+    <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
             className={className}
-            aria-hidden="true"
-        >
-            <path d="M7 17L17 7" />
-            <path d="M9 7h8v8" />
-        </svg>
+    aria-hidden="true"
+>
+
+    <path d="M4 12h16" /> 
+    <path d="M12 6l8 6-8 6" />
+</svg>
+
     );
 }
 

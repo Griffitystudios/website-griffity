@@ -1,161 +1,162 @@
-import {remark} from "remark";
-import remarkGfm from "remark-gfm";   
-import html from "remark-html";
+import type { ArticleItem } from "@/types";
+import { groq } from "next-sanity";
+import { toHTML } from "@portabletext/to-html";
 
+import { client } from "@/sanity/lib/client";
+import { urlFor } from "@/sanity/lib/image";
 
+const BLOG_POST_LIST_QUERY = groq`
+*[_type == "post" && defined(slug.current)] | order(publishedAt desc, _createdAt desc) {
+  _id,
+  title,
+  "slug": slug.current,
+  "excerpt": coalesce(excerpt, ""),
+  publishedAt,
+  "author": author->name,
+  "tags": categories[]->title,
+  "imageUrl": mainImage.asset->url,
+  "category": categories[0]->title,
+  body
+}
+`;
 
+const BLOG_POST_BY_SLUG_QUERY = groq`
+*[_type == "post" && slug.current == $slug][0] {
+  _id,
+  title,
+  "slug": slug.current,
+  "excerpt": coalesce(excerpt, ""),
+  publishedAt,
+  "author": author->name,
+  "tags": categories[]->title,
+  "imageUrl": mainImage.asset->url,
+  "category": categories[0]->title,
+  body
+}
+`;
 
-export async function getArticleData(
-  slug: string
-): Promise<(ArticleItem & { content: string; category?: string; slug?: string }) | null> {
-  const fileNames = fs.readdirSync(articlesDirectory);
+const escapeHtml = (value: string) =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 
-  let matched: { fileName: string; fileContents: string; matterResult: ReturnType<typeof matter> } | null = null;
+const renderTable = (value: { rows?: Array<{ cells?: string[] }> }) => {
+  const rows = value.rows ?? [];
 
-  for (const fileName of fileNames) {
-    const idFromFile = fileName.replace(/\.md$/, "");
-    const fullPath = path.join(articlesDirectory, fileName);
-    const fileContents = fs.readFileSync(fullPath, "utf-8");
-    const matterResult = matter(fileContents);
-    const slugField = matterResult.data.slug || idFromFile;
-
-    if (slugField === slug || idFromFile === slug || fileName.includes(slug)) {
-      matched = { fileName, fileContents, matterResult };
-      break;
-    }
+  if (!rows.length) {
+    return "";
   }
 
-  if (!matched) return null;
+  const body = rows
+    .map((row) => {
+      const cells = row.cells ?? [];
+      const cellsMarkup = cells
+        .map((cell) => `<td>${escapeHtml(cell ?? "")}</td>`)
+        .join("");
 
-  const { fileName, fileContents, matterResult } = matched;
-  const id = fileName.replace(/\.md$/, "");
-  const slugField = matterResult.data.slug || id;
+      return `<tr>${cellsMarkup}</tr>`;
+    })
+    .join("");
 
-  // Excerpt: first paragraph after frontmatter
-  const excerptMatch = fileContents.split("---")[2]?.match(/\n([^#\n][^\n]*)/);
-  const excerpt = excerptMatch ? excerptMatch[1].trim() : "";
+  return `<table class="not-prose w-full overflow-hidden rounded-xl border border-slate-700/50 my-8"><tbody>${body}</tbody></table>`;
+};
 
-  // PublishedAt: use 'date' from frontmatter, fallback to empty string
-  const publishedAt = matterResult.data.date || "";
+const serializePortableText = async (body: unknown[] | null | undefined) => {
+  if (!body?.length) {
+    return "";
+  }
 
-  // Author: from frontmatter or default
-  const author = matterResult.data.author || "Griffity Studios";
+  return toHTML(body as any, {
+    components: {
+      block: {
+        normal: ({ children }: { children?: string }) => `<p>${children ?? ""}</p>`,
+        h1: ({ children }: { children?: string }) => `<h1>${children ?? ""}</h1>`,
+        h2: ({ children }: { children?: string }) => `<h2>${children ?? ""}</h2>`,
+        h3: ({ children }: { children?: string }) => `<h3>${children ?? ""}</h3>`,
+        h4: ({ children }: { children?: string }) => `<h4>${children ?? ""}</h4>`,
+        h5: ({ children }: { children?: string }) => `<h5>${children ?? ""}</h5>`,
+        h6: ({ children }: { children?: string }) => `<h6>${children ?? ""}</h6>`,
+        blockquote: ({ children }: { children?: string }) => `<blockquote>${children ?? ""}</blockquote>`,
+      },
+      marks: {
+        strong: ({ children }: { children?: string }) => `<strong>${children ?? ""}</strong>`,
+        em: ({ children }: { children?: string }) => `<em>${children ?? ""}</em>`,
+        underline: ({ children }: { children?: string }) => `<u>${children ?? ""}</u>`,
+        code: ({ children }: { children?: string }) => `<code>${children ?? ""}</code>`,
+        link: ({ children, value }: { children?: string; value?: { href?: string } }) => {
+          const href = value?.href ? escapeHtml(value.href) : "#";
+          return `<a href="${href}" target="_blank" rel="noreferrer noopener">${children ?? ""}</a>`;
+        },
+      },
+      types: {
+        image: ({ value }: { value?: { asset?: unknown; alt?: string } }) => {
+          const src = value?.asset ? urlFor(value as any).url() : "";
+          const alt = value?.alt ? escapeHtml(value.alt) : "";
+          return `<figure class="my-8"><img src="${src}" alt="${alt}" class="rounded-2xl border border-slate-700/50 shadow-2xl" /></figure>`;
+        },
+        code: ({ value }: { value?: { code?: string; language?: string } }) => {
+          const code = escapeHtml(value?.code ?? "");
+          const language = escapeHtml(value?.language ?? "typescript");
+          return `<pre class="overflow-x-auto rounded-xl border border-slate-700/50 bg-slate-950/70 p-4 my-8"><code class="language-${language}">${code}</code></pre>`;
+        },
+        divider: () => `<hr class="my-8 border-slate-700/50" />`,
+        table: ({ value }: { value?: { rows?: Array<{ cells?: string[] }> } }) => renderTable(value ?? {}),
+      },
+    },
+  });
+};
 
-  // Read time: estimate by word count (200 words/minute)
-  const contentMd = fileContents.replace(/^---[\s\S]*?---/, "").trim();
-  const wordCount = contentMd.split(/\s+/).length;
-  const readTime = Math.max(1, Math.round(wordCount / 200));
+const getReadTime = (content?: string) => {
+  const wordCount = (content ?? "").trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(wordCount / 200));
+};
 
-  // Tags: from frontmatter or empty array
-  const tags = matterResult.data.tags || [];
+const mapPostToArticle = (post: any): ArticleItem => ({
+  id: post._id,
+  title: post.title,
+  excerpt: post.excerpt ?? "",
+  publishedAt: post.publishedAt ?? "",
+  author: post.author ?? "Griffity Studios",
+  readTime: post.readTime ?? getReadTime(post.excerpt ?? ""),
+  tags: Array.isArray(post.tags) ? post.tags : [],
+  imageUrl: post.imageUrl,
+  slug: post.slug,
+  category: post.category,
+});
 
-  // imageUrl: from frontmatter or undefined
-  const imageUrl = matterResult.data.imageUrl;
+export async function getArticleData(
+  slug: string,
+): Promise<(ArticleItem & { content: string; category?: string; slug?: string }) | null> {
+  const post = await client.fetch(BLOG_POST_BY_SLUG_QUERY, { slug });
 
-  // category from frontmatter if present
-  const category = matterResult.data.category || "";
+  if (!post) {
+    return null;
+  }
 
-  // description
-  const description = matterResult.data.description;
-
-  // ✅ Parse markdown to HTML with GFM support
-  const processedContent = await remark()
-    .use(remarkGfm)   // 👈 enables tables, strikethrough, autolinks, task lists
-    .use(html)
-    .process(contentMd);
-
-  const content = processedContent.toString();
+  const article = mapPostToArticle(post);
+  const content = await serializePortableText(post.body);
+  const readTime = getReadTime(content);
 
   return {
-    id,
-    slug: slugField,
-    title: matterResult.data.title || id,
-    excerpt,
-    publishedAt,
-    description,
-    author,
+    ...article,
     readTime,
-    tags,
-    imageUrl,
+    description: article.excerpt,
     content,
-    category,
+    category: article.category,
   };
 }
 
-  
-import fs from "fs"
-import matter from "gray-matter"
-import path from "path"
+export const getSortedArticles = async (): Promise<ArticleItem[]> => {
+  const posts = await client.fetch(BLOG_POST_LIST_QUERY);
 
-
-import type {ArticleItem} from "@/types"
-
-const articlesDirectory = path.join(process.cwd(), "articles")
-
-export const getSortedArticles = (): ArticleItem[] => {
-  const fileNames = fs.readdirSync(articlesDirectory);
-
-  const allArticlesData: ArticleItem[] = fileNames.map((fileName) => {
-    const id = fileName.replace(/\.md$/, "");
-    const fullPath = path.join(articlesDirectory, fileName);
-    const fileContents = fs.readFileSync(fullPath, "utf-8");
-    const matterResult = matter(fileContents);
-
-    // Excerpt: first paragraph after frontmatter
-    const excerptMatch = fileContents.split('---')[2]?.match(/\n([^#\n][^\n]*)/);
-    const excerpt = excerptMatch ? excerptMatch[1].trim() : "";
-
-    // PublishedAt: use 'date' from frontmatter, fallback to empty string
-    const publishedAt = matterResult.data.date || "";
-
-    // Author: from frontmatter or default
-    const author = matterResult.data.author || "Griffity Studios";
-
-    // Read time: estimate by word count (200 words/minute)
-    const content = fileContents.split('---')[2] || "";
-    const wordCount = content.split(/\s+/).length;
-    const readTime = Math.max(1, Math.round(wordCount / 200));
-
-    // Tags: from frontmatter or empty array
-    const tags = matterResult.data.tags || [];
-
-    // imageUrl: from frontmatter or undefined
-    const imageUrl = matterResult.data.imageUrl;
-
-    //Category: from frontmatter or undefined
-    const category = matterResult.data.category || "";
-
-    // Slug: prefer frontmatter slug, fallback to file id
-    const slug = matterResult.data.slug || id;
-
-    return {
-      id,
-      slug,
-      title: matterResult.data.title || id,
-      excerpt,
-      publishedAt,
-      author,
-      readTime,
-      tags,
-      imageUrl,
-      category,
-    };
-  });
-
-  // Sort by publishedAt (DD-MM-YYYY)
-  return allArticlesData.sort((a, b) => {
-    const parseDate = (dateStr: string) => {
-      const [day, month, year] = dateStr.split("-").map(Number);
-      return new Date(year, month - 1, day);
-    };
-    const dateOne = parseDate(a.publishedAt);
-    const dateTwo = parseDate(b.publishedAt);
-    if (dateOne < dateTwo) {
-      return -1;
-    } else if (dateOne > dateTwo) {
-      return 1;
-    } else {
-      return 0;
-    }
-  });
+  return (posts ?? [])
+    .map(mapPostToArticle)
+    .sort((a, b) => {
+      const timeA = new Date(a.publishedAt).getTime();
+      const timeB = new Date(b.publishedAt).getTime();
+      return timeB - timeA;
+    });
 };

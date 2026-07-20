@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { HiHome } from "react-icons/hi";
-import Link from "next/link";
+import Image from "next/image";
 
 import ArticleItemList from "@/components/article-item-list";
 import type { ArticleItem } from "@/types";
@@ -70,8 +69,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BlogPage() {
-  const articles = getSortedArticles();
+export default async function BlogPage() {
+  const articles = await getSortedArticles();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -125,61 +124,44 @@ export default function BlogPage() {
       <div className="min-h-screen" style={{ backgroundColor: "#051016" }}>
   <Nav {...navConfig} />
 
-        {/* Hero */}
-        <header className="relative overflow-hidden pt-24 pb-16 lg:pb-20">
-          <div className="absolute inset-0 opacity-[0.02]">
-            <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <pattern
-                  id="code-pattern"
-                  width="200"
-                  height="200"
-                  patternUnits="userSpaceOnUse"
-                >
-                  <text x="10" y="20" fill="rgb(148 163 184)" fontSize="12" fontFamily="monospace">&lt;/&gt;</text>
-                  <text x="60" y="50" fill="rgb(148 163 184)" fontSize="10" fontFamily="monospace">const</text>
-                  <text x="120" y="80" fill="rgb(148 163 184)" fontSize="12" fontFamily="monospace">{}</text>
-                  <text x="30" y="110" fill="rgb(148 163 184)" fontSize="10" fontFamily="monospace">function</text>
-                  <text x="100" y="140" fill="rgb(148 163 184)" fontSize="12" fontFamily="monospace">[ ]</text>
-                  <text x="160" y="170" fill="rgb(148 163 184)" fontSize="10" fontFamily="monospace">=&gt;</text>
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#code-pattern)" />
-            </svg>
-          </div>
+   {/* Hero */}
+<header className="relative overflow-hidden pt-44 pb-14 lg:pt-80 lg:pb-16">
+  {/* Background image */}
+  <div className="absolute inset-0">
+    <Image
+      src="/images/blogs/blogs-hero.png"
+      alt=""
+      fill
+      priority
+      className="object-cover"
+    />
+  </div>
 
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#051016]/50 to-[#051016]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-amber-950/10 via-transparent to-blue-950/10" />
+ 
 
-          <div className="relative max-w-5xl mx-auto px-4 text-center space-y-5">
-            <h1 className="font-cormorantGaramond text-5xl sm:text-6xl lg:text-7xl font-bold text-white leading-[1.1] tracking-tight">
-              Insights & Tutorials
-            </h1>
+  <div className="relative max-w-7xl mx-auto px-4">
+    <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8">
+      <div>
+        <div className="flex items-center gap-3 mb-4">
+          <span className="w-16 h-px bg-primary" />
+          <span className="font-poppins text-xl font-semibold tracking-[0.2em] text-primary uppercase">
+            [Blogs]
+          </span>
+        </div>
 
-            <p className="font-poppins text-base lg:text-lg text-slate-400 max-w-2xl mx-auto">
-              Articles on web development, design, and technology from industry experts
-            </p>
+        <h1 className="font-poppins text-6xl sm:text-7xl lg:text-8xl font-bold leading-[1.05] tracking-tight">
+          <span className="text-white">The</span>
+          <br />
+          <span className="text-primary">Insights</span>
+        </h1>
+      </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-6 pt-6 text-sm font-poppins">
-              <div className="flex items-center gap-2 text-slate-400">
-                <span className="text-white font-semibold">
-                  {articles.length}+
-                </span>
-                <span>Articles</span>
-              </div>
-              <div className="w-1 h-1 rounded-full bg-slate-600" />
-              <div className="flex items-center gap-2 text-slate-400">
-                <span className="text-white font-semibold">Weekly</span>
-                <span>Updates</span>
-              </div>
-              <div className="w-1 h-1 rounded-full bg-slate-600 hidden sm:block" />
-              <div className="flex items-center gap-2 text-slate-400">
-                <span className="text-white font-semibold">Expert</span>
-                <span>Authors</span>
-              </div>
-            </div>
-          </div>
-        </header>
+      <p className="font-poppins text-sm lg:text-base text-slate-400 max-w-[220px] lg:text-right lg:mb-2">
+        Writing About Design, Code, And Everything In Between.
+      </p>
+    </div>
+  </div>
+</header>
 
         {/* Articles */}
         <main className="max-w-7xl mx-auto px-4 pb-24 pt-12">

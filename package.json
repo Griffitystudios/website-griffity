@@ -11,8 +11,10 @@
   "dependencies": {
     "@next/third-parties": "^16.2.10",
     "@sanity/client": "^7.23.0",
+    "@sanity/code-input": "^7.2.10",
     "@sanity/icons": "^3.8.0",
     "@sanity/image-url": "^2.1.1",
+    "@sanity/table": "^3.1.10",
     "@tailwindcss/typography": "^0.5.16",
     "@types/react-google-recaptcha": "^2.1.9",
     "@vercel/analytics": "^1.5.0",

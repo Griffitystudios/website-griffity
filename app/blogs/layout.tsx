@@ -1,4 +1,3 @@
-import Breadcrumbs from "@/components/breadcrumbs";
 import Footer from "@/components/footer";
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {

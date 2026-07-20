@@ -50,22 +50,6 @@ const testimonials: TestimonialData[] = [
   },
 ];
 
-const glassButtonStyle: React.CSSProperties = {
-  position: "relative",
-  overflow: "hidden",
-  background: "rgba(5, 16, 22, 0.18)",
-  backdropFilter: "blur(12px)",
-  WebkitBackdropFilter: "blur(12px)",
-  border: "1px solid rgba(255, 255, 255, 0.12)",
-  boxShadow: `
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
-    inset 1px 0 0 0 rgba(255, 255, 255, 0.15),
-    inset -1px 0 0 0 rgba(255, 255, 255, 0.08),
-    inset 0 2px 12px 0 rgba(255, 255, 255, 0.06)
-  `,
-};
-
 export default function Testimonial() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(0);
@@ -176,15 +160,13 @@ export default function Testimonial() {
 
           <div className="hidden md:flex gap-4">
             <button onClick={prevSlide} aria-label="Previous Testimonial"
-              style={glassButtonStyle}
-              className="p-4 rounded-full text-white hover:brightness-125 transition-all duration-300 cursor-pointer">
+              className="glass-button p-4 rounded-full text-white hover:brightness-125 transition-all duration-300 cursor-pointer">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
               </svg>
             </button>
             <button onClick={nextSlide} aria-label="Next Testimonial"
-              style={glassButtonStyle}
-              className="p-4 rounded-full text-white hover:brightness-125 transition-all duration-300 cursor-pointer">
+              className="glass-button p-4 rounded-full text-white hover:brightness-125 transition-all duration-300 cursor-pointer">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
               </svg>
@@ -325,15 +307,13 @@ export default function Testimonial() {
 
           <div className="flex md:hidden gap-3">
             <button onClick={prevSlide} aria-label="Previous Testimonial"
-              style={glassButtonStyle}
-              className="p-3 rounded-full text-white active:brightness-75 transition-all duration-150 cursor-pointer">
+              className="glass-button p-3 rounded-full text-white active:brightness-75 transition-all duration-150 cursor-pointer">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
               </svg>
             </button>
             <button onClick={nextSlide} aria-label="Next Testimonial"
-              style={glassButtonStyle}
-              className="p-3 rounded-full text-white active:brightness-75 transition-all duration-150 cursor-pointer">
+              className="glass-button p-3 rounded-full text-white active:brightness-75 transition-all duration-150 cursor-pointer">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
               </svg>

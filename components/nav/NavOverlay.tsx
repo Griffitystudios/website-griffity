@@ -95,21 +95,17 @@ export default function NavOverlay({
     const [open, setOpen] = useState(false);
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
     const [scrolled, setScrolled] = useState(false);
-    // Instead of empty string + useEffect, compute immediately:
-    const [panelMapUrl] = useState<string>(() => {
-        if (typeof window === "undefined") return ""; // SSR guard
-        const pw = Math.round(window.innerWidth * 0.4);
-        const ph = window.innerHeight;
-        return generateLiquidGlassMap(pw, ph, 0, 60, 1);
-    });
-
-    const [navMapUrl] = useState<string>(() => {
-        if (typeof window === "undefined") return "";
-        const nw = window.innerWidth;
-        return generateLiquidGlassMap(nw, 80, 10, 100, 1);
-    });
+    const [panelMapUrl, setPanelMapUrl] = useState<string>("");
+    const [navMapUrl, setNavMapUrl] = useState<string>("");
 
     useEffect(() => {
+        const pw = Math.round(window.innerWidth * 0.4);
+        const ph = window.innerHeight;
+        const nw = window.innerWidth;
+
+        setPanelMapUrl(generateLiquidGlassMap(pw, ph, 0, 60, 1));
+        setNavMapUrl(generateLiquidGlassMap(nw, 80, 10, 100, 1));
+
         const handleScroll = () => setScrolled(window.scrollY > 80);
         window.addEventListener("scroll", handleScroll, { passive: true });
         return () => window.removeEventListener("scroll", handleScroll);

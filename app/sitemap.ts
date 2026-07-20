@@ -1,11 +1,11 @@
 import { MetadataRoute } from 'next';
 import { getSortedArticles } from '@/lib/articles';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://www.griffitystudios.com';
   
   // Get all articles for blog URLs
-  const articles = getSortedArticles();
+  const articles = await getSortedArticles();
   
   const blogUrls = articles.map((article) => ({
     url: `${baseUrl}/blogs/${article.slug}`,

@@ -47,6 +47,12 @@ export const postType = defineType({
       type: 'datetime',
     }),
     defineField({
+      name: 'excerpt',
+      type: 'text',
+      rows: 3,
+      description: 'Short summary used for previews and SEO.',
+    }),
+    defineField({
       name: 'body',
       type: 'blockContent',
     }),

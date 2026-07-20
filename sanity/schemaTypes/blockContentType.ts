@@ -1,5 +1,5 @@
 import {defineType, defineArrayMember} from 'sanity'
-import {ImageIcon} from '@sanity/icons'
+import {ImageIcon, CodeIcon} from '@sanity/icons'
 
 /**
  * This is the schema type for block content used in the post document type
@@ -29,9 +29,14 @@ export const blockContentType = defineType({
         {title: 'H2', value: 'h2'},
         {title: 'H3', value: 'h3'},
         {title: 'H4', value: 'h4'},
+        {title: 'H5', value: 'h5'},
+        {title: 'H6', value: 'h6'},
         {title: 'Quote', value: 'blockquote'},
       ],
-      lists: [{title: 'Bullet', value: 'bullet'}],
+      lists: [
+        {title: 'Bullet', value: 'bullet'},
+        {title: 'Numbered', value: 'number'},
+      ],
       // Marks let you mark up inline text in the Portable Text Editor
       marks: {
         // Decorators usually describe a single property – e.g. a typographic
@@ -39,6 +44,8 @@ export const blockContentType = defineType({
         decorators: [
           {title: 'Strong', value: 'strong'},
           {title: 'Emphasis', value: 'em'},
+          {title: 'Underline', value: 'underline'},
+          {title: 'Code', value: 'code'},
         ],
         // Annotations can be any object structure – e.g. a link or a footnote.
         annotations: [
@@ -71,6 +78,47 @@ export const blockContentType = defineType({
           title: 'Alternative Text',
         }
       ]
+    }),
+    defineArrayMember({
+      type: 'table',
+      title: 'Table',
+    }),
+    defineArrayMember({
+      type: 'code',
+      icon: CodeIcon,
+      title: 'Code block',
+      options: {
+        language: 'typescript',
+        languageAlternatives: [
+          {title: 'TypeScript', value: 'typescript'},
+          {title: 'JavaScript', value: 'javascript'},
+          {title: 'JSON', value: 'json'},
+          {title: 'HTML', value: 'html'},
+          {title: 'CSS', value: 'css'},
+          {title: 'Markdown', value: 'markdown'},
+        ],
+      },
+    }),
+    defineArrayMember({
+      name: 'divider',
+      title: 'Divider',
+      type: 'object',
+      fields: [
+        {
+          name: 'style',
+          title: 'Style',
+          type: 'string',
+          initialValue: 'horizontal-rule',
+          readOnly: true,
+        },
+      ],
+      preview: {
+        prepare() {
+          return {
+            title: 'Divider',
+          }
+        },
+      },
     }),
   ],
 })

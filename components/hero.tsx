@@ -45,6 +45,7 @@ const Hero = () => {
 
       {/* Background video moved up by 20px */}
       <video
+        suppressHydrationWarning
         className="absolute top-0 left-0 w-full h-full object-cover z-10 transform -translate-y-5"
         src="/reelsmedia/bg.mp4"
         autoPlay

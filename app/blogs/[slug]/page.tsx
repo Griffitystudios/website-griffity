@@ -3,13 +3,14 @@ import { FaCalendar, FaClock, FaUser, FaTag, FaBookmark, FaShareAlt, FaArrowUp }
 import Link from "next/link";
 import { Metadata } from "next";
 
-import Breadcrumbs from "@/components/breadcrumbs";
 import SocialShare from "@/components/social-share";
 import RelatedArticles from "@/components/related-articles";
 import ArticleFloatingActions from "@/components/article-floating-actions";
 import ArticleSidebarInteractive from "@/components/article-sidebar-interactive";
 import { getArticleData, getSortedArticles } from "@/lib/articles";
-import type { ArticleItem } from "@/types";
+import Nav from "@/components/nav/Nav";
+import { navConfig } from "@/config/nav";
+
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -93,11 +94,18 @@ export async function generateMetadata({
 const ArticlePage = async ({ params }: PageProps) => {
   const { slug } = await params;
   const article = await getArticleData(slug);
-  const allArticles = getSortedArticles();
+  const allArticles = await getSortedArticles();
 
   if (!article) {
     notFound();
   }
+const currentIndex = allArticles.findIndex((a) => a.slug === article.slug);
+  const prevArticle = currentIndex > 0 ? allArticles[currentIndex - 1] : null;
+  const nextArticle =
+    currentIndex >= 0 && currentIndex < allArticles.length - 1
+      ? allArticles[currentIndex + 1]
+      : null;
+
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -182,18 +190,10 @@ const ArticlePage = async ({ params }: PageProps) => {
       <div className="min-h-screen bg-body relative">
         {/* Floating Action Buttons (client) */}
         <ArticleFloatingActions />
-
+<Nav {...navConfig} />
         {/* Main Container */}
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
-          {/* Breadcrumbs */}
-          <div className="mb-8">
-            <Breadcrumbs
-              items={[
-                { label: "Blogs", href: "/blogs" },
-                { label: article.title },
-              ]}
-            />
-          </div>
+        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-44">
+         
 
           {/* Two Column Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -201,51 +201,41 @@ const ArticlePage = async ({ params }: PageProps) => {
             <main className="lg:col-span-8">
               <article>
                 {/* Article Header */}
-                <header className="mb-10">
-                  {/* Category & Read Time Row */}
-                  <div className="flex items-center justify-between mb-6">
-                    {article.category && (
-                      <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-amber-500/10 text-amber-400 text-xs font-semibold tracking-wider uppercase rounded-full border border-amber-500/20">
-                        <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-pulse"></span>
-                        {article.category}
-                      </span>
-                    )}
-                    <div className="flex items-center gap-2 text-slate-400 text-sm">
-                      <FaClock className="w-3.5 h-3.5" />
-                      <span>{article.readTime} min read</span>
-                    </div>
-                  </div>
+         <header className="mb-10">
+                  {article.category && (
+                    <span className="inline-block font-poppins text-xs tracking-[0.15em] text-amber-500 uppercase mb-4">
+                      [{article.category}]
+                    </span>
+                  )}
 
-                  {/* Title */}
                   <h1 className="text-4xl lg:text-5xl xl:text-6xl font-bold text-white mb-6 leading-[1.1] tracking-tight">
                     {article.title}
                   </h1>
 
-                  {/* Description */}
-                  <p className="text-xl text-slate-300 leading-relaxed mb-8 font-light">
-                    {article.description}
-                  </p>
-
-                  {/* Author & Date */}
-                  <div className="flex items-center gap-6 pb-6 border-b border-slate-700/30">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white font-bold">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-6 mb-8 border-b border-slate-700/30 font-poppins text-xs tracking-wide text-slate-400 uppercase">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">
                         {article.author.charAt(0)}
                       </div>
-                      <div className="flex flex-col">
-                        <span className="text-sm font-semibold text-white">{article.author}</span>
-                        <time dateTime={article.publishedAt} className="text-xs text-slate-400">
-                          {new Date(article.publishedAt).toLocaleDateString("en-US", {
-                            month: "long",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
-                        </time>
-                      </div>
+                      <span>By {article.author}</span>
                     </div>
+                    <span className="text-slate-600">•</span>
+                    <time dateTime={article.publishedAt}>
+                      Published{" "}
+                      {new Date(article.publishedAt).toLocaleDateString("en-US", {
+                        month: "long",
+                        day: "numeric",
+                        year: "numeric",
+                      })}
+                    </time>
+                    <span className="text-slate-600">•</span>
+                    <span>{article.readTime} min read</span>
                   </div>
-                </header>
 
+                  <p className="text-xl text-slate-300 leading-relaxed font-light">
+                    {article.description}
+                  </p>
+                </header>
                 {/* Featured Image */}
                 {article.imageUrl && (
                   <figure className="mb-10 group">
@@ -323,7 +313,7 @@ const ArticlePage = async ({ params }: PageProps) => {
             {/* Sidebar */}
             <aside className="lg:col-span-4">
               {/* Share Card */}
-              <div className="sticky top-8 bg-slate-800/30 backdrop-blur-sm rounded-2xl border border-slate-700/30 p-6">
+              <div className="sticky top-32 bg-slate-800/30 backdrop-blur-sm rounded-2xl border border-slate-700/30 p-6">
                 <div className="flex items-center gap-2 mb-4">
                   <FaShareAlt className="w-4 h-4 text-amber-400" />
                   <h3 className="text-sm font-semibold text-white uppercase tracking-wider">
@@ -341,7 +331,62 @@ const ArticlePage = async ({ params }: PageProps) => {
               <ArticleSidebarInteractive />
             </aside>
           </div>
+{/* Prev / Next Project Nav */}
+              {(prevArticle || nextArticle) && (
+                <div className="mt-16 pt-10 border-t border-slate-700/30 grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-0 sm:divide-x sm:divide-slate-700/30">
+                  <div className="sm:pr-8">
+                    {prevArticle ? (
+                      <Link href={`/blogs/${prevArticle.slug}`} className="group block">
+                        <span className="font-poppins text-[11px] tracking-[0.15em] text-amber-500 uppercase mb-2 block">
+                          Previous Project
+                        </span>
+                        <span className="text-2xl lg:text-3xl font-bold text-white group-hover:text-amber-400 transition-colors leading-tight block">
+                          {prevArticle.title}
+                        </span>
+                      </Link>
+                    ) : (
+                      <span className="font-poppins text-[11px] tracking-[0.15em] text-slate-600 uppercase">
+                        No Previous Project
+                      </span>
+                    )}
+                  </div>
 
+                  <div className="sm:pl-8 sm:text-right">
+                    {nextArticle ? (
+                      <Link href={`/blogs/${nextArticle.slug}`} className="group block">
+                        <span className="font-poppins text-[11px] tracking-[0.15em] text-amber-500 uppercase mb-2 block">
+                          Next Project
+                        </span>
+                        <span className="text-2xl lg:text-3xl font-bold text-white group-hover:text-amber-400 transition-colors leading-tight block">
+                          {nextArticle.title}
+                        </span>
+                      </Link>
+                    ) : (
+                      <span className="font-poppins text-[11px] tracking-[0.15em] text-slate-600 uppercase">
+                        No Next Project
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* CTA Buttons */}
+              <div className="mt-12 flex flex-wrap items-center justify-center gap-6">
+                <Link
+                  href="/blogs"
+                  className="inline-flex items-center px-7 py-3 bg-amber-700/80 hover:bg-amber-600 text-white text-sm font-semibold tracking-wide uppercase rounded-full transition-colors"
+                >
+                  Explore Insights
+                </Link>
+                <Link
+                  href="/"
+                  className="text-sm font-semibold tracking-wide uppercase text-slate-300 hover:text-white transition-colors"
+                >
+                  Back to Home
+                </Link>
+              </div>
+
+              {/* Related Articles */}
           {/* Related Articles */}
           <div className="mt-20">
             <RelatedArticles

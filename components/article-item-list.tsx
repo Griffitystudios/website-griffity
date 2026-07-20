@@ -1,5 +1,7 @@
+"use client"
+
+import { useMemo, useState } from "react"
 import Link from "next/link"
-import { HiCalendar, HiClock, HiUser, HiArrowRight } from "react-icons/hi"
 
 import type { ArticleItem } from "@/types"
 
@@ -7,97 +9,102 @@ interface Props {
   articles: ArticleItem[]
 }
 
+function getCategory(article: ArticleItem): string {
+  return article.tags?.[0] ?? "Uncategorized"
+}
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr)
+    .toLocaleDateString("en-US", { month: "short", day: "2-digit" })
+    .toUpperCase()
+}
+
 const ArticleItemList = ({ articles }: Props) => {
+  // Build category list dynamically from real article tags
+  const categories = useMemo(() => {
+    const seen = new Set<string>()
+    articles.forEach((a) => seen.add(getCategory(a)))
+    return ["All", ...Array.from(seen).sort()]
+  }, [articles])
+
+  const [active, setActive] = useState("All")
+
+  const filtered = useMemo(() => {
+    if (active === "All") return articles
+    return articles.filter(
+      (a) => getCategory(a).toLowerCase() === active.toLowerCase()
+    )
+  }, [articles, active])
+
   return (
-    <section className="flex flex-col gap-8">
-      {/* Responsive grid: 1 col on mobile, 2 on md, 3 on lg+ */}
-      <div className="grid gap-6 md:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        {articles.map((article) => (
-          <article
-            key={article.slug}
-            className="group relative bg-gradient-to-br from-slate-900/40 to-slate-800/40 backdrop-blur-sm rounded-2xl overflow-hidden border border-slate-800/50 hover:border-amber-500/30 transition-all duration-500 hover:shadow-2xl hover:shadow-amber-900/10 hover:-translate-y-1"
+    <section className="flex flex-col gap-10">
+      {/* Filter bar */}
+      <div className="flex items-center gap-8 overflow-x-auto pb-4 border-b border-white/10 font-poppins text-sm lg:text-lg tracking-wide scrollbar-hide">
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            onClick={() => setActive(cat)}
+            className={`relative whitespace-nowrap pb-4 uppercase transition-colors ${
+              active === cat
+                ? "text-primary"
+                : "text-slate-400 hover:text-slate-200"
+            }`}
           >
-            <Link href={`/blogs/${article.slug}`} className="block">
-              {/* Image Container with Overlay */}
-              {article.imageUrl && (
-                <div className="relative w-full h-52 overflow-hidden">
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/20 to-transparent z-10" />
-                  <img
-                    src={article.imageUrl || "/placeholder.svg"}
-                    alt={article.title}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                  
-                  {/* Read Time Badge on Image */}
-                  <div className="absolute top-4 right-4 z-20 flex items-center gap-1.5 px-3 py-1.5 bg-slate-900/80 backdrop-blur-md rounded-full border border-slate-700/50">
-                    <HiClock className="w-3.5 h-3.5 text-amber-400" />
-                    <span className="text-xs font-poppins font-medium text-white">
-                      {article.readTime} min
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Content Container */}
-              <div className="p-6 space-y-4">
-                {/* Tags */}
-                {article.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {article.tags.slice(0, 2).map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-2.5 py-1 bg-amber-500/10 text-amber-400 text-xs font-poppins font-medium rounded-md border border-amber-500/20"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {/* Title */}
-                <h3 className="font-cormorantGaramond text-2xl lg:text-3xl text-white group-hover:text-amber-400 transition-colors duration-300 leading-tight line-clamp-2">
-                  {article.title}
-                </h3>
-
-                {/* Excerpt */}
-                <p className="text-slate-400 font-poppins text-sm leading-relaxed line-clamp-2">
-                  {article.excerpt}
-                </p>
-
-                {/* Metadata Footer */}
-                <div className="pt-4 border-t border-slate-800/50">
-                  <div className="flex items-center justify-between">
-                    {/* Author & Date */}
-                    <div className="flex items-center gap-3 text-xs text-slate-500 font-poppins">
-                      <div className="flex items-center gap-1.5">
-                        <HiUser className="w-3.5 h-3.5" />
-                        <span>{article.author}</span>
-                      </div>
-                      <span>•</span>
-                      <div className="flex items-center gap-1.5">
-                        <HiCalendar className="w-3.5 h-3.5" />
-                        <time dateTime={article.publishedAt}>
-                          {new Date(article.publishedAt).toLocaleDateString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
-                        </time>
-                      </div>
-                    </div>
-
-                    {/* Read More Arrow */}
-                    <div className="flex items-center gap-1 text-amber-400 group-hover:gap-2 transition-all duration-300">
-                      <span className="text-xs font-poppins font-medium">Read</span>
-                      <HiArrowRight className="w-4 h-4" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Link>
-          </article>
+            {cat}
+            {active === cat && (
+              <span className="absolute left-0 right-0 -bottom-px h-[2px] bg-primary" />
+            )}
+          </button>
         ))}
       </div>
+
+      {/* Grid: 1 col mobile, 2 col md+ (matches Figma) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-14">
+        {filtered.map((article) => (
+          <Link
+            key={article.slug}
+            href={`/blogs/${article.slug}`}
+            className="group block"
+          >
+            {/* Image */}
+            <div className="relative w-full aspect-[4/3] mb-5 overflow-hidden bg-slate-200/90">
+              {article.imageUrl ? (
+                <img
+                  src={article.imageUrl}
+                  alt={article.title}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              ) : null}
+            </div>
+
+            {/* Category */}
+            <span className="font-poppins text-[11px] tracking-[0.15em] text-primary uppercase">
+              {getCategory(article)}
+            </span>
+
+            {/* Title */}
+            <h3 className="font-poppins text-xl font-bold text-white mt-2 mb-2 leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+              {article.title}
+            </h3>
+
+            {/* Date · read time */}
+            <p className="font-poppins text-[11px] tracking-wide text-slate-500 uppercase mb-3">
+              {formatDate(article.publishedAt)} · {article.readTime} MIN READ
+            </p>
+
+            {/* Excerpt */}
+            <p className="font-poppins text-sm text-slate-400 leading-relaxed line-clamp-3">
+              {article.excerpt}
+            </p>
+          </Link>
+        ))}
+      </div>
+
+      {filtered.length === 0 && (
+        <p className="font-poppins text-slate-500 text-center py-20">
+          No articles in this category yet.
+        </p>
+      )}
     </section>
   )
 }

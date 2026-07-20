@@ -8,7 +8,7 @@ const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, " ").tr
 export async function generateMetadata({ params }: { params: Promise<{ tag: string }> }): Promise<Metadata> {
    const { tag } = await params;
   const tagParam = decodeURIComponent(tag);
-  const articles = getSortedArticles();
+  const articles = await getSortedArticles();
   const taggedArticles = articles.filter((article) =>
     article.tags?.some((tag) => normalize(tag) === normalize(tagParam))
   );
@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tag: stri
 export default async function TagPage({ params }: { params: Promise<{ tag: string }> }) {
   const { tag } = await params;
   const tagParam = decodeURIComponent(tag);
-  const articles = getSortedArticles();
+  const articles = await getSortedArticles();
 
   const taggedArticles = articles.filter((article) =>
     article.tags?.some((tag) => normalize(tag) === normalize(tagParam))

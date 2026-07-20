@@ -35,7 +35,8 @@ function PortfolioCard({
                 alt={project.title}
                 fill
                 className="object-cover"
-                sizes="(max-width: 768px) 100vw, 33vw"
+               sizes="(max-width: 768px) 100vw, 20vw"
+
             />
 
             <div
@@ -118,17 +119,21 @@ export default function Portfolio() {
                             type="button"
                             onClick={goPrev}
                             aria-label="Previous project"
-                            className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-primary text-primary transition-colors hover:bg-primary/10"
+                            className="glass-button p-4 rounded-full text-white hover:brightness-125 transition-all duration-300 cursor-pointer"
                         >
-                            ←
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                            </svg>
                         </button>
                         <button
                             type="button"
                             onClick={goNext}
                             aria-label="Next project"
-                            className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-primary text-primary transition-colors hover:bg-primary/10"
+                            className="glass-button p-4 rounded-full text-white hover:brightness-125 transition-all duration-300 cursor-pointer"
                         >
-                            →
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                            </svg>
                         </button>
                     </motion.div>
                 </div>
@@ -138,7 +143,7 @@ export default function Portfolio() {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4 }}
-                    className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 lg:gap-6"
+                    className="grid px-10 grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 lg:gap-6"
                 >
                     <div className="hidden md:block">
                         <PortfolioCard
@@ -166,7 +171,12 @@ export default function Portfolio() {
                 <motion.div className=" flex flex-col items-center justify-center mt-10 sm:mt-12 lg:mt-14" {...fadeUp(0.25)}>
                     <Link
                         href="/portfolio"
-                        className="flex w-1/4 items-center justify-center rounded-xl bg-primary px-6 py-4 sm:py-5 text-sm sm:text-base font-bold tracking-[0.12em] uppercase text-body transition-colors hover:bg-primary/90"
+                        className="flex w-1/4 items-center justify-center rounded-xl  px-6 py-4 sm:py-5 text-sm sm:text-base font-bold tracking-[0.12em] uppercase text-white
+              bg-primary/30 backdrop-blur-md border border-primary/35
+              shadow-[0_4px_24px_rgba(0,0,0,0.25)]
+              hover:bg-primary/20 active:bg-primary/25
+              transition-colors duration-200
+              disabled:opacity-60 disabled:cursor-not-allowed"
                     >
                         Explore Works
                     </Link>

@@ -136,7 +136,18 @@ export const project = defineType({
       description: "Lower numbers appear first. Optional — omit to sort by year/creation date instead.",
     }),
   ],
-  preview: {
-    select: { title: "title", subtitle: "category", media: "thumbnail" },
+preview: {
+    select: {
+      title: "title",
+      media: "thumbnail",
+      categoryTitle: "category.title",
+    },
+    prepare({ title, media, categoryTitle }) {
+      return {
+        title,
+        subtitle: categoryTitle || "No category",
+        media,
+      };
+    },
   },
 });
