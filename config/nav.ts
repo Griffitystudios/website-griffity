@@ -15,7 +15,7 @@ export const navConfig: NavProps = {
         { label: "Home", href: "/" },
         //{ label: "About Us", href: "/about" },
         // { label: "Services", href: "/services" },
-        // { label: "Our Works", href: "/our-works" },
+        { label: "Our Works", href: "/portfolio" },
         // { label: "Clients", href: "/clients" },
         { label: "Careers", href: "/careers" },
         { label: "Insights", href: "/blogs" },

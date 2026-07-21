@@ -2,7 +2,7 @@ import { groq } from "next-sanity";
 
 /** Fields shared by list + detail queries for a single image object. */
 const imageWithAspectProjection = /* groq */ `{
-  "src": asset->url,
+  "src": asset.asset->url,
   "alt": alt,
   "caption": caption,
   "aspect": aspect,
@@ -10,36 +10,44 @@ const imageWithAspectProjection = /* groq */ `{
 
 /** Works grid / list page — only what the card needs. */
 export const PROJECTS_LIST_QUERY = groq`
-*[_type == "project"] | order(coalesce(order, 999) asc, year desc) {
-  "id": slug.current,
+*[_type == "project" && !(_id in path("drafts.**"))] | order(coalesce(order, 999) asc, year desc) {
+  "slug": slug.current,
   title,
-  category,
-  year,
-  offsetTop,
-  "thumbnail": thumbnail.asset->url
+  "category": category->title,
+  "image": thumbnail.asset->url
 }
 `;
 
 /** Single case study detail page. */
 export const PROJECT_BY_SLUG_QUERY = groq`
-*[_type == "project" && slug.current == $slug][0]{
+*[_type == "project" && !(_id in path("drafts.**")) && slug.current == $slug][0]{
   "id": slug.current,
   tag,
   title,
   intro,
   client,
   services,
+  compatibility,
+  "codebase": codebase[]->{
+    title,
+    "logoUrl": logo.asset->url
+  },
+  "database": database[]->{
+    title,
+    "logoUrl": logo.asset->url
+  },
   year,
-  category,
+  "category": category->title,
   role,
   tech,
   offsetTop,
   "thumbnail": thumbnail.asset->url,
   content[]{
+    _key,
     _type,
     _type == "heading" => { text },
     _type == "paragraph" => { text },
-    _type == "image" => {
+    _type == "contentImage" => {
       width,
       "image": image ${imageWithAspectProjection}
     },
@@ -61,7 +69,6 @@ export const PROJECT_BY_SLUG_QUERY = groq`
   }
 }
 `;
-
 export const PROJECT_SLUGS_QUERY = groq`
 *[_type == "project" && defined(slug.current)][].slug.current
 `;
