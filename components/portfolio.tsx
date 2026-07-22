@@ -1,32 +1,36 @@
 "use client";
 
-import { PORTFOLIO_ITEMS } from "@/app/data/portfolio-data";
 import { motion, useInView } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-function getProjectAt(index: number) {
-    const length = PORTFOLIO_ITEMS.length;
-    return PORTFOLIO_ITEMS[((index % length) + length) % length];
+export type PortfolioProject = {
+    slug: string;
+    category: string;
+    title: string;
+    image: string;
+};
+
+function getProjectAt(projects: PortfolioProject[], index: number) {
+    return projects[((index % projects.length) + projects.length) % projects.length];
 }
 
 function PortfolioCard({
     index,
+    projects,
     isActive,
-    onSelect,
 }: {
     index: number;
+    projects: PortfolioProject[];
     isActive: boolean;
-    onSelect: () => void;
 }) {
-    const project = getProjectAt(index);
+    const project = getProjectAt(projects, index);
 
     return (
-        <button
-            type="button"
-            onClick={onSelect}
-            className={`group relative w-full overflow-hidden text-left transition-all duration-500 aspect-[3/4] sm:aspect-[4/5] ${isActive ? "scale-100" : "scale-[0.98] opacity-80 hover:opacity-100"
+        <Link
+            href={`/portfolio/${project.slug}`}
+            className={`group relative block w-full overflow-hidden text-left transition-all duration-500 aspect-[3/4] sm:aspect-[4/5] ${isActive ? "scale-100" : "scale-[0.98] opacity-80 hover:opacity-100"
                 }`}
             aria-current={isActive}
         >
@@ -59,11 +63,11 @@ function PortfolioCard({
                     {project.title}
                 </p>
             </div>
-        </button>
+        </Link>
     );
 }
 
-export default function Portfolio() {
+export default function Portfolio({ projects }: { projects: PortfolioProject[] }) {
     const [activeIndex, setActiveIndex] = useState(0);
     const ref = useRef(null);
     const inView = useInView(ref, { once: true, margin: "-10% 0px" });
@@ -77,10 +81,15 @@ export default function Portfolio() {
     const goPrev = () =>
         setActiveIndex(
             (prev) =>
-                (prev - 1 + PORTFOLIO_ITEMS.length) % PORTFOLIO_ITEMS.length
+                (prev - 1 + projects.length) % projects.length
         );
     const goNext = () =>
-        setActiveIndex((prev) => (prev + 1) % PORTFOLIO_ITEMS.length);
+        setActiveIndex((prev) => (prev + 1) % projects.length);
+
+    if (projects.length === 0) return null;
+
+    const visibleOffsets =
+        projects.length === 1 ? [0] : projects.length === 2 ? [0, 1] : [-1, 0, 1];
 
     return (
         <section
@@ -145,27 +154,18 @@ export default function Portfolio() {
                     transition={{ duration: 0.4 }}
                     className="grid px-10 grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 lg:gap-6"
                 >
-                    <div className="hidden md:block">
-                        <PortfolioCard
-                            index={activeIndex - 1}
-                            isActive={false}
-                            onSelect={goPrev}
-                        />
-                    </div>
-
-                    <PortfolioCard
-                        index={activeIndex}
-                        isActive
-                        onSelect={() => undefined}
-                    />
-
-                    <div className="hidden md:block">
-                        <PortfolioCard
-                            index={activeIndex + 1}
-                            isActive={false}
-                            onSelect={goNext}
-                        />
-                    </div>
+                    {visibleOffsets.map((offset) => {
+                        const isActive = offset === 0;
+                        return (
+                            <div key={offset} className={isActive ? "" : "hidden md:block"}>
+                                <PortfolioCard
+                                    index={activeIndex + offset}
+                                    projects={projects}
+                                    isActive={isActive}
+                                />
+                            </div>
+                        );
+                    })}
                 </motion.div>
 
                 <motion.div className=" flex flex-col items-center justify-center mt-10 sm:mt-12 lg:mt-14" {...fadeUp(0.25)}>

@@ -12,6 +12,9 @@ import Reels from "@/components/reels";
 import Reels2 from "@/components/reels2";
 import About from "@/components/about";
 import JoinUs from "@/components/join-us";
+import type { PortfolioProject } from "@/components/portfolio";
+import { PROJECTS_LIST_QUERY } from "@/sanity/lib/queries";
+import { sanityFetch } from "@/sanity/lib/live";
 
 
 export const metadata: Metadata = {
@@ -76,7 +79,8 @@ export const metadata: Metadata = {
   },
 };
 
-const Page = () => {
+const Page = async () => {
+  const { data: projects } = await sanityFetch({ query: PROJECTS_LIST_QUERY });
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -144,7 +148,7 @@ const Page = () => {
           <About />
           {/* <Clientnumber /> */}
           <Services />
-          <Portfolio />
+          <Portfolio projects={projects as PortfolioProject[]} />
         </div>
         <div className="h-screen flex flex-col justify-center items-center overflow-hidden mb-10 sm:mb-96">
           <Reels2 />

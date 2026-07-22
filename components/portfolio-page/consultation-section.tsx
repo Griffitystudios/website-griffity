@@ -248,7 +248,7 @@ export default function PortfolioConsultationSection() {
                         <button
                             type="submit"
                             disabled={status === "sending" || status === "sent"}
-                            className="w-full rounded-xl bg-primary px-6 py-4 sm:py-5 text-sm sm:text-base font-bold tracking-[0.12em] uppercase text-body transition-colors hover:bg-primary/90 disabled:opacity-60 disabled:cursor-not-allowed"
+                            className="w-full rounded-xl px-6 py-4 sm:py-5 text-sm sm:text-base font-bold tracking-[0.12em] uppercase text-white bg-primary/30 backdrop-blur-md border border-primary/35 shadow-[0_4px_24px_rgba(0,0,0,0.25)] hover:bg-primary/20 active:bg-primary/25 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                             {status === "sending"
                                 ? "Sending..."

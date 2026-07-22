@@ -374,7 +374,7 @@ const currentIndex = allArticles.findIndex((a) => a.slug === article.slug);
               <div className="mt-12 flex flex-wrap items-center justify-center gap-6">
                 <Link
                   href="/blogs"
-                  className="inline-flex items-center px-7 py-3 bg-amber-700/80 hover:bg-amber-600 text-white text-sm font-semibold tracking-wide uppercase rounded-full transition-colors"
+                  className="inline-flex items-center justify-center rounded-xl px-6 py-4 text-sm font-bold tracking-[0.12em] text-white uppercase bg-primary/30 backdrop-blur-md border border-primary/35 shadow-[0_4px_24px_rgba(0,0,0,0.25)] hover:bg-primary/20 active:bg-primary/25 transition-colors duration-200"
                 >
                   Explore Insights
                 </Link>

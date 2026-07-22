@@ -83,7 +83,7 @@ export default function Services() {
 
                 <motion.div {...fadeUp(0.2)}>
                     <div
-                        className="flex gap-4 sm:gap-6 md:gap-8 lg:gap-10 overflow-x-auto pb-4"
+                        className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3 sm:gap-x-5 md:grid-cols-5 md:gap-x-4 lg:gap-x-6"
                         role="tablist"
                         aria-label="Service categories"
                     >
@@ -94,7 +94,7 @@ export default function Services() {
                                     key={tab.id}
                                     type="button"
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`shrink-0 text-[0.6rem] xs:text-[0.65rem] sm:text-xs md:text-sm font-medium tracking-[0.1em] uppercase whitespace-nowrap transition-colors duration-300 pb-3 border-b-2 ${isActive
+                                    className={`min-w-0 text-left text-[0.6rem] xs:text-[0.65rem] sm:text-xs md:text-sm font-medium leading-snug tracking-[0.1em] uppercase whitespace-normal transition-colors duration-300 pb-1 border-b-2 ${isActive
                                             ? "text-primary border-primary"
                                             : "text-muted/50 border-transparent hover:text-muted/80"
                                         }`}
