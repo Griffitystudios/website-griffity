@@ -154,7 +154,7 @@ export const getSortedArticles = async (): Promise<ArticleItem[]> => {
 
   return (posts ?? [])
     .map(mapPostToArticle)
-    .sort((a, b) => {
+    .sort((a: ArticleItem, b: ArticleItem) => {
       const timeA = new Date(a.publishedAt).getTime();
       const timeB = new Date(b.publishedAt).getTime();
       return timeB - timeA;
