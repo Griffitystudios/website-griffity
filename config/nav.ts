@@ -13,13 +13,13 @@ export const navConfig: NavProps = {
     ],
     links: [
         { label: "Home", href: "/" },
-        //{ label: "About Us", href: "/about" },
-        // { label: "Services", href: "/services" },
+        { label: "About Us", href: "/#about-us" },
+        { label: "Services", href: "/#services" },
         { label: "Our Works", href: "/portfolio" },
-        // { label: "Clients", href: "/clients" },
+        { label: "Clients", href: "/#clients" },
         { label: "Careers", href: "/careers" },
         { label: "Insights", href: "/blogs" },
-        // { label: "Contact Us", href: "/contact" },
+        { label: "Contact Us", href: "/#career" },
     ],
     contact: {
         email: "info@griffitystudios.com",
