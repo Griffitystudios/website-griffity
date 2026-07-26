@@ -8,7 +8,17 @@ type ContentImage = {
 
 export type CaseStudyBlock = {
     _key: string;
-    _type: "heading" | "paragraph" | "contentImage" | "imagePair" | "textImage" | "quote" | "gallery" | "posterGrid";
+    _type:
+        | "heading"
+        | "subheading"
+        | "paragraph"
+        | "bulletList"
+        | "contentImage"
+        | "imagePair"
+        | "textImage"
+        | "quote"
+        | "gallery"
+        | "posterGrid";
     text?: string;
     author?: string;
     width?: "full" | "half";
@@ -16,6 +26,8 @@ export type CaseStudyBlock = {
     image?: ContentImage;
     images?: ContentImage[];
     items?: { title: string; image?: ContentImage }[];
+    label?: string; // bulletList optional label
+    bullets?: string[]; // bulletList items
 };
 
 function ContentImageView({ image, className = "" }: { image?: ContentImage; className?: string }) {
@@ -55,28 +67,63 @@ export default function CaseStudyContent({ content }: { content?: CaseStudyBlock
             <div className="border-t border-white/10 pt-12 sm:pt-16">
                 {content.map((block) => {
                     switch (block._type) {
-                        case "heading":
-                            return <h2 key={block._key} className="mx-auto mb-6 max-w-3xl text-3xl font-bold leading-tight sm:text-4xl">{block.text}</h2>;
-                        case "paragraph":
-                            return <p key={block._key} className="mx-auto mb-10 max-w-3xl whitespace-pre-line text-base leading-relaxed text-muted sm:text-lg">{block.text}</p>;
-                        case "contentImage":
-                            return <ContentImageView key={block._key} image={block.image} className={`mx-auto mb-12 ${block.width === "half" ? "max-w-2xl" : "max-w-5xl"}`} />;
-                        case "imagePair":
-                            return <div key={block._key} className="mx-auto mb-12 grid max-w-5xl gap-4 sm:grid-cols-2">{block.images?.map((image, index) => <ContentImageView key={`${block._key}-${index}`} image={image} />)}</div>;
-                        case "textImage": {
-                            const image = <ContentImageView image={block.image} />;
-                            const text = <p className="whitespace-pre-line text-base leading-relaxed text-muted sm:text-lg">{block.text}</p>;
-                            return <div key={block._key} className="mx-auto mb-12 grid max-w-5xl items-center gap-8 md:grid-cols-2">{block.imagePosition === "left" ? <>{image}{text}</> : <>{text}{image}</>}</div>;
-                        }
-                        case "quote":
-                            return <blockquote key={block._key} className="mx-auto mb-12 max-w-3xl border-l-2 border-primary pl-6 text-2xl font-medium leading-relaxed sm:text-3xl"><p>“{block.text}”</p>{block.author && <footer className="mt-4 text-sm font-normal text-muted">— {block.author}</footer>}</blockquote>;
-                        case "gallery":
-                            return <div key={block._key} className="mx-auto mb-12 grid max-w-5xl gap-4 sm:grid-cols-2">{block.images?.map((image, index) => <ContentImageView key={`${block._key}-${index}`} image={image} />)}</div>;
-                        case "posterGrid":
-                            return <div key={block._key} className="mx-auto mb-12 grid max-w-4xl gap-5 sm:grid-cols-2">{block.items?.map((item, index) => <PosterGridItem key={`${block._key}-${index}`} item={item} />)}</div>;
+                       case "heading":
+    return <h2 key={block._key} className="mx-auto mb-6 max-w-5xl text-3xl font-bold leading-tight sm:text-4xl">{block.text}</h2>;
+case "subheading":
+    return <h3 key={block._key} className="mx-auto mb-4 max-w-5xl text-xl font-semibold leading-snug sm:text-2xl">{block.text}</h3>;
+case "paragraph":
+    return <p key={block._key} className="mx-auto mb-10 max-w-5xl whitespace-pre-line text-base leading-relaxed text-muted sm:text-lg">{block.text}</p>;
+case "bulletList":
+    return (
+        <div key={block._key} className="mx-auto mb-10 max-w-5xl">
+            {block.label && (
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.15em] text-muted">{block.label}</p>
+            )}
+            <ul className="space-y-2 text-base leading-relaxed text-muted sm:text-lg">
+                {block.bullets?.map((bullet, index) => (
+                    <li key={`${block._key}-${index}`} className="flex gap-3">
+                        <span className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                        <span>{bullet}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+case "contentImage":
+    return <ContentImageView key={block._key} image={block.image} className={`mx-auto mb-12 ${block.width === "half" ? "max-w-2xl" : "max-w-5xl"}`} />;
+case "imagePair":
+    return <div key={block._key} className="mx-auto mb-12 grid max-w-5xl gap-4 sm:grid-cols-2">{block.images?.map((image, index) => <ContentImageView key={`${block._key}-${index}`} image={image} />)}</div>;
+case "textImage": {
+    const image = <ContentImageView image={block.image} />;
+    const textContent = (
+        <div className="space-y-4">
+            {block.text && (
+                <p className="whitespace-pre-line text-base leading-relaxed text-muted sm:text-lg">{block.text}</p>
+            )}
+            {block.bullets && block.bullets.length > 0 && (
+                <ul className="space-y-2 text-base leading-relaxed text-muted sm:text-lg">
+                    {block.bullets.map((bullet, index) => (
+                        <li key={`${block._key}-bullet-${index}`} className="flex gap-3">
+                            <span className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                            <span>{bullet}</span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+    return <div key={block._key} className="mx-auto mb-12 grid max-w-5xl items-center gap-8 md:grid-cols-2">{block.imagePosition === "left" ? <>{image}{textContent}</> : <>{textContent}{image}</>}</div>;
+}
+case "quote":
+    return <blockquote key={block._key} className="mx-auto mb-12 max-w-5xl border-l-2 border-primary pl-6 text-2xl font-medium leading-relaxed sm:text-3xl"><p>"{block.text}"</p>{block.author && <footer className="mt-4 text-sm font-normal text-muted">— {block.author}</footer>}</blockquote>;
+case "gallery":
+    return <div key={block._key} className="mx-auto mb-12 grid max-w-5xl gap-4 sm:grid-cols-2">{block.images?.map((image, index) => <ContentImageView key={`${block._key}-${index}`} image={image} />)}</div>;
+case "posterGrid":
+    return <div key={block._key} className="mx-auto mb-12 grid max-w-5xl gap-5 sm:grid-cols-2">{block.items?.map((item, index) => <PosterGridItem key={`${block._key}-${index}`} item={item} />)}</div>;
                     }
                 })}
             </div>
+            
         </section>
     );
 }

@@ -146,65 +146,67 @@ export default async function ProjectDetailPage({
                   </dd>
                 </div>
               )}
-              {project.codebase && project.codebase.length > 0 && (
-                <div>
-                  <dt className="text-primary text-xs font-semibold tracking-[0.12em] uppercase">
-                    Code Base
-                  </dt>
-                  <dd className="mt-1 flex items-center gap-2">
-                    {project.codebase.map((tech) => (
-                      <span
-                        key={tech.title}
-                        title={tech.title}
-                        className="flex h-8 w-8 items-center justify-center rounded-full"
-                      >
-                        {tech.logoUrl ? (
-                          <Image
-                            src={tech.logoUrl}
-                            alt={tech.title}
-                            width={28}
-                            height={28}
-                          />
-                        ) : (
-                          <span className="text-[10px]">
-                            {tech.title.charAt(0)}
-                          </span>
-                        )}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              )}
+        {project.codebase && project.codebase.length > 0 && (
+  <div>
+    <dt className="text-primary text-xs font-semibold tracking-[0.12em] uppercase">
+      Code Base
+    </dt>
+    <dd className="mt-1 flex items-center gap-2">
+      {project.codebase.map((tech) => (
+        <span
+          key={tech.title}
+          title={tech.title}
+          className="flex h-7 items-center justify-center"
+        >
+          {tech.logoUrl ? (
+            <Image
+              src={tech.logoUrl}
+              alt={tech.title}
+              width={28}
+              height={28}
+              className="h-5 w-auto object-contain"
+            />
+          ) : (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/5 text-[10px]">
+              {tech.title.charAt(0)}
+            </span>
+          )}
+        </span>
+      ))}
+    </dd>
+  </div>
+)}
 
-              {project.database && project.database.length > 0 && (
-                <div>
-                  <dt className="text-primary text-xs font-semibold tracking-[0.12em] uppercase">
-                    Database
-                  </dt>
-                  <dd className="mt-1 flex items-center gap-2 ">
-                    {project.database.map((tech) => (
-                      <span
-                        key={tech.title}
-                        title={tech.title}
-                        className="flex h-8 w-8 items-center justify-center rounded-full"
-                      >
-                        {tech.logoUrl ? (
-                          <Image
-                            src={tech.logoUrl}
-                            alt={tech.title}
-                            width={28}
-                            height={28}
-                          />
-                        ) : (
-                          <span className="text-[10px]">
-                            {tech.title.charAt(0)}
-                          </span>
-                        )}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              )}
+           {project.database && project.database.length > 0 && (
+  <div>
+    <dt className="text-primary text-xs font-semibold tracking-[0.12em] uppercase">
+      Database
+    </dt>
+    <dd className="mt-1 flex items-center gap-2">
+      {project.database.map((tech) => (
+        <span
+          key={tech.title}
+          title={tech.title}
+          className="flex h-7 items-center justify-center"
+        >
+          {tech.logoUrl ? (
+            <Image
+              src={tech.logoUrl}
+              alt={tech.title}
+              width={28}
+              height={28}
+              className="h-5 w-auto object-contain"
+            />
+          ) : (
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/5 text-[10px]">
+              {tech.title.charAt(0)}
+            </span>
+          )}
+        </span>
+      ))}
+    </dd>
+  </div>
+)}
             </div>
           )}
         </div>

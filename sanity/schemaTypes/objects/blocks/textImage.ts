@@ -14,6 +14,13 @@ export const textImageBlock = defineType({
       validation: (Rule) => Rule.required(),
     }),
     defineField({
+      name: "bullets",
+      title: "Bullets (optional)",
+      type: "array",
+      of: [{ type: "string" }],
+      description: "Optional bullet list, rendered under the body text.",
+    }),
+    defineField({
       name: "image",
       title: "Image",
       type: "imageWithAspect",

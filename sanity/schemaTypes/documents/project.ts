@@ -85,14 +85,16 @@ export const project = defineType({
     }),
 
     // ───────────────────────── CONTENT (matches BlockRenderer) ─────────────────────────
-    defineField({
+ defineField({
       name: "content",
       title: "Content blocks",
       type: "array",
       group: "content",
       of: [
         { type: "heading" },
+        { type: "subheading" },   // ← add
         { type: "paragraph" },
+        { type: "bulletList" },   // ← add
         { type: "contentImage" },
         { type: "imagePair" },
         { type: "textImage" },
@@ -135,7 +137,9 @@ export const project = defineType({
       group: "meta",
       description: "Lower numbers appear first. Optional — omit to sort by year/creation date instead.",
     }),
+    
   ],
+  
 preview: {
     select: {
       title: "title",

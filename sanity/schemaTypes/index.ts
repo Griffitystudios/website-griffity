@@ -14,6 +14,8 @@ import {textImageBlock} from './objects/blocks/textImage'
 import {quoteBlock} from './objects/blocks/quote'
 import {galleryBlock} from './objects/blocks/gallery'
 import {posterGridBlock} from './objects/blocks/posterGrid'
+import { subheadingBlock } from './objects/blocks/Subheading'
+import { bulletListBlock } from './objects/blocks/Bulletlist'
 
 import {project} from './documents/project'
 
@@ -27,7 +29,9 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     project,
     imageWithAspect,
     headingBlock,
+    subheadingBlock,
     paragraphBlock,
+    bulletListBlock,
     imageBlock,
     imagePairBlock,
     textImageBlock,

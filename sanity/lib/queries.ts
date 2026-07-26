@@ -46,7 +46,9 @@ export const PROJECT_BY_SLUG_QUERY = groq`
     _key,
     _type,
     _type == "heading" => { text },
+    _type == "subheading" => { text },
     _type == "paragraph" => { text },
+    _type == "bulletList" => { label, bullets },
     _type == "contentImage" => {
       width,
       "image": image ${imageWithAspectProjection}
@@ -56,6 +58,7 @@ export const PROJECT_BY_SLUG_QUERY = groq`
     },
     _type == "textImage" => {
       text,
+      bullets,
       imagePosition,
       "image": image ${imageWithAspectProjection}
     },
