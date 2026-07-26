@@ -12,8 +12,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import Script from "next/script";
 import MusicBackToTopButtons from "@/components/backToTopButtons";
 import type { Metadata, Viewport } from "next";
-import Nav from "@/components/nav/Nav";
-import { navConfig } from "@/config/nav";
+import { SanityLive } from "@/sanity/lib/live";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -61,10 +60,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <meta name="msapplication-TileColor" content="#e87c41" />
         <meta name="theme-color" content="#081c26" />
       </head>
-
       <body
         className={`bg-body ${poppins.className} text-white transition-all ease-in-out duration-700`}
       >
+  <SanityLive />
+
         <SpeedInsights />
         <Analytics />
         <main>
