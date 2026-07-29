@@ -72,6 +72,21 @@ export const PROJECT_BY_SLUG_QUERY = groq`
   }
 }
 `;
+/** Testimonials carousel — homepage section. */
+export const TESTIMONIALS_QUERY = groq`
+*[_type == "testimonial" && !(_id in path("drafts.**")) && isActive != false] | order(coalesce(order, 999) asc) {
+  "_id": _id,
+  quote,
+  author,
+  role,
+  company,
+  "avatarSrc": avatar.asset->url,
+  "avatarAlt": avatar.alt,
+  "logoSrc": companyLogo.asset->url,
+  "logoAlt": companyLogo.alt
+}
+`;
+
 export const PROJECT_SLUGS_QUERY = groq`
 *[_type == "project" && defined(slug.current)][].slug.current
 `;

@@ -18,6 +18,7 @@ import { subheadingBlock } from './objects/blocks/Subheading'
 import { bulletListBlock } from './objects/blocks/Bulletlist'
 
 import {project} from './documents/project'
+import { testimonial } from './documents/testimonial'
 
 export const schema: { types: SchemaTypeDefinition[] } = {
   types: [
@@ -27,6 +28,7 @@ export const schema: { types: SchemaTypeDefinition[] } = {
     authorType,
     technologyType,
     project,
+    testimonial,
     imageWithAspect,
     headingBlock,
     subheadingBlock,

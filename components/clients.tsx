@@ -8,7 +8,7 @@ const Client = () => {
 const pairedClients: PairedClient[] = [
   { name: "ncell", text: "NCELL" },
   { name: "hyatt", text: "HYATT REGENCY KATHMANDU", fileType: "png" },
-  { name: "veda", text: "VEDA STUDIOS" },
+  { name: "sattya", text: "SATTYA MEDIA ARTS COLLECTIVE" },
   { name: "aitc", text: "AITC" },
   { name: "eureka", text: "EUREKA" },
   { name: "hult", text: "HULT PRIZE" },
@@ -17,7 +17,7 @@ const pairedClients: PairedClient[] = [
   { name: "gurukul", text: "GURUKUL ACADEMY" },
   { name: "opera", text: "OPERA ENGINEERING CONSULTANCY" },
   { name: "majestic", text: "MAJESTIC GROUP" },
-  { name: "sattya", text: "SATTYA MEDIA ARTS COLLECTIVE" },
+  { name: "veda", text: "VEDA STUDIOS" },
   { name: "nepakids", text: "NEPAKIDS" },
     { name: "bstax", text: "BS TAX ACCOUNTANTS" },
 ];

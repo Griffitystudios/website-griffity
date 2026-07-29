@@ -94,7 +94,7 @@ export default function Services() {
                                     key={tab.id}
                                     type="button"
                                     onClick={() => setActiveTab(tab.id)}
-                                    className={`min-w-0 text-left text-[0.6rem] xs:text-[0.65rem] sm:text-xs md:text-sm font-medium leading-snug tracking-[0.1em] uppercase whitespace-normal transition-colors duration-300 pb-1 border-b-2 ${isActive
+                                    className={`min-w-0 text-left text-[0.75rem] xs:text-[0.8rem] sm:text-[0.95rem] md:text-lg font-medium leading-snug tracking-[0.1em] uppercase whitespace-normal transition-colors duration-300 pb-1 border-b-2 ${isActive
                                             ? "text-primary border-primary"
                                             : "text-muted/50 border-transparent hover:text-muted/80"
                                         }`}

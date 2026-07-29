@@ -92,7 +92,7 @@ export const SERVICE_TABS: ServiceTab[] = [
   },
   {
     id: "marketing",
-    label: "MARKETING & COMMUNICATION",
+    label: "MARKETING",
     title: "MARKETING & COMMUNICATION",
     subtitle: "CONTENT STRATEGY",
     items: [
