@@ -114,7 +114,7 @@ export function StorySection() {
   <p
     className={`${caveat.className} text-center text-2xl sm:text-3xl text-neutral-900 mt-2 -rotate-2`}
   >
-    life at griffity
+    &nbsp;
   </p>
 </motion.div>
         </motion.div>
