@@ -12,26 +12,28 @@ export interface Job {
 
 export const jobs: Job[] = [
   {
-    id: "brand-designer",
-    title: "Brand Designer",
-    type: "Full-time",
-    location: "Kathmandu, NP",
-    applyLink: "mailto:hr@griffitystudios.com?subject=Application: Brand Designer",
-    description:
-      "Crafting visual identities that resonate and endure across all touchpoints.",
-    aboutRole:
-      "You will be the architect of visual stories for brands like Ncell, Hyatt Regency, and emerging startups. From logo systems to full identity rollouts, you will define how the world sees our clients.\n\nThis role reports to the Creative Director and sits within a team of 4 designers.",
-    responsibilities: [
-      "Lead end-to-end brand identity projects",
-      "Develop visual systems, style guides, and asset libraries",
-      "Present concepts and direction to clients directly",
-      "Mentor junior designers and maintain quality standards",
-    ],
-    requirements: [
-      "2+ years in brand or visual design",
-      "Mastery of Figma, Illustrator, and Adobe CC",
-      "A portfolio demonstrating strong identity systems",
-      "Fluent in English and Nepali",
+    id: "video-editor",
+  title: "Video Editor",
+  type: "Freelance",
+  location: "Kathmandu, NP (Hybrid)",
+  applyLink: "mailto:hr@griffitystudios.com?subject=Application: Video Editor",
+  description:
+    "Shaping raw footage into stories that move, sell, and stick.",
+  aboutRole:
+    "You will cut and craft video content for a mix of brand campaigns, social content, and client deliverables — from fast-turnaround reels to polished commercial pieces. You will work closely with the Creative Director and motion/design team to bring concepts to life in the edit.\n\nThis is a hybrid freelance role: expect a mix of in-studio collaboration days and remote editing time, with flexibility around project deadlines.",
+  responsibilities: [
+    "Edit video content across formats — social reels, brand films, commercials, and event recaps",
+    "Collaborate with the Creative Director to translate briefs and storyboards into finished cuts",
+    "Manage color correction, sound design, and basic motion graphics for polished final output",
+    "Organize and maintain project files, footage libraries, and version control",
+    "Turn around quick social-first edits alongside longer-form client deliverables",
+  ],
+  requirements: [
+    "3+ years of professional video editing experience",
+    "Strong command of Premiere Pro and After Effects (DaVinci Resolve a plus)",
+    "A reel showcasing range — social content, brand storytelling, and commercial work",
+    "Comfortable working hybrid, with reliable equipment for remote edit days",
+    "Fluent in English and Nepali",
     ],
   },
 ];
