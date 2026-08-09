@@ -15,7 +15,7 @@ import { montserrat } from "@/fonts";
 import Link from "next/link";
 
 const quickLinks = [
-  { label: "Career", href: "/career" },
+  { label: "Career", href: "/careers" },
   { label: "Portfolio", href: "/portfolio" },
   { label: "About Us", href: "/about" },
   { label: "Services", href: "/services" },
