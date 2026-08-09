@@ -16,6 +16,13 @@ export async function POST(req: NextRequest) {
 
   const secret = process.env.RECAPTCHA_SECRET;
 
+  if (!secret) {
+    return NextResponse.json(
+      { success: false, error: "reCAPTCHA secret is not configured" },
+      { status: 500 }
+    );
+  }
+
   const verifyRes = await fetch(
     `https://www.google.com/recaptcha/api/siteverify?secret=${secret}&response=${recaptchaToken}`,
     { method: "POST" }

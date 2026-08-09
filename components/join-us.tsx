@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import ReCAPTCHA from "react-google-recaptcha";
 
 const MAX_FILE_SIZE_MB = 5; // adjust limit as needed
+const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
 
 const JoinUs = () => {
   const formRef = useRef<HTMLFormElement>(null);
@@ -18,6 +19,18 @@ const JoinUs = () => {
     setStatus("sending");
     setErrorMessage(null);
     setSuccessMessage(null);
+
+    if (!recaptchaSiteKey) {
+      setErrorMessage("reCAPTCHA is not configured. Please add NEXT_PUBLIC_RECAPTCHA_SITE_KEY.");
+      setStatus("error");
+      return;
+    }
+
+    if (!token) {
+      setErrorMessage("Please complete the reCAPTCHA challenge.");
+      setStatus("error");
+      return;
+    }
 
     try {
       const formData = new FormData(formRef.current!);
@@ -155,12 +168,17 @@ const JoinUs = () => {
         </div>
 
         {/* reCAPTCHA */}
-        <ReCAPTCHA
-          sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? ""}
-          onChange={(t) => setToken(t)}
-                    className="my-5"
-
-        />
+        {recaptchaSiteKey ? (
+          <ReCAPTCHA
+            sitekey={recaptchaSiteKey}
+            onChange={(t) => setToken(t)}
+            className="my-5"
+          />
+        ) : (
+          <p className="text-red-500 my-5">
+            reCAPTCHA is not configured. Please add NEXT_PUBLIC_RECAPTCHA_SITE_KEY.
+          </p>
+        )}
 
         {/* Submit button */}
         <button

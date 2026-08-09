@@ -35,6 +35,7 @@ const panelVariants: Variants = {
 };
 
 const MAX_FILE_SIZE_MB = 5;
+const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
 
 export default function ApplicationModal({ job, onClose }: ApplicationModalProps) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -83,6 +84,18 @@ export default function ApplicationModal({ job, onClose }: ApplicationModalProps
     e.preventDefault();
     setStatus("sending");
     setErrorMessage(null);
+
+    if (!recaptchaSiteKey) {
+      setErrorMessage("reCAPTCHA is not configured. Please add NEXT_PUBLIC_RECAPTCHA_SITE_KEY.");
+      setStatus("error");
+      return;
+    }
+
+    if (!token) {
+      setErrorMessage("Please complete the reCAPTCHA challenge.");
+      setStatus("error");
+      return;
+    }
 
     if (!file) {
       setErrorMessage("Please attach your resume.");
@@ -309,11 +322,17 @@ export default function ApplicationModal({ job, onClose }: ApplicationModalProps
                   />
                 </div>
 
-                <ReCAPTCHA
-                  sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? ""}
-                  onChange={(t) => setToken(t)}
-                  className="mb-6"
-                />
+                {recaptchaSiteKey ? (
+                  <ReCAPTCHA
+                    sitekey={recaptchaSiteKey}
+                    onChange={(t) => setToken(t)}
+                    className="mb-6"
+                  />
+                ) : (
+                  <p className="text-red-400 mb-6 text-sm">
+                    reCAPTCHA is not configured. Please add NEXT_PUBLIC_RECAPTCHA_SITE_KEY.
+                  </p>
+                )}
 
                 <button
                   type="submit"

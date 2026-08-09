@@ -9,6 +9,13 @@ export async function POST(req: Request) {
    
   const secret = process.env.RECAPTCHA_SECRET;
 
+  if (!secret) {
+    return NextResponse.json(
+      { success: false, error: "reCAPTCHA secret is not configured" },
+      { status: 500 }
+    );
+  }
+
   if (!recaptcha) {
     return new Response(
       JSON.stringify({ error: "Missing reCAPTCHA token" }),
