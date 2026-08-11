@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { motion } from "framer-motion";
-import GriffityBg from "../bg-logo";
 import { jobs } from "@/app/data/jobs-data";
 import ReCAPTCHA from "react-google-recaptcha";
+
+const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
 
 const JobForm = () => {
   const formRef = useRef<HTMLFormElement>(null);
@@ -17,6 +17,18 @@ const JobForm = () => {
     e.preventDefault();
     setStatus("sending");
     setErrorMessage(null);
+
+    if (!recaptchaSiteKey) {
+      setErrorMessage("reCAPTCHA is not configured. Please add NEXT_PUBLIC_RECAPTCHA_SITE_KEY.");
+      setStatus("error");
+      return;
+    }
+
+    if (!token) {
+      setErrorMessage("Please complete the reCAPTCHA challenge.");
+      setStatus("error");
+      return;
+    }
 
     try {
       const formData = new FormData(formRef.current!);
@@ -197,11 +209,17 @@ const JobForm = () => {
           </p>
         </div>
    {/* ✅ reCAPTCHA */}
-        <ReCAPTCHA
-          sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? ""}
-          onChange={(t) => setToken(t)}
-          className="my-5"
-        />
+        {recaptchaSiteKey ? (
+          <ReCAPTCHA
+            sitekey={recaptchaSiteKey}
+            onChange={(t) => setToken(t)}
+            className="my-5"
+          />
+        ) : (
+          <p className="text-red-500 my-5">
+            reCAPTCHA is not configured. Please add NEXT_PUBLIC_RECAPTCHA_SITE_KEY.
+          </p>
+        )}
 
         <button
           type="submit"
