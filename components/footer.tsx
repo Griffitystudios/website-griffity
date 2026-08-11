@@ -26,7 +26,7 @@ const Footer = () => {
   return (
     <footer
       id="contact-us"
-      className="relative w-full max-w-screen-3xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 xl:px-14 mt-16 text-white"
+      className="absolute w-full max-w-screen-3xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 xl:px-14 mt-16 text-white"
       aria-label="Footer with contact information and social links"
     >
 
