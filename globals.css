@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --background: #081c26;
+  --background: #ffffff;
+  --foreground: #00324D;
 }
 html {
   scroll-behavior: smooth;

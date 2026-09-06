@@ -15,15 +15,15 @@ export function JobCard({ job, onApply }: JobCardProps) {
     <div className="border-t border-primary py-8 md:py-10">
       <div className="grid grid-cols-1 md:grid-cols-[1.3fr_0.5fr_0.7fr_0.5fr] gap-3 md:gap-6 items-start">
         <div>
-          <h3 className="text-3xl md:text-4xl font-semibold text-white mb-2">
+          <h3 className="text-3xl md:text-4xl font-semibold text-foreground mb-2">
             {job.title}
           </h3>
-          <p className="text-gray-400 text-sm md:text-base max-w-md leading-relaxed">
+          <p className="text-foreground/80 text-sm md:text-base max-w-md leading-relaxed">
             {job.description}{" "}
             {!isOpen && (
               <button
                 onClick={() => setIsOpen(true)}
-                className="text-gray-200 font-semibold hover:text-primary transition-colors"
+                className="text-foreground/80 font-semibold hover:text-primary transition-colors"
               >
                 Read more…
               </button>
@@ -38,7 +38,7 @@ export function JobCard({ job, onApply }: JobCardProps) {
         </div>
 
         <div className="pt-2">
-          <span className="text-white text-sm md:text-base">{job.location}</span>
+          <span className="text-foreground text-sm md:text-base">{job.location}</span>
         </div>
 
         <div className="pt-2">
@@ -59,7 +59,7 @@ export function JobCard({ job, onApply }: JobCardProps) {
             <h4 className="text-primary text-sm tracking-wide uppercase font-semibold mb-3">
               About the role
             </h4>
-            <p className="text-gray-300 text-sm md:text-base leading-relaxed whitespace-pre-line">
+            <p className="text-foreground/80 text-sm md:text-base leading-relaxed whitespace-pre-line">
               {job.aboutRole}
             </p>
           </div>
@@ -70,7 +70,7 @@ export function JobCard({ job, onApply }: JobCardProps) {
             </h4>
             <ul className="space-y-2">
               {job.responsibilities.map((item, i) => (
-                <li key={i} className="text-gray-300 text-sm md:text-base leading-relaxed flex gap-2">
+                <li key={i} className="text-foreground/80 text-sm md:text-base leading-relaxed flex gap-2">
                   <span className="text-primary">•</span>
                   <span>{item}</span>
                 </li>
@@ -84,7 +84,7 @@ export function JobCard({ job, onApply }: JobCardProps) {
             </h4>
             <ul className="space-y-2">
               {job.requirements.map((item, i) => (
-                <li key={i} className="text-gray-300 text-sm md:text-base leading-relaxed flex gap-2">
+                <li key={i} className="text-foreground/80 text-sm md:text-base leading-relaxed flex gap-2">
                   <span className="text-primary">•</span>
                   <span>{item}</span>
                 </li>
@@ -95,7 +95,7 @@ export function JobCard({ job, onApply }: JobCardProps) {
           <div className="md:col-span-3 flex flex-wrap gap-6 -mt-2">
             <button
               onClick={() => setIsOpen(false)}
-              className="text-gray-500 text-sm hover:text-white transition-colors"
+              className="text-foreground/80 text-sm hover:text-foreground transition-colors"
             >
               Show less
             </button>

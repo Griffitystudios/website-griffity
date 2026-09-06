@@ -38,7 +38,7 @@ export function StorySection() {
   return (
     <motion.section
       ref={ref}
-      className="text-white py-16 md:py-24 px-6 md:px-10 mt-20"
+      className="text-foreground py-16 md:py-24 px-6 md:px-10 mt-20"
       initial="hidden"
       animate={isInView ? "visible" : "hidden"}
       variants={containerVariants}
@@ -56,7 +56,7 @@ export function StorySection() {
             [ OUR STORY ]
           </motion.p>
           <motion.h2
-            className="text-white text-6xl xl:text-7xl font-bold leading-tight mb-2"
+            className="text-foreground text-6xl xl:text-7xl font-bold leading-tight mb-2"
             variants={itemVariants}
           >
             together with

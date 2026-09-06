@@ -107,7 +107,7 @@ export default function Services() {
         <section
             id="services"
             aria-labelledby="services-heading"
-            className="text-white"
+            className="bg-white text-foreground"
         >
             <div
                 ref={ref}
@@ -125,7 +125,7 @@ export default function Services() {
                     className="text-5xl sm:text-6xl md:text-7xl lg:text-[4.25rem] xl:text-[4.75rem] font-bold leading-[1.05] mb-8 sm:mb-10"
                     {...fadeUp(0.1)}
                 >
-                    <span className="text-white">Bringing vision to </span>
+                    <span>Bringing vision to </span>
                     <span className="text-primary">Life,</span>
                 </motion.h2>
 
@@ -149,7 +149,7 @@ export default function Services() {
                                     className={`flex flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-3 sm:py-4 text-center transition-all duration-300 ${
                                         isActive
                                             ? "bg-primary border-primary text-black shadow-[0_0_16px_-4px_rgba(255,183,0,0.5)]"
-                                            : "bg-transparent border-white/15 text-white hover:border-white/30"
+                                            : "bg-transparent border-[#00324D]/15 text-[#00324D] hover:border-[#00324D]/30"
                                     }`}
                                 >
                                     <Icon className="h-4 w-4 sm:h-8 sm:w-8" />
@@ -180,7 +180,7 @@ export default function Services() {
                             {activeService.subtitle}
                         </p>
 
-                        <ul className="divide-y divide-white/10 overflow-visible">
+                        <ul className="divide-y divide-[#00324D]/10 overflow-visible">
                             {activeService.items.map((item) => {
                                 const isSelected = item.img === activeItemImg;
                                 return (
@@ -193,7 +193,7 @@ export default function Services() {
                                             className={`group flex w-full min-w-0 items-center justify-between gap-3 py-4 sm:py-5 text-left text-xs sm:text-sm md:text-base font-light tracking-[0.08em] uppercase transition-colors ${
                                                 isSelected
                                                     ? "text-primary"
-                                                    : "text-white/90 hover:text-white"
+                                                    : "text-[#00324D]/90 hover:text-[#00324D]"
                                             }`}
                                         >
                                             <span className="min-w-0 flex-1 pr-2">
@@ -218,7 +218,7 @@ export default function Services() {
                                                         transition={{ duration: 0.35, ease: "easeInOut" }}
                                                         className="overflow-hidden"
                                                     >
-                                                        <div className="relative w-full aspect-[4/3] mb-4 rounded-lg overflow-hidden bg-white/10">
+                                                        <div className="relative w-full aspect-[4/3] mb-4 rounded-lg overflow-hidden bg-[#00324D]/10">
                                                             <Image
                                                                 src={SERVICE_IMAGES[item.img]}
                                                                 alt={item.name}
@@ -238,7 +238,7 @@ export default function Services() {
                     </motion.div>
 
                     {/* Desktop-only side image panel */}
-                    <div className="hidden lg:block relative w-full lg:min-h-[520px] xl:min-h-[580px] bg-white/10 overflow-hidden">
+                    <div className="hidden lg:block relative w-full lg:min-h-[520px] xl:min-h-[580px] bg-[#00324D]/10 overflow-hidden">
                         <AnimatePresence mode="wait">
                             <motion.div
                                 key={activeItemImg}

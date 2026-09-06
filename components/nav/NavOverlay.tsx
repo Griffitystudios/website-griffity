@@ -149,13 +149,13 @@ export default function NavOverlay({
                 <motion.span
                     animate={open ? { rotate: 45, y: 4 } : { rotate: 0, y: 0 }}
                     transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                    className="block h-[3px] bg-white shadow-2xl top-2 shadow-black origin-center absolute"
+                    className="block h-[3px] bg-[#00324D]/80 shadow-2xl top-2 shadow-black origin-center absolute"
                     style={{ width: "32px" }}
                 />
                 <motion.span
                     animate={open ? { rotate: -45, y: -4 } : { rotate: 0, y: 5 }}
                     transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                    className="block h-[3px] bg-white shadow-2xl shadow-black origin-center absolute"
+                    className="block h-[3px] bg-[#00324D]/80 shadow-2xl shadow-black origin-center absolute"
                     style={{ width: "32px" }}
                 />
             </button>
@@ -166,7 +166,7 @@ export default function NavOverlay({
                     ? "opacity-100 translate-y-0"
                     : "opacity-0 -translate-y-full pointer-events-none"
                     }`}
-                style={{ background: "rgba(5, 16, 22, 0.12)" }}
+                style={{ background: "rgba(255, 255, 255, 0.12)" }}
             >
                 {/* Layer 1: Liquid glass distortion + blur */}
                 <div
@@ -190,7 +190,7 @@ export default function NavOverlay({
                         zIndex: 0,
                         pointerEvents: "none",
                         // Only bottom edge border — navbar has no top edge (flush with viewport)
-                        borderBottom: "1px solid rgba(255, 255, 255, 0.10",
+                       borderBottom: "1px solid rgba(0, 0, 0, 0.08)",
                         boxShadow: `
         inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
         inset 1px 0 0 0 rgba(255, 255, 255, 0.08),

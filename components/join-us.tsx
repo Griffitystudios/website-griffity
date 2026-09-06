@@ -107,7 +107,7 @@ const JoinUs = () => {
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 px-4 sm:px-6 md:px-8 py-10 sm:py-14 md:py-16">
         {/* LEFT: heading + contact details */}
         <div className="flex flex-col">
-          <p className="text-5xl sm:text-6xl md:text-7xl lg:text-[4.25rem] xl:text-[4.75rem] font-extrabold leading-tight text-white">
+          <p className="text-5xl sm:text-6xl md:text-7xl lg:text-[4.25rem] xl:text-[4.75rem] font-extrabold leading-tight ">
             Book a free
           </p>
           <p className="text-5xl sm:text-6xl md:text-7xl lg:text-[4.25rem] xl:text-[4.75rem] font-extrabold leading-tight text-primary">
@@ -119,7 +119,7 @@ const JoinUs = () => {
               <p className="text-primary text-sm sm:text-2xl font-medium tracking-wide">
                 VISIT US
               </p>
-              <p className="text-white text-xl sm:text-2xl mt-1">
+              <p className=" text-xl sm:text-2xl mt-1">
                 Mahalaxmisthan, Lalitpur
               </p>
             </div>
@@ -128,7 +128,7 @@ const JoinUs = () => {
               <p className="text-primary text-sm sm:text-2xl font-medium tracking-wide">
                 CALL US
               </p>
-              <p className="text-white text-xl sm:text-2xl mt-1">
+              <p className=" text-xl sm:text-2xl mt-1">
                 +977 9861292675
               </p>
             </div>
@@ -137,7 +137,7 @@ const JoinUs = () => {
               <p className="text-primary text-sm sm:text-2xl font-medium tracking-wide">
                 EMAIL
               </p>
-              <p className="text-white text-xl sm:text-2xl mt-1">
+              <p className=" text-xl sm:text-2xl mt-1">
                 info@griffitystudios.com
               </p>
             </div>
@@ -149,9 +149,9 @@ const JoinUs = () => {
           ref={formRef}
           onSubmit={handleSubmit}
           encType="multipart/form-data"
-          className="text-white font-light"
+          className="text-foreground font-light"
         >
-          <label htmlFor="fullName" className="block text-sm sm:text-2xl mb-4 text-white/90">
+          <label htmlFor="fullName" className="block text-sm sm:text-2xl mb-4 text-foreground/90">
             I'M
           </label>
           <input
@@ -159,13 +159,13 @@ const JoinUs = () => {
             id="fullName"
             name="fullName"
             required
-            className="mb-6 pb-3 border-b-2 text-sm sm:text-2xl border-primary focus:border-primary outline-none transition-colors w-full bg-transparent text-white placeholder-white/40"
+            className="mb-6 pb-3 border-b-2 text-sm sm:text-2xl border-primary focus:border-primary outline-none transition-colors w-full bg-transparent text-foreground placeholder-foreground/40"
             placeholder="JOHN SMITH" 
           />
 
           <div className="flex flex-col md:flex-row md:gap-12">
             <div className="flex-1">
-              <label htmlFor="email" className="block text-sm sm:text-2xl mb-2 text-white/90">
+              <label htmlFor="email" className="block text-sm sm:text-2xl mb-2 text-foreground/90">
                 HERE IS MY EMAIL
               </label>
               <input
@@ -173,12 +173,12 @@ const JoinUs = () => {
                 id="email"
                 name="email"
                 required
-                className="mb-6 pb-2 border-b-2 text-sm sm:text-2xl border-primary focus:border-primary outline-none transition-colors w-full bg-transparent text-white placeholder-white/40"
+                className="mb-6 pb-2 border-b-2 text-sm sm:text-2xl border-primary focus:border-primary outline-none transition-colors w-full bg-transparent text-foreground placeholder-foreground/40"
                 placeholder="JOHN@EMAIL.COM"
               />
             </div>
             <div className="flex-1">
-              <label htmlFor="contact" className="block text-sm sm:text-2xl mb-2 text-white/90">
+              <label htmlFor="contact" className="block text-sm sm:text-2xl mb-2 text-foreground/90">
                 HERE IS MY PHONE NUMBER
               </label>
               <input
@@ -186,20 +186,20 @@ const JoinUs = () => {
                 id="contact"
                 name="contact"
                 required
-                className="mb-6 pb-2 border-b-2 border-primary text-sm sm:text-2xl focus:border-primary outline-none transition-colors w-full bg-transparent text-white placeholder-white/40"
+                className="mb-6 pb-2 border-b-2 border-primary text-sm sm:text-2xl focus:border-primary outline-none transition-colors w-full bg-transparent text-foreground placeholder-foreground/40"
                 placeholder="+977 (980) 123 4567"
               />
             </div>
           </div>
 
-          <label htmlFor="message" className="block text-sm sm:text-2xl mb-2 text-white/90">
+          <label htmlFor="message" className="block text-sm sm:text-2xl mb-2 text-foreground/90">
            Your Message
           </label>
           <textarea
             id="message"
             name="message"
             rows={5}
-            className="mb-6 pb-2 border-b-2 border-primary text-sm sm:text-2xl focus:border-primary outline-none transition-colors w-full bg-transparent text-white resize-none placeholder-white/40"
+            className="mb-6 pb-2 border-b-2 border-primary text-sm sm:text-2xl focus:border-primary outline-none transition-colors w-full bg-transparent text-foreground resize-none placeholder-foreground/40"
             placeholder="Tell Us About Your Needs............."
           />
 
@@ -212,14 +212,14 @@ const JoinUs = () => {
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
-            className={`cursor-pointer  border md:border-2 border-dashed transition-colors px-6 py-8 text-center mb-6 ${
+            className={`cursor-pointer  border md:border-2 border-dashed transition-colors px-6 py-4 text-center mb-6 ${
               isDragging ? "border-primary bg-white/hover:bg-white/5" : "border-primary/60 hover:bg-white/5"
             }`}
           >
-            <p className="text-sm sm:text-2xl font-medium text-white">
+            <p className="text-sm sm:text-2xl font-medium text-foreground">
               {fileName ? fileName : "DRAG & DROP OR CLICK TO UPLOAD"}
             </p>
-            <p className="text-sm sm:text-2xl text-white/60 mt-2 tracking-wide">
+            <p className="text-sm sm:text-2xl text-foreground/60 mt-2 tracking-wide">
               ACCEPTED FILE TYPE <span className="text-primary">.PDF, .DOCS</span>
             </p>
             <input
@@ -239,10 +239,10 @@ const JoinUs = () => {
           <button
             type="submit"
             disabled={status === "sending" || status === "sent"}
-            className="w-full  px-10 py-4 rounded-xl font-medium text-white
-              bg-primary/30 backdrop-blur-md border border-primary/35
+            className="w-full  px-10 py-4 rounded-xl font-medium text-foreground
+              bg-primary/90 backdrop-blur-md border border-primary/85
               shadow-[0_4px_24px_rgba(0,0,0,0.25)]
-              hover:bg-primary/20 active:bg-primary/25
+              hover:bg-primary/80 active:bg-primary/85
               transition-colors duration-200
               disabled:opacity-60 disabled:cursor-not-allowed"
           >

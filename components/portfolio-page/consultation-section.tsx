@@ -101,7 +101,7 @@ export default function PortfolioConsultationSection() {
         <section
             id="consultation"
             aria-labelledby="consultation-heading"
-            className="text-white"
+            className="text-foreground"
         >
             <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-28 max-w-screen-3xl">
                 <p className="text-primary text-xs sm:text-sm font-semibold tracking-[0.12em] uppercase mb-8 sm:mb-10">
@@ -114,7 +114,7 @@ export default function PortfolioConsultationSection() {
                             id="consultation-heading"
                             className="text-4xl sm:text-5xl md:text-6xl lg:text-[3.5rem] xl:text-[4rem] font-bold leading-[1.05]"
                         >
-                            <span className="text-white">Book a free </span>
+                            <span className="text-foreground">Book a free </span>
                             <span className="text-primary">Consultation.</span>
                         </h2>
 
@@ -123,7 +123,7 @@ export default function PortfolioConsultationSection() {
                                 <p className="text-primary text-xs sm:text-sm font-semibold tracking-[0.12em] uppercase">
                                     VISIT US
                                 </p>
-                                <p className="text-white text-base sm:text-lg mt-2">
+                                <p className=" text-base sm:text-lg mt-2">
                                     Mahalaxmisthan, Lalitpur
                                 </p>
                             </div>
@@ -131,7 +131,7 @@ export default function PortfolioConsultationSection() {
                                 <p className="text-primary text-xs sm:text-sm font-semibold tracking-[0.12em] uppercase">
                                     CALL US
                                 </p>
-                                <p className="text-white text-base sm:text-lg mt-2">
+                                <p className=" text-base sm:text-lg mt-2">
                                     +977 9861292675
                                 </p>
                             </div>
@@ -139,7 +139,7 @@ export default function PortfolioConsultationSection() {
                                 <p className="text-primary text-xs sm:text-sm font-semibold tracking-[0.12em] uppercase">
                                     EMAIL
                                 </p>
-                                <p className="text-white text-base sm:text-lg mt-2">
+                                <p className=" text-base sm:text-lg mt-2">
                                     info@griffitystudios.com
                                 </p>
                             </div>
@@ -150,7 +150,7 @@ export default function PortfolioConsultationSection() {
                         ref={formRef}
                         onSubmit={handleSubmit}
                         encType="multipart/form-data"
-                        className="text-white font-light"
+                        className=" font-light"
                     >
                         <label
                             htmlFor="fullName"
@@ -163,7 +163,7 @@ export default function PortfolioConsultationSection() {
                             id="fullName"
                             name="fullName"
                             required
-                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent text-white placeholder-white/40 text-sm sm:text-base"
+                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  placeholder-white/40 text-sm sm:text-base"
                             placeholder="JOHN SMITH"
                         />
 
@@ -178,7 +178,7 @@ export default function PortfolioConsultationSection() {
                             id="email"
                             name="email"
                             required
-                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent text-white placeholder-white/40 text-sm sm:text-base"
+                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  placeholder-white/40 text-sm sm:text-base"
                             placeholder="JOHN@EMAIL.COM"
                         />
 
@@ -193,7 +193,7 @@ export default function PortfolioConsultationSection() {
                             id="contact"
                             name="contact"
                             required
-                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent text-white placeholder-white/40 text-sm sm:text-base"
+                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  placeholder-white/40 text-sm sm:text-base"
                             placeholder="+977 (986) 123 4567"
                         />
 
@@ -208,7 +208,7 @@ export default function PortfolioConsultationSection() {
                             name="message"
                             rows={4}
                             required
-                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent text-white resize-none placeholder-white/40 text-sm sm:text-base"
+                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  resize-none placeholder-white/40 text-sm sm:text-base"
                             placeholder="MY COVER LETTER LOOKS LIKE........"
                         />
 
@@ -226,12 +226,12 @@ export default function PortfolioConsultationSection() {
                                     : "border-primary/50 hover:bg-white/5"
                             }`}
                         >
-                            <p className="text-sm sm:text-base font-medium text-white uppercase tracking-wide">
+                            <p className="text-sm sm:text-base font-medium  uppercase tracking-wide">
                                 {fileName
                                     ? fileName
                                     : "DRAG & DROP OR CLICK TO UPLOAD"}
                             </p>
-                            <p className="text-xs sm:text-sm text-white/60 mt-2 tracking-wide uppercase">
+                            <p className="text-xs sm:text-sm /60 mt-2 tracking-wide uppercase">
                                 YOUR PORTFOLIO (MAX {MAX_FILE_SIZE_MB}MB)
                             </p>
                             <input
@@ -248,7 +248,7 @@ export default function PortfolioConsultationSection() {
                         <button
                             type="submit"
                             disabled={status === "sending" || status === "sent"}
-                            className="w-full rounded-xl px-6 py-4 sm:py-5 text-sm sm:text-base font-bold tracking-[0.12em] uppercase text-white bg-primary/30 backdrop-blur-md border border-primary/35 shadow-[0_4px_24px_rgba(0,0,0,0.25)] hover:bg-primary/20 active:bg-primary/25 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                            className="w-full rounded-xl px-6 py-4 sm:py-5 text-sm sm:text-base font-bold tracking-[0.12em] uppercase  bg-primary/90 backdrop-blur-md border border-primary/85 shadow-[0_4px_24px_rgba(0,0,0,0.25)] hover:bg-primary/80 active:bg-primary/25 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                             {status === "sending"
                                 ? "Sending..."

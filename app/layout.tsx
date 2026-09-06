@@ -61,7 +61,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <meta name="theme-color" content="#081c26" />
       </head>
       <body
-        className={`bg-body ${poppins.className} text-white transition-all ease-in-out duration-700`}
+        className={`bg-white ${poppins.className} text-[#00324D] transition-all ease-in-out duration-700`}
       >
   <SanityLive />
 

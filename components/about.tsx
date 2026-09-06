@@ -29,7 +29,7 @@ export default function About() {
         <section
             id="about-us"
             aria-labelledby="about-heading"
-            className="text-white"
+            className="text-foreground"
         >
             <div
                 className="container mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20 lg:pt-24 pb-12 sm:pb-14 lg:pb-16 max-w-screen-3xl"
@@ -50,12 +50,12 @@ export default function About() {
                             className="text-5xl sm:text-6xl md:text-7xl lg:text-[4.25rem] xl:text-[4.75rem] font-bold leading-[1.05] mb-8 sm:mb-10"
                             {...fadeUp(0.1)}
                         >
-                            <span className="block text-white">Every Dream</span>
+                            <span className="block ">Every Dream</span>
                             <span className="block text-primary">needs a Team,</span>
                         </motion.h2>
 
                         <motion.div
-                            className="space-y-5 sm:space-y-6 text-muted/90 text-base sm:text-lg md:text-xl lg:text-2xl leading-relaxed max-w-2xl"
+                            className="space-y-5 sm:space-y-6  text-base sm:text-lg md:text-xl lg:text-2xl leading-relaxed max-w-2xl"
                             {...fadeUp(0.2)}
                         >
                             <p>
@@ -81,7 +81,7 @@ export default function About() {
                                 <div key={stat.label} className="text-center">
                                     <dt className="sr-only">{stat.label}</dt>
                                     <dd className="m-0 flex flex-col items-center gap-2 sm:gap-3">
-                                        <p className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-semibold text-white leading-none">
+                                        <p className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-semibold  leading-none">
                                             {stat.value}
                                         </p>
                                         <p className="text-primary text-xs sm:text-sm md:text-base font-medium tracking-[0.15em] uppercase">

@@ -95,7 +95,7 @@ export default function Portfolio({ projects }: { projects: PortfolioProject[] }
         <section
             id="portfolio"
             aria-labelledby="portfolio-heading"
-            className="text-white"
+            className="text-foreground"
         >
             <div
                 ref={ref}
@@ -115,7 +115,7 @@ export default function Portfolio({ projects }: { projects: PortfolioProject[] }
                             className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] xl:text-6xl font-bold leading-[1.1]"
                             {...fadeUp(0.1)}
                         >
-                            <span className="text-white">Built by </span>
+                            <span className="">Built by </span>
                             <span className="text-primary">Griffity,</span>
                         </motion.h2>
                     </div>
@@ -128,7 +128,7 @@ export default function Portfolio({ projects }: { projects: PortfolioProject[] }
                             type="button"
                             onClick={goPrev}
                             aria-label="Previous project"
-                            className="glass-button p-4 rounded-full text-white hover:brightness-125 transition-all duration-300 cursor-pointer"
+                            className="glass-button p-4 rounded-full text-white  hover:brightness-125 transition-all duration-300 cursor-pointer"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
@@ -171,10 +171,10 @@ export default function Portfolio({ projects }: { projects: PortfolioProject[] }
                 <motion.div className=" flex flex-col items-center justify-center mt-10 sm:mt-12 lg:mt-14" {...fadeUp(0.25)}>
                     <Link
                         href="/portfolio"
-                        className="flex items-center justify-center rounded-xl  px-6 py-2 sm:py-4 font-medium tracking-[0.12em] uppercase text-white
-              bg-primary/30 backdrop-blur-md border border-primary/35
+                        className="flex items-center justify-center rounded-xl  px-6 py-2 sm:py-4 font-medium tracking-[0.12em] uppercase 
+              bg-primary/90 backdrop-blur-md border border-primary/35
               shadow-[0_4px_24px_rgba(0,0,0,0.25)]
-              hover:bg-primary/20 active:bg-primary/25
+              hover:bg-primary/80 active:bg-primary/25
               transition-colors duration-200
               disabled:opacity-60 disabled:cursor-not-allowed"
                     >

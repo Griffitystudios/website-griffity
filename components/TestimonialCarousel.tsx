@@ -101,7 +101,7 @@ export default function TestimonialCarousel({
     <section
       id="testimonials"
       aria-label="Client Testimonials"
-      className="relative w-full mt-24 sm:mt-32 md:mt-52 z-10 text-white"
+      className="relative w-full mt-24 sm:mt-32 md:mt-52 z-10"
     >
       <svg style={{ display: "none" }} xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -125,7 +125,7 @@ export default function TestimonialCarousel({
             <span className="text-primary text-sm sm:text-base font-semibold tracking-wider uppercase block mb-3">
               [ 05-TESTIMONIALS ]
             </span>
-            <h2 className="py-10 sm:py-14 md:py-16 text-5xl sm:text-6xl md:text-7xl lg:text-[4.25rem] xl:text-[4.75rem] font-bold text-white leading-tight">
+            <h2 className="py-10 sm:py-14 md:py-16 text-5xl sm:text-6xl md:text-7xl lg:text-[4.25rem] xl:text-[4.75rem] font-bold text-foreground leading-tight">
               Words from our <br className="hidden md:inline" />
               <span className="text-primary">Clients.</span>
             </h2>
@@ -184,27 +184,38 @@ export default function TestimonialCarousel({
                 ref={cardRef}
               >
                 {/* Layer 1: Liquid glass */}
-                <div aria-hidden="true" style={{
-                  position: "absolute", inset: 0, zIndex: 0,
-                  filter: cardMapUrl ? `url(#${filterId})` : undefined,
-                  backdropFilter: "blur(1px)", WebkitBackdropFilter: "blur(2px)",
-                  background: "rgba(5, 16, 22, 0.18)",
-                  borderRadius: "inherit", overflow: "hidden", pointerEvents: "none",
-                }} />
+                <div
+  aria-hidden="true"
+  style={{
+    position: "absolute",
+    inset: 0,
+    zIndex: 0,
+    filter: cardMapUrl ? `url(#${filterId})` : undefined,
+   background: "rgba(255, 255, 255, 0.45)",
+backdropFilter: "blur(1px)",
+WebkitBackdropFilter: "blur(2px)",
+    borderRadius: "inherit",
+    overflow: "hidden",
+    pointerEvents: "none",
+  }}
+/>
 
                 {/* Layer 2: Inner glow border */}
-                <div aria-hidden="true" style={{
-                  position: "absolute", inset: 0, zIndex: 1,
-                  borderRadius: "inherit", pointerEvents: "none",
-                  border: "1px solid rgba(255, 255, 255, 0.12)",
-                  boxShadow: `
-                    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
-                    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
-                    inset 1px 0 0 0 rgba(255, 255, 255, 0.15),
-                    inset -1px 0 0 0 rgba(255, 255, 255, 0.08),
-                    inset 0 2px 12px 0 rgba(255, 255, 255, 0.06)
-                  `,
-                }} />
+        <div
+  aria-hidden="true"
+  style={{
+    position: "absolute",
+    inset: 0,
+    zIndex: 1,
+    borderRadius: "inherit",
+    pointerEvents: "none",
+    border: "1px solid rgba(0, 0, 0, 0.08)",
+    boxShadow: `
+      inset 0 1px 0 rgba(0, 0, 0, 0.04),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.02)
+    `,
+  }}
+/>
 
                 {/* Layer 3: Content */}
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center gap-8 md:gap-12 flex-1">
@@ -232,11 +243,11 @@ export default function TestimonialCarousel({
 
                   {/* Quote + author */}
                   <div className="flex flex-col flex-1">
-                    <p className="text-white text-base xs:text-lg sm:text-xl md:text-2xl lg:text-3xl font-light italic leading-relaxed md:leading-loose">
+                    <p className=" text-base xs:text-lg sm:text-xl md:text-2xl lg:text-3xl font-light italic leading-relaxed md:leading-loose">
                       "{t.quote}"
                     </p>
                     <div className="mt-6 flex flex-col">
-                      <span className="text-white font-semibold text-base sm:text-lg">
+                      <span className=" font-semibold text-base sm:text-lg">
                         {t.author}
                       </span>
                       <span className="text-primary/80 font-light text-sm sm:text-base mt-1">
@@ -274,7 +285,7 @@ export default function TestimonialCarousel({
                   className="relative h-2 rounded-full overflow-hidden transition-all duration-300 focus:outline-none cursor-pointer"
                   style={{
                     width: index === currentIndex ? "32px" : "8px",
-                    backgroundColor: index === currentIndex ? " #DBA039" : "rgba(255, 255, 255, 0.2)",
+                    backgroundColor: index === currentIndex ? " #DBA039" : "#9fa6b2",
                   }}
                   aria-label={`Go to slide ${index + 1}`}
                 />
