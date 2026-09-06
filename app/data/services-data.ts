@@ -54,6 +54,7 @@ export type ServiceTab = {
   label: string;
   title: string;
   subtitle: string;
+  description: string;
   items: ServiceItem[];
 };
 
@@ -63,6 +64,8 @@ export const SERVICE_TABS: ServiceTab[] = [
     label: "WEB & APP",
     title: "WEB & APP DEVELOPMENT",
     subtitle: "PLATFORM ARCHITECTURE",
+    description:
+      "Sites and apps built end-to-end, seamless across devices.",
     items: [
       { name: "WEBSITE DEVELOPMENT", img: "website-development" },
       { name: "WEB APP DEVELOPMENT", img: "web-app-development" },
@@ -81,6 +84,8 @@ export const SERVICE_TABS: ServiceTab[] = [
     label: "ART & DESIGN",
     title: "ART & DESIGN",
     subtitle: "VISUAL IDENTITY",
+    description:
+      "Unique visual identities and UI crafted to help brands stand out.",
     items: [
       { name: "LOGO DESIGN", img: "logo-design" },
       { name: "BRAND GUIDELINES", img: "brand-guidelines" },
@@ -95,6 +100,8 @@ export const SERVICE_TABS: ServiceTab[] = [
     label: "MARKETING",
     title: "MARKETING & COMMUNICATION",
     subtitle: "CONTENT STRATEGY",
+    description:
+      "Campaigns and content that connect your brand with the right audience.",
     items: [
       { name: "MARKETING CAMPAIGNS", img: "marketing-campaigns" },
       { name: "SOCIAL MEDIA MANAGEMENT", img: "social-media-management" },
@@ -112,6 +119,8 @@ export const SERVICE_TABS: ServiceTab[] = [
     label: "PRODUCTION",
     title: "PRODUCTION",
     subtitle: "STORYTELLING & MEDIA",
+    description:
+      "Photo, video, and media production that brings stories to life.",
     items: [
       { name: "PHOTOGRAPHY", img: "photography" },
       { name: "VIDEO PRODUCTION & EDITING", img: "video-production" },
@@ -128,6 +137,8 @@ export const SERVICE_TABS: ServiceTab[] = [
     label: "3D MODELING",
     title: "3D MODELING",
     subtitle: "VISUALIZATION & ARCHITECTURE",
+    description:
+      "3D models and visualizations built for products, spaces, and experiences.",
     items: [
       { name: "PRODUCT PROTOTYPING", img: "product-prototyping" },
       { name: "AR/VR READY MODELS", img: "ar-vr-models" },
