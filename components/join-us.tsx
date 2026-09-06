@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import ReCAPTCHA from "react-google-recaptcha";
 
@@ -16,6 +16,21 @@ const JoinUs = () => {
   const [token, setToken] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [nepalTime, setNepalTime] = useState("");
+
+  useEffect(() => {
+    const formatNepalTime = () =>
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Kathmandu",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      }).format(new Date());
+
+    setNepalTime(formatNepalTime());
+    const intervalId = setInterval(() => setNepalTime(formatNepalTime()), 1000);
+    return () => clearInterval(intervalId);
+  }, []);
 
   const applyFile = (file: File | null) => {
     if (!file) {
@@ -128,9 +143,17 @@ const JoinUs = () => {
               <p className="text-primary text-sm sm:text-2xl font-medium tracking-wide">
                 CALL US
               </p>
-              <p className="text-white text-xl sm:text-2xl mt-1">
-                +977 9861292675
-              </p>
+              <div className="flex flex-col items-start gap-2">
+                <p className="text-white text-xl sm:text-2xl mt-1">
+                  +977 9861292675
+                </p>
+                <p className="text-white text-xl sm:text-2xl mt-1">
+                  +977 9865374234
+                </p>
+                <p className="text-white text-xl sm:text-2xl mt-1">
+                  +977 9803429572
+                </p>
+              </div>
             </div>
 
             <div>
@@ -139,6 +162,15 @@ const JoinUs = () => {
               </p>
               <p className="text-white text-xl sm:text-2xl mt-1">
                 info@griffitystudios.com
+              </p>
+            </div>
+
+            <div>
+              <p className="text-primary text-sm sm:text-2xl font-medium tracking-wide">
+                LOCAL TIME
+              </p>
+              <p className="text-white text-xl sm:text-2xl mt-1 font-bold">
+                {nepalTime}
               </p>
             </div>
           </div>
@@ -160,7 +192,7 @@ const JoinUs = () => {
             name="fullName"
             required
             className="mb-6 pb-3 border-b-2 text-sm sm:text-2xl border-primary focus:border-primary outline-none transition-colors w-full bg-transparent text-white placeholder-white/40"
-            placeholder="JOHN SMITH" 
+            placeholder="JOHN SMITH"
           />
 
           <div className="flex flex-col md:flex-row md:gap-12">
@@ -193,7 +225,7 @@ const JoinUs = () => {
           </div>
 
           <label htmlFor="message" className="block text-sm sm:text-2xl mb-2 text-white/90">
-           Your Message
+            Your Message
           </label>
           <textarea
             id="message"
@@ -212,9 +244,8 @@ const JoinUs = () => {
             }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
-            className={`cursor-pointer  border md:border-2 border-dashed transition-colors px-6 py-8 text-center mb-6 ${
-              isDragging ? "border-primary bg-white/hover:bg-white/5" : "border-primary/60 hover:bg-white/5"
-            }`}
+            className={`cursor-pointer  border md:border-2 border-dashed transition-colors px-6 py-8 text-center mb-6 ${isDragging ? "border-primary bg-white/hover:bg-white/5" : "border-primary/60 hover:bg-white/5"
+              }`}
           >
             <p className="text-sm sm:text-2xl font-medium text-white">
               {fileName ? fileName : "DRAG & DROP OR CLICK TO UPLOAD"}
@@ -233,7 +264,7 @@ const JoinUs = () => {
             />
           </div>
 
-       
+
 
           {/* Submit button — glass style */}
           <button
@@ -248,7 +279,7 @@ const JoinUs = () => {
           >
             {status === "sending" ? "Sending..." : status === "sent" ? "Sent!" : "SEND MESSAGE"}
           </button>
-   {/* reCAPTCHA */}
+          {/* reCAPTCHA */}
           <ReCAPTCHA
             sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? ""}
             onChange={(t) => setToken(t)}

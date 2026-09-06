@@ -1,7 +1,7 @@
 "use client";
 
 import ReCAPTCHA from "react-google-recaptcha";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MAX_FILE_SIZE_MB = 10;
 const ACCEPTED_TYPES = ".pdf,.doc,.docx,.zip,.rar";
@@ -17,6 +17,24 @@ export default function PortfolioConsultationSection() {
     const [token, setToken] = useState<string | null>(null);
     const [fileName, setFileName] = useState<string | null>(null);
     const [isDragging, setIsDragging] = useState(false);
+    const [nepalTime, setNepalTime] = useState("");
+
+    useEffect(() => {
+        const formatNepalTime = () =>
+            new Intl.DateTimeFormat("en-US", {
+                timeZone: "Asia/Kathmandu",
+                hour: "numeric",
+                minute: "2-digit",
+                hour12: true,
+            }).format(new Date());
+
+        setNepalTime(formatNepalTime());
+        const intervalId = setInterval(
+            () => setNepalTime(formatNepalTime()),
+            1000
+        );
+        return () => clearInterval(intervalId);
+    }, []);
 
     const applyFile = (file: File | null) => {
         if (!file) {
@@ -141,6 +159,14 @@ export default function PortfolioConsultationSection() {
                                 </p>
                                 <p className="text-white text-base sm:text-lg mt-2">
                                     info@griffitystudios.com
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-primary text-xs sm:text-sm font-semibold tracking-[0.12em] uppercase">
+                                    LOCAL TIME
+                                </p>
+                                <p className="text-white text-base sm:text-lg mt-2 font-bold">
+                                    {nepalTime}
                                 </p>
                             </div>
                         </div>
