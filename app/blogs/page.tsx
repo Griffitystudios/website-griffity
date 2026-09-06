@@ -121,7 +121,7 @@ export default async function BlogPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <div className="min-h-screen" style={{ backgroundColor: "#051016" }}>
+      <div className="min-h-screen" >
   <Nav {...navConfig} />
 
    {/* Hero */}
@@ -150,13 +150,13 @@ export default async function BlogPage() {
         </div>
 
         <h1 className="font-poppins text-6xl sm:text-7xl lg:text-8xl font-bold leading-[1.05] tracking-tight">
-          <span className="text-white">The</span>
+          <span className="text-foreground">The</span>
           <br />
           <span className="text-primary">Insights</span>
         </h1>
       </div>
 
-      <p className="font-poppins text-sm lg:text-base text-slate-400 max-w-[220px] lg:text-right lg:mb-2">
+      <p className="font-poppins text-sm lg:text-base text-foreground/20 max-w-[220px] lg:text-right lg:mb-2">
         Writing About Design, Code, And Everything In Between.
       </p>
     </div>

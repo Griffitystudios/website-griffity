@@ -163,7 +163,7 @@ export default function PortfolioConsultationSection() {
                             id="fullName"
                             name="fullName"
                             required
-                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  placeholder-white/40 text-sm sm:text-base"
+                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  placeholder-foreground/70 font-normal text-sm sm:text-base"
                             placeholder="JOHN SMITH"
                         />
 
@@ -178,7 +178,7 @@ export default function PortfolioConsultationSection() {
                             id="email"
                             name="email"
                             required
-                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  placeholder-white/40 text-sm sm:text-base"
+                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  placeholder-foreground/70 font-normal text-sm sm:text-base"
                             placeholder="JOHN@EMAIL.COM"
                         />
 
@@ -193,7 +193,7 @@ export default function PortfolioConsultationSection() {
                             id="contact"
                             name="contact"
                             required
-                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  placeholder-white/40 text-sm sm:text-base"
+                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  placeholder-foreground/70 font-normal text-sm sm:text-base"
                             placeholder="+977 (986) 123 4567"
                         />
 
@@ -208,7 +208,7 @@ export default function PortfolioConsultationSection() {
                             name="message"
                             rows={4}
                             required
-                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  resize-none placeholder-white/40 text-sm sm:text-base"
+                            className="mb-8 pb-3 border-b border-primary/60 focus:border-primary outline-none transition-colors w-full bg-transparent  resize-none placeholder-foreground/70 font-normal text-sm sm:text-base"
                             placeholder="MY COVER LETTER LOOKS LIKE........"
                         />
 
@@ -248,7 +248,7 @@ export default function PortfolioConsultationSection() {
                         <button
                             type="submit"
                             disabled={status === "sending" || status === "sent"}
-                            className="w-full rounded-xl px-6 py-4 sm:py-5 text-sm sm:text-base font-bold tracking-[0.12em] uppercase  bg-primary/90 backdrop-blur-md border border-primary/85 shadow-[0_4px_24px_rgba(0,0,0,0.25)] hover:bg-primary/80 active:bg-primary/25 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                            className="w-full rounded-xl px-6 py-4 sm:py-5 text-sm sm:text-base font-bold tracking-[0.12em] uppercase  bg-primary/90 backdrop-blur-md border text-white border-primary/85 shadow-[0_4px_24px_rgba(0,0,0,0.25)] hover:bg-primary/80 active:bg-primary/25 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                             {status === "sending"
                                 ? "Sending..."

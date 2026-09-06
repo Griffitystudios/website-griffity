@@ -62,7 +62,7 @@ const ArticleItemList = ({ articles }: Props) => {
       key={cat}
       onClick={() => setActive(cat)}
       className={`relative pb-2 uppercase transition-colors ${
-        active === cat ? "text-primary" : "text-slate-400 hover:text-slate-200"
+        active === cat ? "text-primary" : "text-[898F91] hover:text-[#898F91]"
       }`}
     >
       {cat}
@@ -98,7 +98,7 @@ const ArticleItemList = ({ articles }: Props) => {
             </span>
 
             {/* Title */}
-            <h3 className="font-poppins text-xl font-bold text-white mt-2 mb-2 leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+            <h3 className="font-poppins text-xl font-bold text-foreground mt-2 mb-2 leading-snug line-clamp-2 group-hover:text-primary transition-colors">
               {article.title}
             </h3>
 
@@ -108,7 +108,7 @@ const ArticleItemList = ({ articles }: Props) => {
             </p>
 
             {/* Excerpt */}
-            <p className="font-poppins text-sm text-slate-400 leading-relaxed line-clamp-3">
+            <p className="font-poppins text-sm text-[#898F91] leading-relaxed line-clamp-3">
               {article.excerpt}
             </p>
           </Link>

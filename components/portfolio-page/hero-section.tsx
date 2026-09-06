@@ -16,7 +16,7 @@ export default function PortfolioHeroSection() {
           className="object-cover"
         />
       </div>
-      <div className="absolute inset-0 bg-body/85" />
+      <div className="absolute inset-0 bg-foreground/20" />
 
       <Nav {...navConfig} />
 
@@ -37,7 +37,7 @@ export default function PortfolioHeroSection() {
             </h1>
           </div>
 
-          <p className="font-poppins text-sm lg:text-base text-slate-400 max-w-[220px] lg:text-right lg:mb-2">
+          <p className="font-poppins text-sm lg:text-base text-white max-w-[220px] lg:text-right lg:mb-2">
             A Selection Of Products, Brands, And Ideas We&apos;ve Brought To
             Life.
           </p>

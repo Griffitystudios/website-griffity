@@ -56,7 +56,7 @@ export default async function ProjectDetailPage({
   const nextWork = currentIndex >= 0 ? orderedWorks[currentIndex + 1] : undefined;
 
   return (
-    <div className="min-h-screen bg-body text-white">
+    <div className="min-h-screen bg-body ">
       <Nav {...navConfig} />
 
       {/* Hero / Header */}
@@ -72,7 +72,8 @@ export default async function ProjectDetailPage({
             />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-body/60 to-body" />
+        <div className="absolute inset-0" />
+        {/* <div className="absolute inset-0 bg-gradient-to-b from-transparent via-body/60 to-body" /> */}
 
         <div className="relative container mx-auto max-w-screen-xl px-4 pt-28 pb-16 sm:px-6 sm:pt-36 sm:pb-20 lg:px-8">
           <div className="mt-10 max-w-3xl">
@@ -93,7 +94,7 @@ export default async function ProjectDetailPage({
             </h1>
 
             {project.intro && (
-              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted">
+              <p className="mt-6 max-w-2xl text-lg leading-relaxed text-foreground/80 ">
                 {project.intro}
               </p>
             )}
@@ -141,7 +142,7 @@ export default async function ProjectDetailPage({
                   <dt className="text-primary text-xs font-semibold tracking-[0.12em] uppercase">
                     Compatibility
                   </dt>
-                  <dd className="mt-2 text-sm sm:text-base text-muted">
+                  <dd className="mt-2 text-sm sm:text-base text-foreground/80">
                     {project.compatibility}
                   </dd>
                 </div>
@@ -224,7 +225,7 @@ export default async function ProjectDetailPage({
                   <span className="block text-2xl font-bold leading-tight text-white transition-colors group-hover:text-primary lg:text-3xl">{previousWork.title}</span>
                 </Link>
               ) : (
-                <span className="text-[11px] font-semibold tracking-[0.15em] text-muted/50 uppercase">No Previous Work</span>
+                <span className="text-[11px] font-semibold tracking-[0.15em] text-[#898F91] uppercase">No Previous Work</span>
               )}
             </div>
 
@@ -235,16 +236,16 @@ export default async function ProjectDetailPage({
                   <span className="block text-2xl font-bold leading-tight text-white transition-colors group-hover:text-primary lg:text-3xl">{nextWork.title}</span>
                 </Link>
               ) : (
-                <span className="text-[11px] font-semibold tracking-[0.15em] text-muted/50 uppercase">No Next Work</span>
+                <span className="text-[11px] font-semibold tracking-[0.15em] text-[#898F91] uppercase">No Next Work</span>
               )}
             </div>
           </div>
 
           <div className="mt-12 flex flex-wrap items-center justify-center gap-6">
-            <Link href="/portfolio" className="inline-flex items-center justify-center rounded-xl px-6 py-4 text-sm font-bold tracking-[0.12em] text-white uppercase bg-primary/30 backdrop-blur-md border border-primary/35 shadow-[0_4px_24px_rgba(0,0,0,0.25)] hover:bg-primary/20 active:bg-primary/25 transition-colors duration-200">
+            <Link href="/portfolio" className="inline-flex items-center justify-center rounded-xl px-6 py-4 text-sm font-bold tracking-[0.12em] text-white uppercase bg-primary/90 backdrop-blur-md border border-primary/35 shadow-[0_4px_24px_rgba(0,0,0,0.25)] hover:bg-primary/80 active:bg-primary/25 transition-colors duration-200">
               Explore Works
             </Link>
-            <Link href="/" className="text-sm font-semibold tracking-wide text-muted uppercase transition-colors hover:text-white">
+            <Link href="/" className="text-sm font-semibold tracking-wide text-foreground uppercase transition-colors hover:text-[#898F91]">
               Back to Home
             </Link>
           </div>

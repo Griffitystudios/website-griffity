@@ -41,7 +41,7 @@ export default function WorksGrid({
                   className={`shrink-0 text-[0.65rem] xs:text-xs sm:text-sm font-medium tracking-[0.1em] uppercase whitespace-nowrap pb-3 border-b-2 transition-colors duration-300 ${
                     isActive
                       ? "text-primary border-primary"
-                      : "text-muted/50 border-transparent hover:text-muted/80"
+                      : "text-foreground border-transparent hover:text-foreground/80"
                   }`}
                 >
                   {category === "all" ? "ALL PROJECTS" : category}
@@ -71,7 +71,7 @@ export default function WorksGrid({
 
               <div className="mt-3 sm:mt-4 flex items-start justify-between gap-4 max-w-[280px] sm:max-w-[300px] md:max-w-none mx-auto md:mx-0">
                 <div>
-                  <h2 className="text-xs sm:text-sm font-semibold tracking-[0.08em] uppercase text-white">
+                  <h2 className="text-xs sm:text-sm lg:text-xl font-semibold tracking-[0.08em] uppercase text-foreground">
                     {project.title}
                   </h2>
                   <p className="text-primary text-[0.65rem] sm:text-xs font-medium tracking-[0.15em] uppercase mt-1">

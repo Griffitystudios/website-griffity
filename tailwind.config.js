@@ -15,8 +15,8 @@ module.exports = {
       },
       colors: {
         primary: "#DBA039",
-        body: "#051016",
-        foreground: "var(--foreground)",
+        body: "#fff",
+        foreground: "rgb(var(--foreground) / <alpha-value>)",
         white: "#FFFFFF",
         muted: "#e6e6e6",
       },
