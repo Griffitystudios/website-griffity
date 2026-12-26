@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import ReCAPTCHA from "react-google-recaptcha";
 import { BusinessInfoSection } from "@/components/form-sections/business-info-section";
 import { ProductInfoSection } from "@/components/form-sections/product-info-section";
 import { WebsiteFeaturesSection } from "@/components/form-sections/website-features-section";
@@ -12,6 +13,8 @@ import type { FormData } from "@/components/form-sections/form-type/form-type";
 import Link from "next/link";
 import { useRouter } from "next/navigation"; // <-- Add this import
 import { motion } from "framer-motion";
+
+const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
 
 const sections = [
   {
@@ -69,6 +72,8 @@ export default function QuestionnairePage() {
   const [currentSection, setCurrentSection] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
+  const recaptchaRef = useRef<ReCAPTCHA>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [submitStatus, setSubmitStatus] = useState<{
     type: "success" | "error" | null;
     message: string;
@@ -135,6 +140,14 @@ export default function QuestionnairePage() {
       return;
     }
 
+    if (!token) {
+      setSubmitStatus({
+        type: "error",
+        message: "Please complete the reCAPTCHA challenge.",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitStatus({ type: null, message: "" });
 
@@ -144,7 +157,7 @@ export default function QuestionnairePage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, recaptchaToken: token }),
       });
 
       const result = await response.json();
@@ -212,6 +225,9 @@ export default function QuestionnairePage() {
       });
     } finally {
       setIsSubmitting(false);
+      // A token can only be used once.
+      recaptchaRef.current?.reset();
+      setToken(null);
     }
   };
 
@@ -434,6 +450,21 @@ export default function QuestionnairePage() {
                 <div className="p-6">{renderCurrentSection()}</div>
               </div>
             </div>
+            {currentSection === sections.length && (
+              <div className="mb-6 flex justify-end">
+                {recaptchaSiteKey ? (
+                  <ReCAPTCHA
+                    ref={recaptchaRef}
+                    sitekey={recaptchaSiteKey}
+                    onChange={setToken}
+                  />
+                ) : (
+                  <p className="text-red-500">
+                    reCAPTCHA is not configured. Please add NEXT_PUBLIC_RECAPTCHA_SITE_KEY.
+                  </p>
+                )}
+              </div>
+            )}
             <div className="flex justify-between items-center">
               <button
                 onClick={handlePrevious}

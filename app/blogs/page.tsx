@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { jsonLdHtml } from "@/lib/json-ld";
 import { HiHome } from "react-icons/hi";
 import Link from "next/link";
 
@@ -119,7 +120,7 @@ export default function BlogPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
 
       <div className="min-h-screen" style={{ backgroundColor: "#051016" }}>

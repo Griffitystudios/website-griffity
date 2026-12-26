@@ -28,7 +28,7 @@ const HeroSectionCareers = () => {
       {/* Background video moved up by 20px */}
       <Image
         className="absolute top-0 left-0 w-full h-full object-cover z-10 transform -translate-y-5 "
-        src="/images/careers/gardens.png"
+        src="/images/careers/gardens.webp"
         layout="fill"
         objectFit="cover"
         title="Background video of Griffity brand elements"

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { jsonLdHtml } from "@/lib/json-ld";
 import { FaCalendar, FaClock, FaUser, FaTag, FaBookmark, FaShareAlt, FaArrowUp } from "react-icons/fa";
 import Link from "next/link";
 import { Metadata } from "next";
@@ -172,11 +173,11 @@ const ArticlePage = async ({ params }: PageProps) => {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(breadcrumbJsonLd)}
       />
 
       <div className="min-h-screen bg-body relative">

@@ -1,4 +1,5 @@
 import React from "react";
+import { jsonLdHtml } from "@/lib/json-ld";
 import { Metadata } from "next";
 import Hero from "../components/hero";
 import Loader from "../components/loader";
@@ -125,11 +126,11 @@ const Page = () => {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        dangerouslySetInnerHTML={jsonLdHtml(websiteJsonLd)}
       />
       <main className="relative ">
 
