@@ -1,89 +1,106 @@
-import nodemailer from 'nodemailer';
-import {NextResponse} from 'next/server';
+import {
+    errorResponse,
+    escapeHtml,
+    FormError,
+    limitRequests,
+    line,
+    readJsonObject,
+    required,
+    sendFormMail,
+    text,
+    verifyRecaptcha,
+} from '@/lib/form-security';
 
-// Define the FormData type
-interface FormData {
-    businessName: string;
-    businessDescription: string;
-    websiteGoal: string[];
-    websiteGoalOther: string;
-    numberOfProducts: number;
-    hasProductVariations: boolean;
-    wantProductReviews: boolean;
-    hasSeasonalProducts: boolean;
-    wantCustomerAccounts: boolean;
-    wantShoppingCart: boolean;
-    wantOnlinePayments: boolean;
-    wantContactForm: boolean;
-    wantNewsletter: boolean;
-    wantDiscountCodes: boolean;
-    wantAnalytics: boolean;
-    wantDeliveryIntegration: boolean;
-    designType: string;
-    brandingIdeas: string;
-    websiteManager: string;
-    wantMultipleAdminAccounts: boolean;
-    orderManagement: string;
-    orderManagementOther: string;
-    wantInventoryTracking: boolean;
-    expectedDailyVisitors: number;
-    expectCatalogGrowth: boolean;
-    expectHighTrafficSales: boolean;
-    wantLoyaltyPrograms: boolean;
-    wantMultilingualSupport: boolean;
-    wantSocialMediaIntegration: boolean;
-    otherFeatures: string;
+type Questionnaire = ReturnType<typeof parseQuestionnaire>;
+
+/** Copy only the known fields, checking the type and length of each one. */
+function parseQuestionnaire(body: Record<string, unknown>) {
+    const str = (key: string) => line(body[key], key);
+    const long = (key: string) => text(body[key], key);
+    const bool = (key: string) => body[key] === true;
+    const num = (key: string) => {
+        const value = Number(body[key] ?? 0);
+        return Number.isFinite(value) ? value : 0;
+    };
+    const goals = body.websiteGoal ?? [];
+    if (!Array.isArray(goals) || goals.length > 30) {
+        throw new FormError(400, 'Website goals are invalid.');
+    }
+
+    return {
+        businessName: required(line(body.businessName, 'Business name'), 'Business name'),
+        businessDescription: required(text(body.businessDescription, 'Business description'), 'Business description'),
+        contact: line(body.contact, 'Business contact'),
+        websiteGoal: goals.map((goal) => line(goal, 'Website goal')),
+        websiteGoalOther: long('websiteGoalOther'),
+        numberOfProducts: num('numberOfProducts'),
+        hasProductVariations: bool('hasProductVariations'),
+        wantProductReviews: bool('wantProductReviews'),
+        hasSeasonalProducts: bool('hasSeasonalProducts'),
+        wantCustomerAccounts: bool('wantCustomerAccounts'),
+        wantShoppingCart: bool('wantShoppingCart'),
+        wantOnlinePayments: bool('wantOnlinePayments'),
+        wantContactForm: bool('wantContactForm'),
+        wantNewsletter: bool('wantNewsletter'),
+        wantDiscountCodes: bool('wantDiscountCodes'),
+        wantAnalytics: bool('wantAnalytics'),
+        wantDeliveryIntegration: bool('wantDeliveryIntegration'),
+        designType: str('designType'),
+        brandingIdeas: long('brandingIdeas'),
+        websiteManager: str('websiteManager'),
+        wantMultipleAdminAccounts: bool('wantMultipleAdminAccounts'),
+        orderManagement: str('orderManagement'),
+        orderManagementOther: long('orderManagementOther'),
+        wantInventoryTracking: bool('wantInventoryTracking'),
+        expectedDailyVisitors: num('expectedDailyVisitors'),
+        expectCatalogGrowth: bool('expectCatalogGrowth'),
+        expectHighTrafficSales: bool('expectHighTrafficSales'),
+        wantLoyaltyPrograms: bool('wantLoyaltyPrograms'),
+        wantMultilingualSupport: bool('wantMultilingualSupport'),
+        wantSocialMediaIntegration: bool('wantSocialMediaIntegration'),
+        otherFeatures: long('otherFeatures'),
+    };
+}
+
+/** Escape every string so the HTML template below can use the values directly. */
+function escapeFields(data: Questionnaire): Questionnaire {
+    return Object.fromEntries(
+        Object.entries(data).map(([key, value]) => [
+            key,
+            typeof value === 'string' ? escapeHtml(value)
+                : Array.isArray(value) ? value.map(escapeHtml)
+                    : value,
+        ])
+    ) as Questionnaire;
 }
 
 export async function POST(request: Request) {
     try {
-        const formData: FormData = await request.json();
+        limitRequests(request);
+        const body = await readJsonObject(request);
+        const data = parseQuestionnaire(body);
 
-        // Basic validation
-        if (!formData.businessName || !formData.businessDescription) {
-            return NextResponse.json(
-                {success: false, message: 'Business name and description are required'},
-                {status: 400}
-            );
-        }
+        // Last, because each token can only be used once.
+        await verifyRecaptcha(body.recaptchaToken);
 
-        const transporter = nodemailer.createTransport({
-            service: 'gmail',
-            auth: {
-                user: process.env.EMAIL_USER,
-                pass: process.env.EMAIL_PASS,
-            },
-        });
+        const account = process.env.EMAIL_USER || process.env.SENDER_MAIL;
+        await sendFormMail({
+            fromName: 'Griffity Questionnaire',
+            subject: `New Website Questionnaire from ${data.businessName}`,
+            text: generateEmailText(data),
+            html: generateEmailHTML(escapeFields(data)),
+        }, account, account);
 
-        await transporter.verify();
-
-        // Create formatted email content
-        const emailHtml = generateEmailHTML(formData);
-        const emailText = generateEmailText(formData);
-
-        await transporter.sendMail({
-            from: process.env.EMAIL_USER,
-            to: process.env.EMAIL_USER, // Send to your business email
-            subject: `New Website Questionnaire from ${formData.businessName}`,
-            text: emailText,
-            html: emailHtml,
-        });
-
-        return NextResponse.json({
+        return Response.json({
             success: true,
             message: 'Questionnaire submitted successfully!'
-        }, {status: 200});
-
+        });
     } catch (error) {
-        console.error("Email send error:", error);
-        return NextResponse.json(
-            {success: false, message: 'Failed to submit questionnaire. Please try again.'},
-            {status: 500}
-        );
+        return errorResponse(error);
     }
 }
 
-function generateEmailHTML(data: FormData): string {
+function generateEmailHTML(data: Questionnaire): string {
     return `
     <!DOCTYPE html>
     <html>
@@ -109,6 +126,7 @@ function generateEmailHTML(data: FormData): string {
       <div class="section">
         <h3>🏢 Business Information</h3>
         <div class="field"><strong>Business Name:</strong> ${data.businessName}</div>
+        <div class="field"><strong>Business Contact:</strong> ${data.contact || 'Not provided'}</div>
         <div class="field"><strong>Business Description:</strong> ${data.businessDescription}</div>
         <div class="field">
           <strong>Website Goals:</strong>
@@ -178,13 +196,14 @@ function generateEmailHTML(data: FormData): string {
   `;
 }
 
-function generateEmailText(data: FormData): string {
+function generateEmailText(data: Questionnaire): string {
     return `
 WEBSITE DEVELOPMENT QUESTIONNAIRE
 New submission from ${data.businessName}
 
 BUSINESS INFORMATION
 Business Name: ${data.businessName}
+Business Contact: ${data.contact || 'Not provided'}
 Business Description: ${data.businessDescription}
 Website Goals: ${data.websiteGoal.join(', ')}${data.websiteGoalOther ? `, Other: ${data.websiteGoalOther}` : ''}
 
