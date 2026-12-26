@@ -20,6 +20,12 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  /* Self-contained server build, used by the Dockerfile */
+  output: "standalone",
+  outputFileTracingRoot: process.cwd(),
+  // Articles are read from disk at request time, so ship them with the server.
+  outputFileTracingIncludes: { "/**": ["./articles/**/*"] },
+
   /* SEO optimizations */
   compress: true,
   poweredByHeader: false,
