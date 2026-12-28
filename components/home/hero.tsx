@@ -3,6 +3,7 @@
 import Image from "next/image";
 import patanDay from "@/public/images/home/patan-day.jpg";
 import { techBehemoths } from "@/content/site";
+import ScrollCue from "@/components/site/scroll-cue";
 import { useTheme } from "@/components/site/theme";
 
 const awards = [
@@ -32,7 +33,7 @@ export default function Hero() {
       <div className="light-only absolute inset-0">
         <Image src={patanDay} alt="" fill sizes="100vw" className="object-cover" />
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-[23%] bg-gradient-to-t from-page to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-t from-page to-transparent" />
 
       <h1 className="sr-only">Griffity Studios: branding, design and web development in Nepal</h1>
       <a href={techBehemoths} target="_blank" rel="noopener noreferrer" className="absolute inset-x-0 top-[47%] flex justify-center gap-2 px-3 md:top-[36%] md:gap-6">
@@ -43,7 +44,7 @@ export default function Hero() {
           </span>
         ))}
       </a>
-      <a href="#about" className="absolute bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap p-2 text-[14px] text-ink md:text-[17px]">SCROLL TO EXPLORE</a>
+      <ScrollCue href="#about" className="absolute bottom-0 left-1/2 -translate-x-1/2 px-3 pt-2 text-ink" />
     </section>
   );
 }

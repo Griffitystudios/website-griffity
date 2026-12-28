@@ -126,6 +126,94 @@ html {
   transition: opacity 0.7s ease, transform 0.7s ease;
 }
 
+/* Content that animates in, started by <InView> */
+.anim .rise {
+  transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.anim[data-in="no"] .rise {
+  opacity: 0;
+  transform: translateY(28px);
+}
+.anim .draw {
+  clip-path: inset(-20% 0 -20% 0);
+  transition: clip-path 2s cubic-bezier(0.45, 0.05, 0.35, 1);
+}
+.anim[data-in="no"] .draw {
+  clip-path: inset(-20% 100% -20% 0);
+}
+
+/* Soft light that breathes */
+.glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glow 3.6s ease-in-out infinite;
+}
+@keyframes glow {
+  50% {
+    transform: scale(1.35);
+    opacity: 0.65;
+  }
+}
+
+.cue-text {
+  animation: cue-text 2.4s ease-in-out infinite;
+}
+@keyframes cue-text {
+  50% {
+    transform: translateY(5px);
+  }
+}
+.cue-light {
+  animation: cue-light 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+@keyframes cue-light {
+  from {
+    transform: translateY(-100%);
+  }
+  75%,
+  to {
+    transform: translateY(200%);
+  }
+}
+
+/* Opening animation. Pure CSS, so the page still opens if JavaScript is slow. */
+.loader {
+  animation: loader-out 0.5s ease-in 2.55s forwards;
+}
+.loader-name {
+  animation: loader-zoom 1.05s cubic-bezier(0.7, 0, 0.8, 0.3) 2s forwards;
+}
+.loader-name span {
+  opacity: 0;
+  animation: loader-letter 0.75s ease-out forwards;
+}
+@keyframes loader-letter {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@keyframes loader-zoom {
+  to {
+    transform: scale(26);
+  }
+}
+@keyframes loader-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader {
+    display: none;
+  }
+}
+
 /* Article text written in the editor (or an MD file) */
 .article {
   @apply text-[16px] leading-[1.75] text-ink md:text-[18px] xl:text-[20px];

@@ -32,7 +32,7 @@ export default function Faqs() {
   const next = [...inTopic, ...all.map((i) => i.q).filter((q) => !asked.includes(q) && !inTopic.includes(q))].slice(0, 3);
 
   return (
-    <section id="faqs" className="wrap grid gap-9 pt-20 md:pt-28 xl:grid-cols-[427px_1fr] xl:gap-20">
+    <section id="faqs" className="wrap grid gap-9 pt-28 md:pt-36 xl:pt-[170px] xl:grid-cols-[427px_1fr] xl:gap-20">
       <div>
         <Heading label="07-FAQS" gold="answered.">Questions,<br /></Heading>
         <p className="mt-5 max-w-[420px] text-[17px] leading-[1.55] text-soft md:mt-7 md:text-[20px]">Ask us like you would ask a friend. Pick a question and we answer.</p>

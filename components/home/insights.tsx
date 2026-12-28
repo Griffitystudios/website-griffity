@@ -8,7 +8,7 @@ export default function Insights() {
   const [lead, second] = getArticles();
   if (!lead) return null;
   return (
-    <section id="insights" className="wrap pt-20 md:pt-28">
+    <section id="insights" className="wrap pt-28 md:pt-40 xl:pt-[210px]">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <Heading label="06-INSIGHTS" gold="Insights,">The </Heading>
         <p className="text-[16px] leading-[1.55] text-soft md:max-w-[330px] md:text-[19px]">Writing about design, code, and everything in between.</p>

@@ -4,6 +4,7 @@ import { jobs } from "@/app/data/jobs-data";
 import Jobs from "@/components/careers/jobs";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
+import ScrollCue from "@/components/site/scroll-cue";
 import { contact } from "@/content/site";
 import { fortune } from "@/fonts";
 import meeting from "@/public/images/careers/office-meeting.jpg";
@@ -83,7 +84,7 @@ const Page = () => {
             <span className={`${fortune.className} -mt-1 block whitespace-nowrap px-4 text-[88px] font-normal leading-[.95] tracking-normal text-gold md:text-[190px] xl:text-[270px]`}>endless stories.</span>
           </h1>
           <p className="relative mt-1 text-[16px] md:text-[21px] xl:text-[27px]">together, we create. together, we shine.</p>
-          <a href="#our-story" className="relative mb-9 mt-14 p-2 text-[14px] md:mb-10 md:mt-16 md:text-[17px]">SCROLL TO EXPLORE</a>
+          <ScrollCue href="#our-story" className="relative mt-10 px-3 pt-2 md:mt-12" />
         </section>
 
         <section id="our-story" className="wrap pb-12 pt-14 md:pb-20 md:pt-24 xl:pb-[110px] xl:pt-[130px]">

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { contact, menu, socials, tel } from "@/content/site";
 import { montserrat } from "@/fonts";
 import { Close, LogoMark, MenuIcon } from "./icons";
+import { markOpened } from "./loader";
 import { ThemeToggle } from "./theme";
 
 const CONSULTATION = "/#consultation";
@@ -34,6 +35,8 @@ export default function Header({ icons = "ink", logo = "gold" }: Props) {
   const pathname = usePathname();
   const closeButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+
+  useEffect(markOpened, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 140);

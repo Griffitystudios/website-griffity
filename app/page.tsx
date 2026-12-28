@@ -11,6 +11,7 @@ import Testimonials from "@/components/home/testimonials";
 import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
+import Loader from "@/components/site/loader";
 import Reveal from "@/components/site/reveal";
 import { jsonLdHtml } from "@/lib/json-ld";
 
@@ -126,6 +127,7 @@ const Page = () => {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(websiteJsonLd)} />
+      <Loader />
       <Header />
       <main className="overflow-x-clip">
         <Hero />

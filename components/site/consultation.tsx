@@ -22,7 +22,7 @@ export default function Consultation({ label = "GET IN TOUCH" }: { label?: strin
   const { status, send, captcha } = useSend("/api/message");
   const small = "block text-[13px] text-label md:text-[15px] xl:text-[17px]";
   return (
-    <section id="consultation" className="wrap grid gap-x-16 gap-y-9 pb-16 pt-20 md:gap-y-12 md:pb-24 md:pt-28 xl:grid-cols-[494px_1fr] xl:grid-rows-[auto_1fr]">
+    <section id="consultation" className="wrap grid gap-x-16 gap-y-9 pb-16 pt-24 md:gap-y-12 md:pb-24 md:pt-36 xl:pt-[150px] xl:grid-cols-[494px_1fr] xl:grid-rows-[auto_1fr]">
       <Heading label={label} gold="Consultation." className="xl:pt-[70px]">Book a free<br /></Heading>
       <form onSubmit={send} className="space-y-1 md:space-y-7 xl:col-start-2 xl:row-span-2 xl:row-start-1">
         <Field label="I'M" short="I'M" name="fullName" placeholder="JOHN SMITH" autoComplete="name" required maxLength={200} />

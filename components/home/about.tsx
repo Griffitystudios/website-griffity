@@ -1,4 +1,5 @@
 import Heading from "@/components/site/heading";
+import { Count, InView } from "@/components/site/in-view";
 import { numbers } from "@/content/site";
 
 // The Himalayan ridgeline from Figma. Each number stands on a peak.
@@ -21,8 +22,8 @@ function Ridge({ from, to, id, className }: { from: number; to: number; id: stri
   const top = from === 0 && to === 6 ? 40 : 20;
   const height = 500 - top;
   return (
-    <div className={`relative ${className}`}>
-      <svg viewBox={`${x} ${top} ${width} ${height}`} className="block h-auto w-full text-gold" aria-hidden>
+    <InView className={`relative ${className}`}>
+      <svg viewBox={`${x} ${top} ${width} ${height}`} className="draw block h-auto w-full text-gold" aria-hidden>
         <defs>
           <linearGradient id={`${id}-light`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#dba039" stopOpacity=".2" /><stop offset="1" stopColor="#dba039" stopOpacity="0" /></linearGradient>
           <linearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient>
@@ -35,33 +36,36 @@ function Ridge({ from, to, id, className }: { from: number; to: number; id: stri
         </g>
         <path d={main} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         {peaks.slice(from, to).map(([px, py]) => (
-          <g key={px}><circle cx={px} cy={176 + py} r={width > 1000 ? 28 : 34} fill={`url(#${id}-glow)`} /><circle cx={px} cy={176 + py} r={width > 1000 ? 4.5 : 7} fill="currentColor" /></g>
+          <g key={px}><circle cx={px} cy={176 + py} r={width > 1000 ? 28 : 34} fill={`url(#${id}-glow)`} className="glow" style={{ animationDelay: `${px}ms` }} /><circle cx={px} cy={176 + py} r={width > 1000 ? 4.5 : 7} fill="currentColor" /></g>
         ))}
       </svg>
       <dl>
         {numbers.slice(from, to).map((n, i) => {
           const [px, py] = peaks[from + i];
+          const wait = 250 + ((px - x) / width) * 1500; // when the line reaches this peak
           return (
-            <div key={n.label} className="absolute flex -translate-x-1/2 -translate-y-full flex-col-reverse items-center whitespace-nowrap pb-3 text-center xl:pb-8" style={{ left: `${((px - x) / width) * 100}%`, top: `${((176 + py - top) / height) * 100}%` }}>
+            <div key={n.label} className="absolute -translate-x-1/2 -translate-y-full" style={{ left: `${((px - x) / width) * 100}%`, top: `${((176 + py - top) / height) * 100}%` }}>
+              <div className="rise flex flex-col-reverse items-center whitespace-nowrap pb-3 text-center xl:pb-8" style={{ transitionDelay: `${wait}ms` }}>
               <dt className="text-[12px] font-semibold text-label md:text-[13px] xl:text-[16px]">{n.label}</dt>
-              <dd className="text-[42px] font-light leading-[1.05] md:text-[40px] xl:text-[64px]">{n.value}</dd>
+              <dd className="text-[42px] font-light leading-[1.05] md:text-[40px] xl:text-[64px]"><Count value={n.value} delay={wait} /></dd>
+              </div>
             </div>
           );
         })}
       </dl>
-    </div>
+    </InView>
   );
 }
 
 export default function About() {
   return (
     <section id="about" className="overflow-hidden pt-16 md:pt-24 xl:pt-[130px]">
-      <div className="wrap grid items-end gap-6 md:grid-cols-[auto_1fr] md:gap-12 xl:grid-cols-[1fr_480px]">
-        <Heading label="01-ABOUT US" gold="needs a Team,">Every Dream<br /></Heading>
-        <p className="text-[17px] leading-[1.6] md:text-[18px] xl:text-[21px]">
+      <InView amount={0.4} className="wrap grid items-end gap-6 md:grid-cols-[auto_1fr] md:gap-12 xl:grid-cols-[1fr_480px]">
+        <Heading label="01-ABOUT US" className="rise" gold="needs a Team,">Every Dream<br /></Heading>
+        <p className="rise text-[17px] leading-[1.6] md:text-[18px] xl:text-[21px]" style={{ transitionDelay: "180ms" }}>
           We’re a tech studio from Nepal, creating digital products that mean something, not just to us, but to the people who dreamt it.
         </p>
-      </div>
+      </InView>
       <Ridge id="r1" from={0} to={6} className="mx-auto mt-14 hidden max-w-[1920px] md:block xl:mt-6" />
       <Ridge id="r2" from={0} to={3} className="mt-2 md:hidden" />
       <Ridge id="r3" from={3} to={6} className="-mt-6 md:hidden" />
