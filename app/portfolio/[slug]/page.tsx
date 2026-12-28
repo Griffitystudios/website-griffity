@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Tile from "@/components/portfolio/tile";
 import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
+import { ArrowUpRight } from "@/components/site/icons";
+import { Count, InView } from "@/components/site/in-view";
 import { getProject, projects } from "@/content/projects";
 import { isTest, ready } from "@/content/site";
 
@@ -24,15 +25,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "article", images: [p.image.src] } };
 }
 
-const Part = ({ title, text, items }: { title: string; text: string; items?: string[] }) => (
-  <section className="wrap grid gap-3 pt-14 md:grid-cols-[200px_1fr] md:gap-10 md:pt-20 xl:grid-cols-[320px_1fr] xl:gap-20 xl:pt-[120px]">
-    <h2 className="text-[30px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[34px] xl:text-[46px]">{title}</h2>
-    <div>
-      {ready(text) && <p className="text-[21px] font-light leading-[1.42] tracking-[-0.01em] md:text-[26px] xl:text-[36px]">{text}</p>}
-      {items && <ul className="mt-6 md:mt-9">{items.map((i) => <li key={i} className="border-t border-line py-3.5 text-[20px] font-medium md:text-[23px] xl:py-5 xl:text-[29px]">{i}</li>)}</ul>}
-    </div>
-  </section>
-);
+const h2 = "text-[30px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[38px] xl:text-[52px]";
+const plain = "mt-3 text-[16px] leading-[1.72] md:mt-5 md:text-[18px] xl:text-[20px]";
+const row = "wrap grid gap-9 md:grid-cols-[180px_1fr] md:gap-9 xl:grid-cols-[260px_1fr] xl:gap-20";
 
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
@@ -43,56 +38,109 @@ export default async function ProjectPage({ params }: Props) {
   const next = projects[(at + 1) % projects.length];
   const facts = [
     ["CLIENT", p.client],
-    ["SERVICES", p.services?.join(", ")],
+    ["SERVICES", p.services?.join("\n") ?? p.group],
     ["BUILT WITH", p.tech],
     ["YEAR", p.year],
   ].filter(([, value]) => ready(value)) as [string, string][];
-  const navy = p.text === "navy";
+  const results = (p.results ?? []).filter((r) => ready(r.value));
+  const team = (p.team ?? []).filter(([, name]) => ready(name));
+  const long = Math.max(...p.lines.map((l) => l.length)) > 10;
 
   return (
     <>
-      <Header icons={navy ? "navy" : "white"} logo={navy ? "navy" : "gold"} />
+      <Header icons={p.artwork ? "navy" : "white"} />
       <main className="overflow-x-clip">
-        <header className={navy ? "text-navy" : "text-white"} style={{ backgroundColor: p.colour }}>
-          {p.artwork ? (
-            <div className="relative mx-auto flex max-w-[1440px] flex-col-reverse px-6 pb-7 pt-[92px] md:px-12 md:pb-11 md:pt-[110px] xl:min-h-[900px] xl:flex-row xl:items-center xl:px-[121px] xl:pb-0 xl:pt-0">
-              <Title p={p} className="relative xl:w-[600px]" />
-              <Image src={p.image} alt={`${p.name} artwork`} priority sizes="(min-width: 1280px) 780px, 100vw" className="mx-auto h-auto w-full max-w-[760px] mix-blend-multiply xl:absolute xl:right-[-16px] xl:top-[90px] xl:w-[780px] xl:max-w-none" />
-            </div>
-          ) : (
-            <div className="relative mx-auto h-[84svh] min-h-[560px] max-h-[1000px] max-w-[1920px] overflow-hidden xl:h-[94svh]">
-              <Image src={p.image} alt={p.name} fill priority sizes="100vw" placeholder="blur" className="object-cover" style={{ objectPosition: p.focus }} />
-              <div className="absolute inset-x-0 bottom-0 h-1/2" style={{ background: `linear-gradient(to top, ${p.colour} 15%, transparent)` }} />
-              <Title p={p} className="absolute inset-x-6 bottom-7 md:inset-x-12 md:bottom-11 xl:inset-x-[max(121px,calc((100%-1198px)/2))] xl:bottom-16" />
-            </div>
-          )}
+        <header className="relative mx-auto max-w-[1920px] md:grid md:min-h-[720px] md:grid-cols-[1fr_44.5%] xl:min-h-[min(880px,96svh)]">
+          <div className={`relative h-[430px] overflow-hidden md:order-2 md:h-auto ${p.artwork ? "bg-white" : "bg-card"}`}>
+            {p.artwork ? (
+              <Image src={p.image} alt={`${p.name} artwork`} priority sizes="(min-width: 768px) 40vw, 300px" className="absolute bottom-5 left-1/2 h-auto w-[300px] -translate-x-1/2 md:bottom-auto md:top-[calc(50%+40px)] md:w-[88%] md:max-w-[680px] md:-translate-y-1/2" />
+            ) : (
+              <>
+                <Image src={p.image} alt={p.name} fill priority placeholder="blur" sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" style={{ objectPosition: p.focus }} />
+                <div className="absolute inset-x-0 top-0 h-[170px] bg-gradient-to-b from-[#04121acc] to-transparent" />
+              </>
+            )}
+          </div>
+          <div className="flex flex-col justify-end px-6 pt-11 md:px-12 md:pb-12 md:pr-5 xl:pb-[72px] xl:pl-[max(121px,calc((min(100vw,1920px)-1198px)/2))]">
+            <p className="eyebrow">[{p.type}]</p>
+            <h1 className={`mt-2 font-bold leading-[1] tracking-[-0.04em] md:mt-5 ${long ? "text-[min(11.5vw,46px)] md:text-[46px] xl:text-[clamp(64px,5.4vw,92px)]" : "text-[min(14.4vw,62px)] md:text-[61px] xl:text-[clamp(92px,7.3vw,108px)]"}`}>{p.lines[0]}<br /><span className="text-gold">{p.lines[1]}</span></h1>
+            {ready(p.summary) && <p className="mt-4 max-w-[440px] text-[16px] leading-[1.55] md:mt-6 xl:text-[19px]">{p.summary}</p>}
+          </div>
         </header>
 
-        {ready(p.summary) && <p className="wrap pt-9 text-[17px] leading-[1.5] md:pt-14 md:text-[22px] xl:hidden">{p.summary}</p>}
-        {facts.length > 0 && (
-          <dl className="wrap grid grid-cols-2 gap-x-5 gap-y-5 pt-7 md:grid-cols-4 md:gap-8 md:pt-10 xl:pt-14">
-            {facts.map(([k, v]) => <div key={k}><dt className="text-[14px] font-semibold text-label">{k}</dt><dd className="mt-1 text-[15px] font-medium leading-[1.5] md:text-[16px] xl:text-[19px]">{v}</dd></div>)}
-          </dl>
-        )}
+        <section className={`${row} pt-11 md:pt-20 xl:pt-[120px]`}>
+          <aside>
+            <dl className="grid grid-cols-2 gap-5 md:sticky md:top-[120px] md:block md:space-y-5">
+              {facts.map(([k, v]) => <div key={k} className={k === "CLIENT" || k === "SERVICES" ? "max-md:col-span-2" : ""}><dt className="text-[14px] font-semibold text-label">{k}</dt><dd className="mt-1 whitespace-pre-line text-[16px] font-medium leading-[1.55] xl:text-[17px]">{v}</dd></div>)}
+              {ready(p.website) && (
+                <div className="max-md:col-span-2"><dt className="sr-only">Website</dt><dd>
+                  <a href={p.website!.startsWith("http") ? p.website : undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[17px] font-medium text-label hover:text-gold xl:text-[18px]">Visit website <ArrowUpRight className="h-5 w-5" /></a>
+                </dd></div>
+              )}
+            </dl>
+          </aside>
+          <div className="min-w-0">
+            {ready(p.brief) ? <p className="text-[24px] font-light leading-[1.38] tracking-[-0.015em] md:text-[28px] xl:text-[42px]">{p.brief}</p> : <p className="text-[24px] font-light leading-[1.38] text-soft md:text-[28px] xl:text-[42px]">The full story of this project is coming soon.</p>}
+            {(ready(p.solution) || p.services) && (
+              <>
+                <h2 className={`${h2} mt-9 md:mt-14 xl:mt-16`}>What we built</h2>
+                {ready(p.solution) && <p className={plain}>{p.solution}</p>}
+                {p.services && <ul className="mt-5 md:mt-7">{p.services.map((s) => <li key={s} className="border-t border-line py-3 text-[18px] font-medium leading-[1.3] md:py-4 md:text-[21px] xl:py-[18px] xl:text-[26px]">{s}</li>)}</ul>}
+              </>
+            )}
+            {p.article && <Link href={`/blogs/${p.article}`} className="btn-line mt-8 w-full md:w-fit">READ THE FULL STORY</Link>}
+          </div>
+        </section>
 
-        {ready(p.brief) && <Part title="The brief" text={p.brief} />}
-        {p.artwork && (
-          <div className="mt-14 grid grid-cols-2 md:mt-20 md:grid-cols-[2fr_1fr_1fr] xl:mt-[120px]" aria-hidden>
-            {[["#8cc3df", "24% 30%", "210%", "max-md:col-span-2 max-md:h-[300px]"], ["#f4f1ea", "16% 88%", "400%", "max-md:h-[230px]"], ["#dba039", "88% 88%", "400%", "max-md:h-[230px]"]].map(([bg, pos, size, cls]) => (
-              <div key={bg} className={`md:h-[48vw] md:max-h-[820px] ${cls}`} style={{ backgroundColor: bg, backgroundImage: `url(${p.image.src})`, backgroundPosition: pos, backgroundSize: `${size} auto`, backgroundBlendMode: "multiply" }} />
-            ))}
+        <div className="mx-auto mt-12 max-w-[1920px] md:mt-20 xl:mt-[120px]">
+          {p.artwork && <div className="relative h-[62vw] bg-white md:h-[44.5vw] md:max-h-[860px]"><Image src={p.image} alt="" fill sizes="100vw" className="object-cover" /></div>}
+          {(p.pictures || isTest) && (
+            <div className="grid grid-cols-2 gap-px bg-line">
+              {p.pictures
+                ? p.pictures.map((picture, i) => <div key={picture.src} className={`relative h-[59vw] bg-card md:h-[32vw] md:max-h-[620px] ${p.pictures!.length % 2 && i === p.pictures!.length - 1 ? "col-span-2" : ""}`}><Image src={picture} alt="" fill sizes="50vw" placeholder="blur" className="object-cover" /></div>)
+                : [1, 2].map((n) => <div key={n} className="flex h-[59vw] items-center justify-center bg-card text-[14px] text-soft md:h-[32vw] md:max-h-[620px] md:text-[16px]">[Project picture]</div>)}
+            </div>
+          )}
+        </div>
+
+        {(ready(p.result) || results.length > 0) && (
+          <section className={`${row} pt-14 md:pt-20 xl:pt-[130px]`}>
+            <InView amount={0.3} className="min-w-0 md:col-start-2">
+              <h2 className={h2}>The result</h2>
+              {ready(p.result) && <p className={plain}>{p.result}</p>}
+              {results.length > 0 && (
+                <ul className="mt-6 grid md:mt-10 md:grid-cols-3 md:gap-5 xl:gap-8">
+                  {results.map((r) => <li key={r.label} className="border-t border-line py-4 md:pb-0"><p className="text-[44px] font-light leading-[1.15] tracking-[-0.02em] text-gold md:text-[46px] xl:text-[72px]"><Count value={r.value} /></p><p className="text-[16px] text-soft xl:text-[17px]">{r.label}</p></li>)}
+                </ul>
+              )}
+            </InView>
+          </section>
+        )}
+        {p.quote && ready(p.quote.text) && (
+          <figure className="wrap pt-14 md:pt-20 xl:pt-[120px]">
+            <blockquote className="text-[34px] font-bold leading-[1.06] tracking-[-0.03em] text-gold md:text-[50px] xl:text-[80px]">“{p.quote.text}”</blockquote>
+            <figcaption className="mt-5 text-[16px] font-medium md:mt-8 xl:text-[20px]">{p.quote.name}</figcaption>
+          </figure>
+        )}
+        {team.length > 0 && (
+          <div className="wrap pt-12 md:pt-[90px]">
+            <dl className="grid gap-4 border-t border-line pt-6 md:grid-cols-3 md:gap-9">
+              {team.map(([role, name]) => <div key={role} className="max-md:grid max-md:grid-cols-2 max-md:items-baseline"><dt className="text-[14px] font-semibold text-label">{role}</dt><dd className="text-[17px] font-medium md:mt-1 xl:text-[18px]">{name}</dd></div>)}
+            </dl>
           </div>
         )}
-        {(ready(p.solution) || p.services) && <Part title="What we built" text={p.solution} items={p.services} />}
-        {ready(p.result) && <Part title="The result" text={p.result} />}
-        {p.article && <div className="wrap pt-10 md:grid md:grid-cols-[200px_1fr] md:gap-10 xl:grid-cols-[320px_1fr] xl:gap-20"><Link href={`/blogs/${p.article}`} className="btn-line md:col-start-2 md:w-fit">READ THE FULL STORY</Link></div>}
-        {!isTest && !ready(p.brief) && <p className="wrap pt-14 text-[17px] text-soft md:text-[20px]">The full story of this project is coming soon.</p>}
 
-        <nav aria-label="More projects" className="mx-auto mt-14 grid max-w-[1920px] md:mt-24 md:grid-cols-[34%_66%] xl:mt-[130px]">
-          <Tile project={previous} label="PREVIOUS PROJECT" sizes="34vw" className="hidden h-[400px] md:block xl:h-[620px]" />
-          <Tile project={next} label="NEXT PROJECT" size="big" sizes="66vw" className="h-[380px] md:h-[400px] xl:h-[620px]" />
+        <nav aria-label="More projects" className="mt-14 border-y border-line md:mt-24 xl:mt-[130px]">
+          <div className="mx-auto grid max-w-[1440px] md:grid-cols-2">
+            {([["PREVIOUS PROJECT", previous], ["NEXT PROJECT", next]] as const).map(([label, other], i) => (
+              <Link key={label} href={`/portfolio/${other.slug}`} className={`group block px-6 py-7 md:px-9 md:py-11 xl:p-16 ${i ? "border-t border-line md:border-l md:border-t-0" : ""}`}>
+                <p className="text-[13px] font-semibold text-label md:text-[16px]">{label}</p>
+                <p className="mt-1.5 text-[29px] font-bold leading-[1.04] tracking-[-0.035em] transition-colors group-hover:text-gold md:mt-3 md:text-[38px] xl:text-[62px]">{other.name}</p>
+              </Link>
+            ))}
+          </div>
         </nav>
-        <div className="wrap flex flex-col justify-center gap-3.5 pt-8 md:flex-row md:pt-14">
+        <div className="wrap flex flex-col justify-center gap-3.5 pt-8 md:flex-row md:pt-[60px]">
           <Link href="/portfolio" className="btn-gold">EXPLORE WORKS</Link>
           <Link href="/" className="btn-line">BACK TO HOME</Link>
         </div>
@@ -100,15 +148,5 @@ export default async function ProjectPage({ params }: Props) {
       </main>
       <Footer />
     </>
-  );
-}
-
-function Title({ p, className }: { p: NonNullable<ReturnType<typeof getProject>>; className: string }) {
-  return (
-    <div className={className}>
-      <p className="text-[14px] font-semibold md:text-[18px]">[{p.type}]</p>
-      <h1 className="mt-1.5 text-[60px] font-bold leading-[0.96] tracking-[-0.045em] md:mt-3 md:text-[94px] xl:text-[112px]">{p.lines[0]}<br />{p.lines[1]}</h1>
-      {ready(p.summary) && <p className="mt-4 hidden max-w-[440px] text-[21px] leading-[1.5] xl:block">{p.summary}</p>}
-    </div>
   );
 }

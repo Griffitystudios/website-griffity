@@ -163,3 +163,11 @@ export const faqs = [
     ],
   },
 ];
+
+/** "How we work" on the portfolio page */
+export const steps = [
+  { title: "Talk", text: "Tell us what you want to make. The first consultation is free." },
+  { title: "Quotation", text: "Send a short brief, and we send you a clear quotation." },
+  { title: "Make", text: "We design and build. You see the work and give feedback on the way." },
+  { title: "Launch", text: "We hand it over, help you go live, and stay for support." },
+];
