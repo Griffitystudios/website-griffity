@@ -3,9 +3,11 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "@/components/site/icons";
+import { InView } from "@/components/site/in-view";
 import { ready, testimonials, type Testimonial } from "@/content/site";
 
 const list = testimonials.filter((t) => ready(t.quote));
+const delay = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
 const wrap = (i: number) => ((i % list.length) + list.length) % list.length;
 
 // How far along the curve each step from the middle sits, and how big and strong the head is there
@@ -39,7 +41,7 @@ const Person = ({ className }: { className: string }) => (
   <svg viewBox="0 0 100 100" className={`absolute inset-0 h-full w-full ${className}`} fill="currentColor" aria-hidden><circle cx="50" cy="37" r="15" /><ellipse cx="50" cy="86" rx="31" ry="28" /></svg>
 );
 
-function Head({ who, position, onClick }: { who: Testimonial; position: number; onClick: () => void }) {
+function Head({ who, position, first, onClick }: { who: Testimonial; position: number; first: boolean; onClick: () => void }) {
   const s = place(position);
   const round = (n: number) => n.toFixed(3);
   return (
@@ -48,8 +50,8 @@ function Head({ who, position, onClick }: { who: Testimonial; position: number; 
       onClick={onClick}
       tabIndex={Math.abs(position) < 0.5 || Math.abs(position) > 2.5 ? -1 : 0}
       aria-label={`Show the words of ${who.name}`}
-      className="absolute h-[138px] w-[138px] overflow-hidden rounded-full bg-card"
-      style={{ left: s.left, top: s.top, transform: `translate(-50%, -50%) scale(${round(s.scale)})`, opacity: s.dim < 0.5 ? round(s.dim * 2) : 1, zIndex: 10 - Math.round(Math.abs(position)) }}
+      className={`${first ? "land " : ""}absolute h-[138px] w-[138px] overflow-hidden rounded-full bg-card`}
+      style={{ ...delay(350 + Math.abs(position) * 260), left: s.left, top: s.top, transform: `translate(-50%, -50%) scale(${round(s.scale)})`, opacity: s.dim < 0.5 ? round(s.dim * 2) : 1, zIndex: 10 - Math.round(Math.abs(position)) }}
     >
       <span className="absolute inset-0" style={{ opacity: round(s.dim) }}>
         {who.photo ? (
@@ -92,25 +94,28 @@ export default function Testimonials() {
 
   return (
     <section id="testimonials" className="relative overflow-hidden pt-28 text-center md:pt-40 xl:pt-[210px]">
-      <p className="eyebrow">[05-TESTIMONIALS]</p>
-      <h2 className="title mt-1 md:mt-2">Words from <br className="md:hidden" />our <span className="text-gold">Clients.</span></h2>
+      <InView amount={0.5}>
+      <p className="eyebrow rise">[05-TESTIMONIALS]</p>
+      <h2 className="title rise mt-1 md:mt-2" style={delay(120)}>Words from <br className="md:hidden" />our <span className="text-gold">Clients.</span></h2>
+      </InView>
+      <InView amount={0.4}>
       <div className="relative left-1/2 mt-10 h-[215px] w-[760px] -translate-x-1/2 md:mt-14 md:h-[245px] md:w-full md:min-w-[1100px]">
-        <div className="absolute left-1/2 top-[66px] h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2"><div className="glow h-full w-full rounded-full bg-[radial-gradient(circle,#dba03973,transparent_70%)]" /></div>
-        <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className="absolute left-0 top-[66px] h-[250px] w-full overflow-visible" fill="none" stroke="#dba039" aria-hidden>
+        <div className="absolute left-1/2 top-[66px] h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2"><div className="rise h-full w-full" style={delay(300)}><div className="glow h-full w-full rounded-full bg-[radial-gradient(circle,#dba03973,transparent_70%)]" /></div></div>
+        <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className="open absolute left-0 top-[66px] h-[250px] w-full overflow-visible" fill="none" stroke="#dba039" aria-hidden>
           <path d="M0 320C206 112 460 0 720 0s514 112 720 320" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
           <path d="M0 270C206 72 460 -40 720 -40s514 112 720 310M0 370C206 152 460 40 720 40s514 112 720 330" strokeOpacity=".25" strokeDasharray="2 6" vectorEffect="non-scaling-stroke" />
         </svg>
         {/* Heads keep their own number, so each one travels along the curve instead of being swapped */}
-        {Array.from({ length: 7 }, (_, i) => middle - 3 + i).map((n) => <Head key={n} who={list[wrap(n)]} position={at - n} onClick={() => setTurn(n)} />)}
+        {Array.from({ length: 7 }, (_, i) => middle - 3 + i).map((n) => <Head key={n} who={list[wrap(n)]} first={turn === 0 && at === 0} position={at - n} onClick={() => setTurn(n)} />)}
       </div>
       <div className="wrap relative">
         {/* All quotes share one space, so the page never jumps when they have different lengths */}
-        <div className="grid" aria-live="polite">
+        <div className="rise grid" style={delay(700)} aria-live="polite">
           {list.map((t, i) => (
             <blockquote key={t.name} aria-hidden={i !== active} className={`col-start-1 row-start-1 mx-auto max-w-[880px] self-center text-[25px] font-medium leading-[1.35] tracking-[-0.01em] transition-[opacity,transform,filter,visibility] duration-500 md:text-[34px] xl:text-[42px] ${i === active ? "delay-300" : "invisible translate-y-3 opacity-0 blur-[6px]"}`}>“{t.quote}”</blockquote>
           ))}
         </div>
-        <div className="mx-auto mt-8 flex max-w-[440px] items-center justify-between md:mt-10">
+        <div style={delay(850)} className="rise mx-auto mt-8 flex max-w-[440px] items-center justify-between md:mt-10">
           {/* Left moves the heads to the left, right moves them to the right */}
           <button type="button" aria-label="Move left" onClick={() => setTurn(turn - 1)} className={arrow}><ChevronLeft /></button>
           <div className="grid">
@@ -121,6 +126,7 @@ export default function Testimonials() {
           <button type="button" aria-label="Move right" onClick={() => setTurn(turn + 1)} className={arrow}><ChevronRight /></button>
         </div>
       </div>
+      </InView>
     </section>
   );
 }

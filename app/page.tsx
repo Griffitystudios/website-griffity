@@ -12,7 +12,6 @@ import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import Loader from "@/components/site/loader";
-import Reveal from "@/components/site/reveal";
 import { jsonLdHtml } from "@/lib/json-ld";
 
 export const metadata: Metadata = {
@@ -134,7 +133,7 @@ const Page = () => {
         <About />
         <Services />
         <FilmStrips />
-        <Reveal><Portfolio /></Reveal>
+        <Portfolio />
         <Clients />
         <Testimonials />
         <Insights />

@@ -116,16 +116,6 @@ html {
   display: none;
 }
 
-.reveal {
-  opacity: 0;
-  transform: translateY(24px);
-}
-.reveal-in {
-  opacity: 1;
-  transform: none;
-  transition: opacity 0.7s ease, transform 0.7s ease;
-}
-
 /* Content that animates in, started by <InView> */
 .anim .rise {
   transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -195,7 +185,36 @@ html {
 .pop.from-right {
   transform-origin: right bottom;
 }
-.anim[data-in="no"] .pop {
+/* Portfolio cards dealt onto the page, one after another */
+.deal {
+  animation: deal 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms) backwards;
+}
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(110px) rotate(5deg);
+  }
+}
+
+/* The testimonial curve opens from the middle, then the heads land on it */
+.anim .open {
+  clip-path: inset(-60% 0);
+  transition: clip-path 1.4s cubic-bezier(0.5, 0, 0.2, 1) 0.2s;
+}
+.anim[data-in="no"] .open {
+  clip-path: inset(-60% 50%);
+}
+.land {
+  animation: land 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) var(--d, 0ms) backwards;
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+
+.anim[data-in="no"] :is(.pop, .deal, .land) {
   animation: none;
   opacity: 0;
 }
