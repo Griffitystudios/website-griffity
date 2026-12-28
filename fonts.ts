@@ -17,7 +17,7 @@ export const poppins = localFont({
 export const montserrat = localFont({
   src: [
     { path: "./app/fonts/montserrat-latin-300-normal.woff2", weight: "300", style: "normal" },
-    { path: "./app/fonts/montserrat-latin-700-normal.woff2", weight: "700", style: "normal" },
+    { path: "./app/fonts/montserrat-latin-600-normal.woff2", weight: "600", style: "normal" },
   ],
   display: "swap",
   preload: false,

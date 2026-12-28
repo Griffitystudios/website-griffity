@@ -20,7 +20,7 @@ export default function Loader() {
     <div aria-hidden className="loader fixed inset-0 z-[60] flex items-center justify-center overflow-hidden bg-page text-ink" onAnimationEnd={(e) => e.target === e.currentTarget && setShow(false)}>
       <div className={`loader-name flex text-[27px] md:text-[42px] ${montserrat.className}`}>
         {letters.map((letter, i) => (
-          <span key={i} className={i < 8 ? "font-bold" : "font-light"} style={{ animationDelay: `${200 + (letters.length - 1 - i) * 70}ms` }}>{letter}</span>
+          <span key={i} className={i < 8 ? "font-semibold" : "font-light"} style={{ animationDelay: `${200 + (letters.length - 1 - i) * 70}ms` }}>{letter}</span>
         ))}
       </div>
     </div>

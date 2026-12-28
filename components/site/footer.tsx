@@ -47,7 +47,7 @@ export default function Footer() {
         <div className="wrap flex flex-col items-center gap-4 py-8 text-center xl:flex-row xl:items-end xl:justify-between xl:py-11 xl:text-left">
           <div>
             <div className="flex items-center justify-center gap-5 xl:justify-start">
-              <Wordmark className="text-[25px] md:text-[32px]" />
+              <Wordmark className="text-[25px] md:text-[33px]" />
               <a href={techBehemoths} target="_blank" rel="noopener noreferrer" aria-label="Trusted on TechBehemoths">
                 <Image src="/images/trusted-on-techbehemoths.svg" alt="" width={90} height={49} className="h-[42px] w-auto" />
               </a>

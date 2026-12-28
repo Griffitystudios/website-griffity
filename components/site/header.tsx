@@ -19,7 +19,7 @@ const socialLinks = [
 
 export const Wordmark = ({ className = "" }: { className?: string }) => (
   <span className={`${montserrat.className} whitespace-nowrap ${className}`}>
-    <span className="font-bold">GRIFFITY</span><span className="font-light">STUDIOS</span>
+    <span className="font-semibold">GRIFFITY</span><span className="font-light">STUDIOS</span>
   </span>
 );
 
