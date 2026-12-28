@@ -126,7 +126,7 @@ export default function BlogPage() {
 
       <Header />
       <main>
-        <div className="wrap pb-4 pt-[100px] md:pb-5 md:pt-[124px] xl:pt-[148px]">
+        <div className="wrap pb-9 pt-[100px] md:pb-14 md:pt-[124px] xl:pb-[76px] xl:pt-[148px]">
           <div className="flex justify-between"><p className="eyebrow">[BLOGS]</p><p className="hidden text-[16px] text-soft md:block xl:text-[19px]">Writing about design, code, and everything in between.</p></div>
           <h1 className="whitespace-nowrap text-[clamp(40px,15.2vw,208px)] font-bold leading-[1.06] tracking-[-0.045em] xl:-ml-2">The <span className="text-gold">Insights</span></h1>
           <p className="mt-1 text-[16px] leading-[1.5] text-soft md:hidden">Writing about design, code, and everything in between.</p>

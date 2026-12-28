@@ -77,6 +77,27 @@ html {
   outline-offset: 3px;
 }
 
+/* Gold laurel with the award name as real text. cqw is 1% of the laurel's own width. */
+.award {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 620 / 416;
+  background: url("/images/awards/laurel-dark.webp") center / contain no-repeat;
+}
+:root[data-theme="light"] .award {
+  background-image: url("/images/awards/laurel-light.webp");
+}
+.award-text {
+  position: absolute;
+  inset: 0 0 15%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.04;
+  white-space: nowrap;
+}
+
 /* Film strips on the homepage */
 .film {
   background-color: #dba039;

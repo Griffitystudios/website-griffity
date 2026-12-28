@@ -38,6 +38,13 @@ export const socials = {
 
 export const techBehemoths = "https://techbehemoths.com/company/griffity-studios";
 
+// Each line of the name goes on its own row inside the laurel
+export const awards = [
+  { name: ["CUSTOM", "SOFTWARE", "DEVELOPMENT"], year: 2026 },
+  { name: ["GRAPHIC", "DESIGN"], year: 2026 },
+  { name: ["BRANDING"], year: 2026 },
+];
+
 // Check these with the team: the old website showed different numbers.
 export const numbers = [
   { value: "3", label: "YEARS +" },

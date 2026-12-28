@@ -23,6 +23,9 @@ export const montserrat = localFont({
   preload: false,
 });
 
+// The lettering inside the award laurels
+export const bellefair = localFont({ src: "./app/fonts/bellefair-latin-400-normal.woff2", display: "swap", preload: false });
+
 // Script lettering, used only for "endless stories." on the careers page.
 export const fortune = localFont({
   src: "./app/fonts/Daughter_of_Fortune.ttf",

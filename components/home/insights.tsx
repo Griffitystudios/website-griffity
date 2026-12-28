@@ -34,7 +34,9 @@ export default function Insights() {
               </div>
             </Link>
           )}
-          <Link href="/blogs" className="rise line-in mt-6 flex items-center justify-between pt-5 text-[16px] font-medium hover:text-label md:mt-auto md:text-[19px]" style={delay(800)}>READ ALL INSIGHTS <ArrowUpRight className="h-6 w-6 text-gold" /></Link>
+          <div className="mt-auto pt-9 md:pt-14">
+            <Link href="/blogs" className="rise line-in flex items-center justify-between pt-5 text-[16px] font-medium hover:text-label md:text-[19px]" style={delay(800)}>READ ALL INSIGHTS <ArrowUpRight className="h-6 w-6 text-gold" /></Link>
+          </div>
         </div>
       </InView>
     </section>

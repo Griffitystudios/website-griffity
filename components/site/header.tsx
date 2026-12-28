@@ -121,7 +121,7 @@ export default function Header({ icons = "ink", logo = "gold" }: Props) {
                 <Link href={CONSULTATION} onClick={() => setOpen(false)} className="btn-gold font-semibold">BOOK A FREE CONSULTATION</Link>
                 <ThemeToggle label className="text-[17px] xl:hidden" />
               </div>
-              <div className="mt-7 space-y-6 border-t border-line pt-7 text-[16px] leading-[1.7] md:mt-10 md:pt-9 md:text-[18px]">
+              <div className="mt-10 space-y-6 text-[16px] leading-[1.7] md:mt-14 md:text-[18px]">
                 <div><p className="text-[13px] text-soft md:text-[14px]">HOURS</p>{contact.hours}</div>
                 <div className="flex flex-wrap gap-x-12 gap-y-6 md:gap-x-20">
                   <div>
