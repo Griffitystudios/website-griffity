@@ -68,3 +68,11 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - Permission: Roles → Letters and contracts. Level 1 makes letters for their own department, level 2 sees every department, level 3 can cancel any letter.
 - Salaries are not written into letters.
 
+## Clients and projects
+
+- Clients have a contact, email, phone, address, PAN and notes. A project belongs to one client and takes that client's department.
+- Statuses: Not started, Running, Waiting for client, On hold, Done. The due date cannot be before the start date.
+- A client with projects cannot be removed; remove the projects first.
+- Permission: Roles → Clients and projects. Level 1 sees and changes their own department, level 2 every department, level 3 can also remove.
+- Project lead is written as free text for now. It is not linked to staff accounts yet.
+

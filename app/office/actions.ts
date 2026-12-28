@@ -12,6 +12,7 @@ import { checkCode, newSecret, qrPicture, turnOff, turnOn } from "@/lib/admin/ph
 import { deleteDownload, saveDownload, shareDownload, type DownloadInput } from "@/lib/office/downloads";
 import { cancelReference, changeReference, makeReference, previewReference, type ReferenceInput } from "@/lib/office/references";
 import { cancelLetter, makeLetter, type LetterInput } from "@/lib/office/letters";
+import { removeClient, removeProject, saveClient, saveProject, type ClientInput, type ProjectInput } from "@/lib/office/work";
 import { getDepartments, saveDepartment, saveHours, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
 import { addAdvance, approveMonth, festivalBonus, payMonth, payUser, removeAdvance, removeSalary, reopenMonth, saveSalary, saveSlip, type SalaryInput, type SlipForm } from "@/lib/office/payroll";
 import { askLeave, checkIn, checkOut, correctDay, decideLeave, forgetStaff, hasRecords, previewLeave, removeHoliday, saveHoliday, saveKind, saveStaff, takeBackLeave, undoCheckOut, type LeaveInput, type StaffInput } from "@/lib/office/team";
@@ -391,6 +392,21 @@ export async function newLetter(input: LetterInput) {
 }
 export async function stopLetter(id: number, reason: string) {
   return safely(async () => cancelLetter(await mustBeAllowed("letters"), Number(id), reason));
+}
+
+// ----- Clients and projects -----
+
+export async function saveClientRecord(id: number | null, input: ClientInput) {
+  return safely(async () => saveClient(await mustBeAllowed("work"), id === null ? null : Number(id), input));
+}
+export async function dropClient(id: number) {
+  return safely(async () => { removeClient(await mustBeAllowed("work", 3), Number(id)); return true; });
+}
+export async function saveProjectRecord(id: number | null, input: ProjectInput) {
+  return safely(async () => saveProject(await mustBeAllowed("work"), id === null ? null : Number(id), input));
+}
+export async function dropProject(id: number) {
+  return safely(async () => { removeProject(await mustBeAllowed("work", 3), Number(id)); return true; });
 }
 
 // ----- Downloads -----
