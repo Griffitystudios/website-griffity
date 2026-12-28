@@ -44,6 +44,8 @@ const nextConfig: NextConfig = {
   /* Redirects for www/non-www consistency */
   async redirects() {
     return [
+      // The office was at /admin first
+      { source: "/admin/:path*", destination: "/office/:path*", permanent: true },
       {
         source: "/:path*",
         has: [
@@ -62,8 +64,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Uploads set their own, stricter rules
-        source: "/((?!media/).*)",
+        // Uploads and company files set their own, stricter rules
+        source: "/((?!media/|share/|office/files/).*)",
         headers: [
           ...(isTestSite ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
           {

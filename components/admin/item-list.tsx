@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LuArrowDown, LuArrowUp, LuGripVertical } from "react-icons/lu";
-import { orderContent } from "@/app/admin/actions";
+import { orderContent } from "@/app/office/actions";
 import { ago, box, call, input, Message, State } from "./ui";
 
 export type Row = { id: number; title: string; subtitle: string; image: string; state: "draft" | "live" | "changed"; review: boolean; at: number; by: string; date?: string; later?: boolean };
@@ -41,7 +41,7 @@ export default function ItemList({ collection, start, canOrder }: { collection: 
           {found.map((r, i) => (
             <li key={r.id} draggable={order && dragged === i} onDragOver={(e) => { if (dragged === null) return; e.preventDefault(); if (dragged !== i) { move(dragged, i, false); setDragged(i); } }} onDragEnd={() => { setDragged(null); store(rows); }} className={`flex items-center gap-1 pl-2 pr-2 md:gap-2 md:pr-4 ${dragged === i ? "bg-gold/10" : ""}`}>
               {order && <span onPointerDown={() => setDragged(i)} onPointerUp={() => setDragged(null)} className="hidden cursor-grab p-1.5 text-soft md:block" title="Drag to change the order"><LuGripVertical /></span>}
-              <Link href={`/admin/website/${collection}/${r.id}`} draggable={false} className="group flex min-w-0 flex-1 items-center gap-3.5 py-3 md:gap-4">
+              <Link href={`/office/website/${collection}/${r.id}`} draggable={false} className="group flex min-w-0 flex-1 items-center gap-3.5 py-3 md:gap-4">
                 {r.image && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={r.image.endsWith(".svg") ? r.image : `/_next/image?url=${encodeURIComponent(r.image)}&w=256&q=75`} alt="" loading="lazy" className={`checks h-[44px] w-[62px] shrink-0 rounded-[7px] ${r.image.endsWith(".svg") ? "object-contain p-1.5" : "object-cover"}`} />

@@ -9,7 +9,7 @@ npm run dev      # http://localhost:3000
 
 Copy `.env.example` to `.env` to use the forms. For local testing, also add `localhost` to the reCAPTCHA key's domains.
 
-Content is changed in the admin panel at `/admin`, see [deploy/ADMIN.md](deploy/ADMIN.md). The files in `content/start/` and `articles/` only fill an empty database on the first start.
+Content is changed in the admin panel at `/office`, see [deploy/OFFICE.md](deploy/OFFICE.md). The files in `content/start/` and `articles/` only fill an empty database on the first start.
 
 Text in `[square brackets]` is a placeholder. It shows on your computer and the test site, and stays hidden on the live site.
 

@@ -3,27 +3,27 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LuBriefcase, LuBuilding2, LuCircleHelp, LuClock, LuFileText, LuHouse, LuImage, LuLayers, LuLayoutDashboard, LuLogOut, LuMenu, LuMessageSquareQuote, LuPanelsTopLeft, LuScale, LuShield, LuSquareArrowOutUpRight, LuTrophy, LuUserRound, LuUsers, LuNewspaper, LuX } from "react-icons/lu";
-import { signOut } from "@/app/admin/actions";
+import { LuBriefcase, LuBuilding2, LuCircleHelp, LuClock, LuDownload, LuFileText, LuHash, LuHouse, LuImage, LuLayers, LuLayoutDashboard, LuLogOut, LuMenu, LuMessageSquareQuote, LuPanelsTopLeft, LuScale, LuSettings, LuShield, LuSquareArrowOutUpRight, LuTrophy, LuUserRound, LuUsers, LuNewspaper, LuX } from "react-icons/lu";
+import { signOut } from "@/app/office/actions";
 import { Wordmark } from "@/components/site/header";
 import { ThemeToggle } from "@/components/site/theme";
 
-const icons = { home: LuLayoutDashboard, articles: LuNewspaper, projects: LuPanelsTopLeft, jobs: LuBriefcase, testimonials: LuMessageSquareQuote, clients: LuBuilding2, awards: LuTrophy, services: LuLayers, faqs: LuCircleHelp, page: LuFileText, start: LuHouse, policy: LuScale, company: LuBuilding2, media: LuImage, people: LuUsers, roles: LuShield, activity: LuClock };
+const icons = { home: LuLayoutDashboard, articles: LuNewspaper, projects: LuPanelsTopLeft, jobs: LuBriefcase, testimonials: LuMessageSquareQuote, clients: LuBuilding2, awards: LuTrophy, services: LuLayers, faqs: LuCircleHelp, page: LuFileText, start: LuHouse, policy: LuScale, company: LuBuilding2, media: LuImage, people: LuUsers, roles: LuShield, activity: LuClock, references: LuHash, downloads: LuDownload, settings: LuSettings };
 export type Group = { title: string; links: { href: string; label: string; icon: keyof typeof icons; count?: number }[] };
 
 export default function Sidebar({ groups, name, role }: { groups: Group[]; name: string; role: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const isHere = (href: string) => (href === "/admin" ? path === href : path === href || path.startsWith(`${href}/`));
+  const isHere = (href: string) => (href === "/office" ? path === href : path === href || path.startsWith(`${href}/`));
   return (
     <>
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-ink/10 bg-page px-4 py-3.5 lg:hidden">
-        <Link href="/admin"><Wordmark className="text-[17px]" /></Link>
+        <Link href="/office"><Wordmark className="text-[17px]" /></Link>
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Menu" className="-m-2 p-2 text-[22px]">{open ? <LuX /> : <LuMenu />}</button>
       </div>
       <aside className={`${open ? "flex" : "hidden"} fixed inset-x-0 bottom-0 top-[54px] z-20 flex-col overflow-y-auto border-r border-ink/10 bg-page px-3 pb-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[256px] lg:shrink-0`}>
-        <Link href="/admin" className="hidden px-3 pb-3 pt-6 lg:block"><Wordmark className="text-[18px]" /></Link>
-        <nav aria-label="Admin" className="flex-1">
+        <Link href="/office" className="hidden px-3 pb-3 pt-6 lg:block"><Wordmark className="text-[18px]" /></Link>
+        <nav aria-label="Office" className="flex-1">
           {groups.map((g) => (
             <div key={g.title} className="mt-4">
               {g.title && <p className="px-3 pb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-label">{g.title}</p>}
@@ -46,7 +46,7 @@ export default function Sidebar({ groups, name, role }: { groups: Group[]; name:
         <div className="mt-6 border-t border-ink/10 px-3 pt-4 text-[14px]">
           <a href="/" target="_blank" className="flex items-center gap-3 py-1.5 text-soft hover:text-ink"><LuSquareArrowOutUpRight className="h-[17px] w-[17px]" aria-hidden />Open website</a>
           <ThemeToggle label className="py-1.5 text-soft hover:text-ink [&_svg]:h-[17px] [&_svg]:w-[17px]" />
-          <Link href="/admin/account" onClick={() => setOpen(false)} className="flex items-center gap-3 py-1.5 hover:text-label"><LuUserRound className="h-[17px] w-[17px] shrink-0" aria-hidden /><span className="min-w-0 truncate">{name} <span className="text-soft">· {role}</span></span></Link>
+          <Link href="/office/account" onClick={() => setOpen(false)} className="flex items-center gap-3 py-1.5 hover:text-label"><LuUserRound className="h-[17px] w-[17px] shrink-0" aria-hidden /><span className="min-w-0 truncate">{name} <span className="text-soft">· {role}</span></span></Link>
           <form action={signOut}><button className="flex items-center gap-3 py-1.5 text-soft hover:text-ink"><LuLogOut className="h-[17px] w-[17px]" aria-hidden />Sign out</button></form>
         </div>
       </aside>

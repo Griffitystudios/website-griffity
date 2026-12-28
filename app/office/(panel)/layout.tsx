@@ -1,0 +1,30 @@
+import Sidebar, { type Group } from "@/components/admin/sidebar";
+import { levelOf, requireUser, usesWebsite } from "@/lib/admin/auth";
+import { all } from "@/lib/cms/db";
+import { collections, pages } from "@/lib/cms/schema";
+
+export default async function PanelLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireUser();
+  const waiting = Object.fromEntries(all<{ collection: string; n: number }>("SELECT collection, COUNT(*) AS n FROM items WHERE review = 1 GROUP BY collection").map((r) => [r.collection, r.n]));
+  const pagesWaiting = new Set(all<{ key: string }>("SELECT key FROM pages WHERE review = 1").map((r) => r.key));
+  const page = (group: string) => pages.filter((p) => p.group === group && levelOf(user, p.section)).map((p) => ({ href: `/office/website/pages/${p.key}`, label: p.label, icon: p.key === "home" ? ("start" as const) : p.group === "Policies" ? ("policy" as const) : p.group === "Company" ? ("company" as const) : ("page" as const), count: levelOf(user, p.section) >= 2 && pagesWaiting.has(p.key) ? 1 : undefined }));
+  const groups: Group[] = [
+    { title: "", links: [{ href: "/office", label: "Start", icon: "home" }] },
+    { title: "Office", links: [
+      ...(levelOf(user, "references") ? [{ href: "/office/references", label: "Reference numbers", icon: "references" as const }] : []),
+      ...(levelOf(user, "downloads") ? [{ href: "/office/downloads", label: "Downloads", icon: "downloads" as const }] : []),
+    ] },
+    { title: "Website", links: [
+      ...collections.filter((c) => levelOf(user, c.key as "articles")).map((c) => ({ href: `/office/website/${c.key}`, label: c.label, icon: c.key as "articles", count: levelOf(user, c.key as "articles") >= 2 ? waiting[c.key] : undefined })),
+      ...(usesWebsite(user) && levelOf(user, "media") ? [{ href: "/office/website/media", label: "Pictures and videos", icon: "media" as const }] : []),
+    ] },
+    { title: "Website pages", links: [...page("Pages"), ...page("Company"), ...page("Policies")] },
+    { title: "Team", links: user.admin ? [{ href: "/office/people", label: "People", icon: "people" }, { href: "/office/roles", label: "Roles", icon: "roles" }, { href: "/office/activity", label: "Activity", icon: "activity" }, { href: "/office/settings", label: "Settings", icon: "settings" }] : [] },
+  ];
+  return (
+    <div className="min-h-dvh lg:flex">
+      <Sidebar groups={groups.filter((g) => g.links.length)} name={user.name} role={user.role} />
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-9">{children}</main>
+    </div>
+  );
+}

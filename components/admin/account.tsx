@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { changeAccount } from "@/app/admin/actions";
+import { changeAccount } from "@/app/office/actions";
 import { box, call, gold, input, Message, pageTitle } from "./ui";
 
 export default function Account({ name, email, role }: { name: string; email: string; role: string }) {

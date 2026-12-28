@@ -1,4 +1,4 @@
-// Makes the first admin, or a new password link for an admin who is locked out.
+// Makes the first admin, or a new password link for an admin who is locked out. Also turns off their phone code.
 //   docker compose exec web node scripts/admin-link.mjs you@example.com "Your Name"
 // Only someone who can already use the server can run this.
 import { createHash, randomBytes } from "node:crypto";
@@ -18,7 +18,7 @@ if (!role) {
   process.exit(1);
 }
 let user = db.prepare("SELECT id, name FROM users WHERE email = ?").get(email.toLowerCase());
-if (user) db.prepare("UPDATE users SET role_id = ?, active = 1 WHERE id = ?").run(role.id, user.id);
+if (user) db.prepare("UPDATE users SET role_id = ?, active = 1, code_on = 0, code_secret = NULL WHERE id = ?").run(role.id, user.id);
 else {
   if (!name) {
     console.log("This is a new person, so add a name in quotes after the email.");
@@ -31,4 +31,4 @@ const token = randomBytes(32).toString("base64url");
 db.prepare("DELETE FROM password_links WHERE user_id = ?").run(user.id);
 db.prepare("INSERT INTO password_links (id, user_id, expires_at) VALUES (?, ?, ?)").run(createHash("sha256").update(token).digest("hex"), user.id, Date.now() + 3 * 86_400_000);
 const site = process.env.SITE_URL?.replace(/\/$/, "") || (process.env.NEXT_PUBLIC_SITE_ENV === "test" ? "https://test.griffitystudios.com" : "https://www.griffitystudios.com");
-console.log(`\n${user.name} is an admin. Open this link to choose a password. It works once, for 3 days:\n\n${site}/admin/password/${token}\n`);
+console.log(`\n${user.name} is an admin. Open this link to choose a password. It works once, for 3 days:\n\n${site}/office/password/${token}\n`);

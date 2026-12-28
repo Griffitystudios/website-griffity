@@ -10,9 +10,9 @@ import { cookies, privacy, terms, updated, type Section } from "@/content/start/
 import { projects } from "@/content/start/projects";
 import { awards, contact, faqs, menu, middleClients, numbers, services, sideClients, socials, steps, techBehemoths, testimonials } from "@/content/start/site";
 import { clean, slugify, type Data } from "./clean";
-import { db, one, run, together } from "./db";
+import { all, db, one, run, together } from "./db";
 import { addWebsiteFiles } from "./media";
-import { collections, getCollection, getPage, startRoles } from "./schema";
+import { collections, getCollection, getPage, officeStart, startRoles } from "./schema";
 
 const isoDay = (value: string) => {
   const n = String(value).split(/[-/]/).map(Number);
@@ -95,6 +95,16 @@ const pageData: Record<string, Data> = {
   company: { legalName: "Griffity Studios Pvt. Ltd.", ...contact, ...socials, techBehemoths, menu },
 };
 
+/** Changes to databases made by an earlier version of the panel. */
+export function updateOldDatabase() {
+  if (one<{ user_version: number }>("PRAGMA user_version")!.user_version !== 1) return;
+  together(() => {
+    // Everyone could already sign in; now they can also use the office parts
+    for (const role of all<{ id: number; permissions: string }>("SELECT id, permissions FROM roles WHERE admin = 0")) run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ ...officeStart, ...JSON.parse(role.permissions) }), role.id);
+    db().exec("PRAGMA user_version = 2");
+  });
+}
+
 /** Copies the website's content into an empty database. Runs once. */
 export async function firstImport() {
   if ((one<{ user_version: number }>("PRAGMA user_version")?.user_version ?? 0) >= 1) return;
@@ -130,7 +140,7 @@ export async function firstImport() {
       const json = JSON.stringify(clean(data, getPage(key)!.fields, true));
       run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
     }
-    db().exec("PRAGMA user_version = 1");
+    db().exec("PRAGMA user_version = 2");
   });
   console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
 }

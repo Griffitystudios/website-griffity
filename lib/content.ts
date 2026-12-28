@@ -2,7 +2,7 @@ import "server-only";
 import { draftMode } from "next/headers";
 import { cache } from "react";
 import { ready } from "@/content/site";
-import { currentUser } from "@/lib/admin/auth";
+import { currentUser, usesWebsite } from "@/lib/admin/auth";
 import type { ArticleItem } from "@/types";
 import type { Data } from "./cms/clean";
 import { one } from "./cms/db";
@@ -14,7 +14,7 @@ import { getItem, getPageRow, listItems } from "./cms/store";
 
 export const isPreview = cache(async () => {
   try {
-    return (await draftMode()).isEnabled && (await currentUser()) !== null;
+    return (await draftMode()).isEnabled && (await currentUser().then((u) => u !== null && !u.mustSetCode && usesWebsite(u)));
   } catch {
     return false; // outside a page, for example in the sitemap
   }

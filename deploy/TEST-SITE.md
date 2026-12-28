@@ -34,7 +34,7 @@ Open https://test.griffitystudios.com and sign in with `griffity` and your passw
 
 ## Admin panel
 
-See [ADMIN.md](ADMIN.md) for the first account and backups.
+See [OFFICE.md](OFFICE.md) for the first account and backups.
 
 ## After every change
 

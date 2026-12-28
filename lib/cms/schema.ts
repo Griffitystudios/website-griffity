@@ -283,22 +283,29 @@ export const extraFields = (fields: Field[]) => fields.flatMap((f) => (f.focus ?
 
 // ----- Permissions -----
 
+type Section = { key: string; label: string; group: "Office" | "Website"; levels?: readonly [string, string, string, string] };
 export const sections = [
-  { key: "articles", label: "Articles" },
-  { key: "projects", label: "Portfolio" },
-  { key: "jobs", label: "Jobs" },
-  { key: "testimonials", label: "Testimonials" },
-  { key: "clients", label: "Clients" },
-  { key: "awards", label: "Awards" },
-  { key: "services", label: "Services" },
-  { key: "faqs", label: "Questions" },
-  { key: "pages", label: "Homepage, Portfolio and Insights pages" },
-  { key: "careers", label: "Careers page" },
-  { key: "policies", label: "Policies" },
-  { key: "company", label: "Company details and menu" },
-  { key: "media", label: "Pictures and videos" },
-] as const;
+  { key: "references", label: "Reference numbers", group: "Office", levels: ["No access", "For their own department", "For every department", "Also cancel, and add old numbers"] },
+  { key: "downloads", label: "Downloads", group: "Office", levels: ["No access", "Can download", "Can also add and change files", "Can also delete files"] },
+  { key: "articles", label: "Articles", group: "Website" },
+  { key: "projects", label: "Portfolio", group: "Website" },
+  { key: "jobs", label: "Jobs", group: "Website" },
+  { key: "testimonials", label: "Testimonials", group: "Website" },
+  { key: "clients", label: "Clients", group: "Website" },
+  { key: "awards", label: "Awards", group: "Website" },
+  { key: "services", label: "Services", group: "Website" },
+  { key: "faqs", label: "Questions", group: "Website" },
+  { key: "pages", label: "Homepage, Portfolio and Insights pages", group: "Website" },
+  { key: "careers", label: "Careers page", group: "Website" },
+  { key: "policies", label: "Policies", group: "Website" },
+  { key: "company", label: "Company details and menu", group: "Website" },
+  { key: "media", label: "Pictures and videos", group: "Website", levels: ["Can choose files", "Can also upload", "Can also upload", "Can also delete"] },
+] as const satisfies readonly Section[];
 export type SectionKey = (typeof sections)[number]["key"];
+export const levelLabel = (key: SectionKey, level: Level) => {
+  const section: Section = sections.find((x) => x.key === key)!;
+  return section.levels?.[level] ?? levels[level].label;
+};
 
 export const levels = [
   { value: 0, label: "No access", about: "Does not see it" },
@@ -309,10 +316,12 @@ export const levels = [
 export type Level = 0 | 1 | 2 | 3;
 export type Permissions = Partial<Record<SectionKey, Level>>;
 
+/** What everyone who works here needs */
+export const officeStart: Permissions = { references: 1, downloads: 1 };
 const every = (level: Level) => Object.fromEntries(sections.map((s) => [s.key, level])) as Permissions;
 export const startRoles: { name: string; about: string; admin?: boolean; permissions: Permissions }[] = [
   { name: "Admin", about: "Everything, including people and roles.", admin: true, permissions: every(3) },
-  { name: "Editor", about: "Publishes everything on the website, but cannot manage people.", permissions: { ...every(3), policies: 1, company: 2 } },
-  { name: "HR", about: "Jobs and the careers page.", permissions: { jobs: 3, careers: 2, media: 1 } },
-  { name: "Staff", about: "Writes drafts. An editor or admin publishes them.", permissions: { articles: 1, projects: 1, testimonials: 1, media: 1 } },
+  { name: "Editor", about: "Publishes everything on the website, but cannot manage people.", permissions: { ...every(3), policies: 1, company: 2, ...officeStart } },
+  { name: "HR", about: "Jobs and the careers page.", permissions: { jobs: 3, careers: 2, media: 1, ...officeStart } },
+  { name: "Staff", about: "Writes drafts. An editor or admin publishes them.", permissions: { articles: 1, projects: 1, testimonials: 1, media: 1, ...officeStart } },
 ];

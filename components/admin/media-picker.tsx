@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LuFilm, LuTrash2, LuUpload } from "react-icons/lu";
-import { deleteMedia, getMedia } from "@/app/admin/actions";
+import { deleteMedia, getMedia } from "@/app/office/actions";
 import type { Media } from "@/lib/cms/media";
 import { call, Dialog, gold, input, Message } from "./ui";
 
@@ -28,7 +28,7 @@ async function shrink(file: File): Promise<File> {
 export async function upload(file: File): Promise<Media> {
   const body = new FormData();
   body.set("file", await shrink(file));
-  const response = await fetch("/admin/upload", { method: "POST", body }).catch(() => null);
+  const response = await fetch("/office/upload", { method: "POST", body }).catch(() => null);
   if (response?.status === 413) throw new Error(`“${file.name}” is too big. The most is 5 MB.`);
   const result = await response?.json().catch(() => null);
   if (!response?.ok || !result) throw new Error(result?.error ? `${file.name}: ${result.error}` : `“${file.name}” could not be uploaded. Check your internet and try again.`);

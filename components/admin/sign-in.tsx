@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { choosePassword, signIn } from "@/app/admin/actions";
+import { choosePassword, signIn, typeCode } from "@/app/office/actions";
 import { Wordmark } from "@/components/site/header";
 import { box, gold, input, Message } from "./ui";
 
@@ -42,6 +42,20 @@ export function PasswordForm({ token, name, email }: { token: string; name: stri
         {state && <div className="mb-4"><Message bad text={state.error} /></div>}
         <button disabled={busy} className={`${gold} w-full py-3`}>{busy ? "Saving…" : "Save and sign in"}</button>
       </form>
+    </Card>
+  );
+}
+
+export function CodeForm() {
+  const [state, action, busy] = useActionState(typeCode, null);
+  return (
+    <Card title="Code from your phone">
+      <form action={action}>
+        <Label text="Open Google Authenticator and type the 6 numbers"><input name="code" autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={14} className={`${input} text-[20px] tracking-[0.15em]`} /></Label>
+        {state && <div className="mb-4"><Message bad text={state.error} /></div>}
+        <button disabled={busy} className={`${gold} w-full py-3`}>{busy ? "Checking…" : "Sign in"}</button>
+      </form>
+      <p className="mt-5 text-[13px] text-soft">Lost your phone? Type one of your spare codes, or ask an admin. <a href="/office/login" className="text-label underline underline-offset-4">Use another account</a></p>
     </Card>
   );
 }

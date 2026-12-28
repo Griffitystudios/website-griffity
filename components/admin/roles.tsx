@@ -2,13 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { removeRole, saveRole } from "@/app/admin/actions";
-import { levels, sections, type Level, type Permissions } from "@/lib/cms/schema";
+import { removeRole, saveRole } from "@/app/office/actions";
+import { levelLabel, levels, sections, type Level, type Permissions } from "@/lib/cms/schema";
 import { box, call, danger, Dialog, gold, input, Message, pageTitle } from "./ui";
 
 type Role = { id: number; name: string; about: string; admin: boolean; people: number; permissions: Permissions };
-const mediaLevels = ["Can choose files", "Can also upload", "Can also upload", "Can also delete"];
-const label = (section: string, level: Level) => (section === "media" ? mediaLevels[level] : levels[level].label);
 
 export default function Roles({ roles }: { roles: Role[] }) {
   const router = useRouter();
@@ -24,7 +22,7 @@ export default function Roles({ roles }: { roles: Role[] }) {
     setError("");
     router.refresh();
   };
-  const sum = (p: Permissions) => [3, 2, 1].map((l) => ({ l: l as Level, names: sections.filter((s) => s.key !== "media" && (p[s.key] ?? 0) === l).map((s) => s.label) })).filter((g) => g.names.length);
+  const sum = (p: Permissions) => [3, 2, 1].map((l) => ({ l: l as Level, names: sections.filter((s) => s.group === "Website" && s.key !== "media" && (p[s.key] ?? 0) === l).map((s) => s.label) })).filter((g) => g.names.length);
   return (
     <div className="mx-auto max-w-[1000px]">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -36,7 +34,7 @@ export default function Roles({ roles }: { roles: Role[] }) {
           <li key={r.id} className={`${box} flex flex-col p-5`}>
             <div className="flex items-baseline justify-between gap-3"><h2 className="text-[19px] font-semibold">{r.name}</h2><span className="text-[13px] text-soft">{r.people} {r.people === 1 ? "person" : "people"}</span></div>
             <p className="mt-1 text-[14px] text-soft">{r.about}</p>
-            <div className="mt-4 flex-1 space-y-2.5 text-[14px]">{r.admin ? <p>Can do everything. This role cannot be changed.</p> : sum(r.permissions).map((g) => <p key={g.l}><span className="block text-[12.5px] font-semibold text-label">{levels[g.l].label}</span>{g.names.join(", ")}</p>)}</div>
+            <div className="mt-4 flex-1 space-y-2.5 text-[14px]">{r.admin ? <p>Can do everything. This role cannot be changed.</p> : <>{sections.filter((s) => s.group === "Office" && r.permissions[s.key]).map((s) => <p key={s.key}><span className="block text-[12.5px] font-semibold text-label">{s.label}</span>{levelLabel(s.key, r.permissions[s.key]!)}</p>)}{sum(r.permissions).map((g) => <p key={g.l}><span className="block text-[12.5px] font-semibold text-label">Website: {levels[g.l].label.toLowerCase()}</span>{g.names.join(", ")}</p>)}</>}</div>
             {!r.admin && <button type="button" onClick={() => setForm({ id: r.id, name: r.name, about: r.about, permissions: { ...r.permissions } })} className="mt-4 self-start text-[14px] font-medium text-label hover:underline">Change</button>}
           </li>
         ))}
@@ -47,15 +45,16 @@ export default function Roles({ roles }: { roles: Role[] }) {
             <label className="block text-[14px] font-medium"><span className="mb-1.5 block">Name</span><input required maxLength={40} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={input} placeholder="Writer" /></label>
             <label className="block text-[14px] font-medium"><span className="mb-1.5 block">What is it for?</span><input maxLength={160} value={form.about} onChange={(e) => setForm({ ...form, about: e.target.value })} className={input} /></label>
             <div className="divide-y divide-ink/10 border-y border-ink/10">
-              {sections.map((s) => (
-                <label key={s.key} className="flex items-center justify-between gap-4 py-2 text-[14px]"><span>{s.label}</span>
+              {sections.map((s, i) => (
+                <div key={s.key}>{sections[i - 1]?.group !== s.group && <p className="pb-1 pt-4 text-[12.5px] font-semibold text-label">{s.group}</p>}
+                <label className="flex items-center justify-between gap-4 py-2 text-[14px]"><span>{s.label}</span>
                   <select value={form.permissions[s.key] ?? 0} onChange={(e) => setForm({ ...form, permissions: { ...form.permissions, [s.key]: Number(e.target.value) as Level } })} className={`${input} w-[200px] shrink-0 py-1.5 text-[14px]`}>
-                    {levels.filter((l) => s.key !== "media" || l.value !== 2).map((l) => <option key={l.value} value={l.value}>{label(s.key, l.value)}</option>)}
+                    {levels.filter((l) => s.key !== "media" || l.value !== 2).map((l) => <option key={l.value} value={l.value}>{levelLabel(s.key, l.value)}</option>)}
                   </select>
-                </label>
+                </label></div>
               ))}
             </div>
-            <p className="text-[13px] text-soft">Only admins can manage people and roles.</p>
+            <p className="text-[13px] text-soft">Only admins can manage people, roles and settings.</p>
             {error && <Message bad text={error} />}
             <div className="flex gap-2.5"><button disabled={busy} className={gold}>{busy ? "Saving…" : "Save role"}</button>{form.id !== null && <button type="button" disabled={busy} onClick={() => confirm(`Remove the role ${form.name}?`) && done(() => removeRole(form.id!))} className={danger}>Remove</button>}</div>
           </form>

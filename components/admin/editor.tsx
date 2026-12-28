@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LuChevronLeft, LuEye } from "react-icons/lu";
-import { deleteContent, hideContent, openVersion, saveContent, savePageContent } from "@/app/admin/actions";
+import { deleteContent, hideContent, openVersion, saveContent, savePageContent } from "@/app/office/actions";
 import type { Field, Level } from "@/lib/cms/schema";
 import { Fields, type Data, type Extra } from "./fields";
 import { ago, box, call, danger, gold, input, Message, plain, State } from "./ui";
@@ -84,7 +84,7 @@ export default function Editor(props: Props) {
       // The page gets its own address now, so Next.js opens the form again there
       if (now.id === null) {
         leaving.current = true;
-        router.replace(`/admin/website/${item.collection}/${v.id}?done=${mode}`);
+        router.replace(`/office/website/${item.collection}/${v.id}?done=${mode}`);
         return v.slug;
       }
       setNote({ text: notes(mode, Boolean(v.live)) });
@@ -105,7 +105,7 @@ export default function Editor(props: Props) {
     const tab = window.open("about:blank", "griffity-preview");
     const current = changed || now.id === null && item ? await save("draft") : now.slug;
     if (current === null) return tab?.close();
-    const url = `/admin/preview?to=${encodeURIComponent(props.preview.replace("{slug}", current))}`;
+    const url = `/office/preview?to=${encodeURIComponent(props.preview.replace("{slug}", current))}`;
     if (tab) tab.location.href = url;
     else window.location.href = url;
   };
