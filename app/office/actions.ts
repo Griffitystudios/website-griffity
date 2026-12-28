@@ -13,6 +13,7 @@ import { deleteDownload, saveDownload, shareDownload, type DownloadInput } from 
 import { cancelReference, changeReference, makeReference, previewReference, type ReferenceInput } from "@/lib/office/references";
 import { cancelLetter, makeLetter, type LetterInput } from "@/lib/office/letters";
 import { removeClient, removeProject, saveClient, saveProject, type ClientInput, type ProjectInput } from "@/lib/office/work";
+import { cancelInvoice, makeBill, makeInvoice, payBill, receivePayment, removeBill, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type VendorInput } from "@/lib/office/money";
 import { getDepartments, saveDepartment, saveHours, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
 import { addAdvance, approveMonth, festivalBonus, payMonth, payUser, removeAdvance, removeSalary, reopenMonth, saveSalary, saveSlip, type SalaryInput, type SlipForm } from "@/lib/office/payroll";
 import { askLeave, checkIn, checkOut, correctDay, decideLeave, forgetStaff, hasRecords, previewLeave, removeHoliday, saveHoliday, saveKind, saveStaff, takeBackLeave, undoCheckOut, type LeaveInput, type StaffInput } from "@/lib/office/team";
@@ -407,6 +408,33 @@ export async function saveProjectRecord(id: number | null, input: ProjectInput) 
 }
 export async function dropProject(id: number) {
   return safely(async () => { removeProject(await mustBeAllowed("work", 3), Number(id)); return true; });
+}
+
+// ----- Invoices, bills and vendors -----
+
+export async function newInvoice(input: InvoiceInput) {
+  return safely(async () => makeInvoice(await mustBeAllowed("money"), input));
+}
+export async function payInvoice(id: number, input: PaymentInput) {
+  return safely(async () => { receivePayment(await mustBeAllowed("money"), Number(id), input); return true; });
+}
+export async function stopInvoice(id: number, reason: string) {
+  return safely(async () => { cancelInvoice(await mustBeAllowed("money"), Number(id), reason); return true; });
+}
+export async function saveVendorRecord(id: number | null, input: VendorInput) {
+  return safely(async () => saveVendor(await mustBeAllowed("money"), id === null ? null : Number(id), input));
+}
+export async function dropVendor(id: number) {
+  return safely(async () => { removeVendor(await mustBeAllowed("money", 3), Number(id)); return true; });
+}
+export async function newBill(input: BillInput) {
+  return safely(async () => makeBill(await mustBeAllowed("money"), input));
+}
+export async function payBillRecord(id: number, input: PaymentInput) {
+  return safely(async () => { payBill(await mustBeAllowed("money", 2), Number(id), input); return true; });
+}
+export async function dropBill(id: number) {
+  return safely(async () => { removeBill(await mustBeAllowed("money", 3), Number(id)); return true; });
 }
 
 // ----- Downloads -----

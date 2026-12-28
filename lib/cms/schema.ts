@@ -290,6 +290,7 @@ export const sections = [
   { key: "references", label: "Reference numbers", group: "Office", levels: ["No access", "For their own department", "For every department", "Also cancel, and add old numbers"] },
   { key: "letters", label: "Letters and contracts", group: "Office", levels: ["No access", "Make letters for their own department", "See every department's letters", "Also cancel any letter"] },
   { key: "work", label: "Clients and projects", group: "Office", levels: ["No access", "See and change their own department", "See and change every department", "Also remove clients and projects"] },
+  { key: "money", label: "Invoices, bills and vendors", group: "Office", levels: ["No access", "Make and see their own department's", "See every department and record payments", "Also cancel invoices and remove vendors"] },
   { key: "downloads", label: "Downloads", group: "Office", levels: ["No access", "Can download", "Can also add and change files", "Can also delete files"] },
   { key: "articles", label: "Articles", group: "Website" },
   { key: "projects", label: "Portfolio", group: "Website" },

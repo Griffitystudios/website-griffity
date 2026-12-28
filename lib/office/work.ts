@@ -79,6 +79,7 @@ export function removeClient(user: User, id: number) {
   const found = getClient(user, id);
   if (!found) throw new Problem("This client was not found.");
   if (found.projects > 0) throw new Problem("This client has projects. Remove them first.");
+  if (one("SELECT 1 FROM invoices WHERE client_id = ? LIMIT 1", id)) throw new Problem("This client has invoices, so it stays on record.");
   run("DELETE FROM clients WHERE id = ?", id);
   log(user.name, `Removed the client ${found.name}`);
 }
@@ -127,4 +128,10 @@ export function removeProject(user: User, id: number) {
   if (!found) throw new Problem("This project was not found.");
   run("DELETE FROM projects WHERE id = ?", id);
   log(user.name, `Removed the project ${found.name}`);
+}
+
+/** For the invoice form: clients of the user's own department, for anyone who can make invoices */
+export function clientOptions(user: User): { id: number; name: string }[] {
+  if (levelOf(user, "money") < 1 || user.department === null) return [];
+  return all<{ id: number; name: string }>("SELECT id, name FROM clients WHERE department_id = ? ORDER BY name COLLATE NOCASE", user.department);
 }

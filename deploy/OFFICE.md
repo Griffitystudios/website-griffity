@@ -76,3 +76,12 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - Permission: Roles → Clients and projects. Level 1 sees and changes their own department, level 2 every department, level 3 can also remove.
 - Project lead is written as free text for now. It is not linked to staff accounts yet.
 
+## Invoices, bills and vendors
+
+- Invoices are numbered in the reference register (type INV). Each invoice belongs to one client, and only people in that client's department can make it.
+- VAT is 13%, added only when VAT is on in Settings and the invoice date is on or after the VAT start date. Old invoices keep their VAT.
+- Payments: an invoice cannot be paid more than its balance. A payment cannot be removed yet; ask for it to be added if you need to undo one.
+- An invoice can be cancelled only before any payment, with a reason. Its number stays in the register.
+- Bills: the amount is the total on the vendor's bill, VAT included. Bills can be paid in part.
+- Permission: Roles → Invoices, bills and vendors. Level 1 makes and sees their own department, level 2 sees every department and records payments, level 3 cancels and removes.
+
