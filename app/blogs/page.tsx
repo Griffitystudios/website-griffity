@@ -118,7 +118,7 @@ export default function BlogPage() {
   };
 
   return (
-    <>
+    <div className="menu-grid">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
@@ -128,14 +128,14 @@ export default function BlogPage() {
       <main>
         <div className="wrap pb-9 pt-[100px] md:pb-14 md:pt-[124px] xl:pb-[76px] xl:pt-[148px]">
           <div className="flex justify-between"><p className="eyebrow">[BLOGS]</p><p className="hidden text-[16px] text-soft md:block xl:text-[19px]">Writing about design, code, and everything in between.</p></div>
-          <h1 className="whitespace-nowrap text-[clamp(40px,15.2vw,208px)] font-bold leading-[1.06] tracking-[-0.045em] xl:-ml-2">The <span className="text-gold">Insights</span></h1>
+          <h1 className="whitespace-nowrap text-[clamp(40px,15.2vw,223px)] font-bold leading-[1.06] tracking-[-0.045em] xl:-ml-2">The <span className="text-gold">Insights</span></h1>
           <p className="mt-1 text-[16px] leading-[1.5] text-soft md:hidden">Writing about design, code, and everything in between.</p>
         </div>
         {lead && (
           <Link href={`/blogs/${lead.slug}`} className="group block border-y border-line">
-            <article className="mx-auto max-w-[1920px] md:grid md:min-h-[380px] md:grid-cols-2 xl:min-h-[500px] xl:grid-cols-[56%_44%]">
+            <article className="md:wrap md:grid md:min-h-[380px] md:grid-cols-2 xl:min-h-[500px] xl:grid-cols-[56%_44%]">
               <Cover article={lead} sizes="(min-width: 768px) 56vw, 100vw" priority className="aspect-[16/9] border-0 md:aspect-auto" />
-              <div className="flex flex-col justify-between gap-7 p-6 pb-8 md:p-9 xl:p-14">
+              <div className="flex flex-col justify-between gap-7 p-6 pb-8 md:py-9 md:pl-9 md:pr-0 xl:py-14 xl:pl-14">
                 <div><p className="text-[14px] font-semibold text-label md:text-[18px]">{topicOf(lead).toUpperCase()}</p><h2 className="mt-2 text-[32px] font-bold leading-[1.05] tracking-[-0.03em] transition-colors group-hover:text-gold md:mt-4 md:text-[36px] xl:text-[52px]">{lead.title}</h2></div>
                 <div className="flex items-end justify-between text-[16px] leading-[1.5] xl:text-[20px]">
                   <p>By {lead.author}<br />{showDate(lead.publishedAt)}<br />{lead.readTime} min read</p>
@@ -148,6 +148,6 @@ export default function BlogPage() {
         <ArticleList topics={topics} rows={rest.map((a) => ({ slug: a.slug, title: a.title, topic: topicOf(a), date: showDate(a.publishedAt), imageUrl: a.imageUrl }))} />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

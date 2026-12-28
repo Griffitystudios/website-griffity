@@ -176,7 +176,7 @@ const ArticlePage = async ({ params }: PageProps) => {
   const { html, headings } = prepare(article.content, article.title);
 
   return (
-    <>
+    <div className="menu-grid">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
@@ -221,10 +221,10 @@ const ArticlePage = async ({ params }: PageProps) => {
           </div>
         </div>
         <nav aria-label="More articles" className="mt-14 border-y border-line md:mt-24 xl:mt-[130px]">
-          <div className="mx-auto grid max-w-[1440px] md:grid-cols-2">
+          <div className="md:wrap grid md:grid-cols-2">
             {[["PREVIOUS ARTICLE", older], ["NEXT ARTICLE", newer]].map(([label, a], i) =>
               typeof a === "object" ? (
-                <Link key={i} href={`/blogs/${a.slug}`} className={`group block px-6 py-7 md:px-9 md:py-11 xl:px-16 xl:py-16 ${i && older ? "border-t border-line md:border-l md:border-t-0" : ""}`}>
+                <Link key={i} href={`/blogs/${a.slug}`} className={`group block px-6 py-7 md:py-11 xl:py-16 ${i && older ? "border-t border-line md:border-l md:border-t-0 md:pl-9 md:pr-0 xl:pl-16" : "md:pl-0 md:pr-9 xl:pr-16"}`}>
                   <p className="text-[13px] font-semibold text-label md:text-[16px]">{label as string}</p>
                   <p className="mt-2 text-[24px] font-bold leading-[1.12] tracking-[-0.03em] group-hover:text-gold md:text-[28px] xl:text-[40px]">{a.title}</p>
                 </Link>
@@ -238,7 +238,7 @@ const ArticlePage = async ({ params }: PageProps) => {
         </div>
       </main>
       <Footer />
-    </>
+    </div>
   );
 };
 

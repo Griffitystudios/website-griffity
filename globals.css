@@ -48,9 +48,12 @@ html {
 }
 
 @layer components {
-  /* Page margins: 24px on phones, 48px on tablets, 121px on PCs */
+  /* Page margins: 24px on phones, 48px on tablets, 121px on PCs. Inside .menu-grid the PC margin is the same as the menu. */
   .wrap {
-    @apply mx-auto w-full max-w-[1440px] px-6 md:px-12 xl:px-[121px];
+    @apply mx-auto w-full max-w-[1440px] px-6 md:px-12 xl:px-[var(--edge,121px)];
+  }
+  .menu-grid {
+    --edge: 66px;
   }
   .eyebrow {
     @apply text-[14px] font-semibold leading-normal text-label md:text-[16px];

@@ -57,7 +57,7 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
   }
 
   return (
-    <>
+    <div className="menu-grid">
       <Header />
       <main>
         <div className="wrap pb-9 pt-[112px] md:pb-14 md:pt-[160px]">
@@ -68,6 +68,6 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
         <ArticleList rows={taggedArticles.map((a) => ({ slug: a.slug, title: a.title, topic: topicOf(a), date: showDate(a.publishedAt), imageUrl: a.imageUrl }))} />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

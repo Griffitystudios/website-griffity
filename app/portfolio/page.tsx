@@ -26,18 +26,18 @@ const intro = "A selection of products, brands, and ideas we’ve brought to lif
 export default function PortfolioPage() {
   const lead = projects[0];
   return (
-    <>
+    <div className="menu-grid">
       <Header />
       <main className="overflow-x-clip">
         <div className="wrap pb-7 pt-[100px] md:pb-9 md:pt-[124px] xl:pb-12 xl:pt-[148px]">
           <div className="flex justify-between"><p className="eyebrow">[OUR WORKS]</p><p className="hidden text-[16px] text-soft md:block xl:text-[19px]">{intro}</p></div>
-          <h1 className="whitespace-nowrap text-[clamp(34px,11.75vw,161px)] xl:text-[clamp(138px,11vw,161px)] font-bold leading-[1.1] tracking-[-0.045em] xl:-ml-2">Selected <span className="text-gold">Works</span></h1>
+          <h1 className="whitespace-nowrap text-[clamp(34px,11.75vw,161px)] xl:text-[clamp(150px,12.3vw,178px)] font-bold leading-[1.1] tracking-[-0.045em] xl:-ml-2">Selected <span className="text-gold">Works</span></h1>
           <p className="mt-1 text-[16px] leading-[1.5] text-soft md:hidden">{intro}</p>
         </div>
         <Link href={`/portfolio/${lead.slug}`} className="group block border-y border-line">
-          <article className="mx-auto max-w-[1920px] md:grid md:min-h-[480px] md:grid-cols-[44.5%_1fr] xl:min-h-[660px]">
+          <article className="md:wrap md:grid md:min-h-[480px] md:grid-cols-[44.5%_1fr] xl:min-h-[660px]">
             <div className="relative aspect-square overflow-hidden bg-card md:aspect-auto"><Image src={lead.image} alt="" fill priority placeholder="blur" sizes="(min-width: 768px) 45vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.03]" style={{ objectPosition: lead.focus }} /></div>
-            <div className="flex flex-col justify-between gap-5 p-6 pb-8 md:p-9 xl:p-16">
+            <div className="flex flex-col justify-between gap-5 p-6 pb-8 md:py-9 md:pl-9 md:pr-0 xl:py-16 xl:pl-16">
               <div><p className="text-[14px] font-semibold text-label md:text-[18px]">{lead.type}</p><h2 className="mt-1.5 text-[38px] font-bold leading-[1.02] tracking-[-0.035em] transition-colors group-hover:text-gold md:mt-4 md:text-[54px] xl:text-[88px]">{lead.name}</h2></div>
               <div className="flex items-end justify-between gap-5 text-[16px] leading-[1.5] xl:text-[20px]">
                 <p className="max-w-[340px]">{ready(lead.summary) ? lead.summary : "See the project"}</p>
@@ -63,6 +63,6 @@ export default function PortfolioPage() {
         <Consultation />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

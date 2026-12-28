@@ -47,21 +47,14 @@ export default async function ProjectPage({ params }: Props) {
   const long = Math.max(...p.lines.map((l) => l.length)) > 10;
 
   return (
-    <>
-      <Header icons={p.artwork ? "navy" : "white"} />
+    <div className="menu-grid">
+      <Header />
       <main className="overflow-x-clip">
-        <header className="relative mx-auto max-w-[1920px] md:grid md:min-h-[720px] md:grid-cols-[1fr_44.5%] xl:min-h-[min(880px,96svh)]">
-          <div className={`relative h-[430px] overflow-hidden md:order-2 md:h-auto ${p.artwork ? "bg-white" : "bg-card"}`}>
-            {p.artwork ? (
-              <Image src={p.image} alt={`${p.name} artwork`} priority sizes="(min-width: 768px) 40vw, 300px" className="absolute bottom-5 left-1/2 h-auto w-[300px] -translate-x-1/2 md:bottom-auto md:top-[calc(50%+40px)] md:w-[88%] md:max-w-[680px] md:-translate-y-1/2" />
-            ) : (
-              <>
-                <Image src={p.image} alt={p.name} fill priority placeholder="blur" sizes="(min-width: 768px) 45vw, 100vw" className="object-cover" style={{ objectPosition: p.focus }} />
-                <div className="absolute inset-x-0 top-0 h-[170px] bg-gradient-to-b from-[#04121acc] to-transparent" />
-              </>
-            )}
+        <header className="wrap grid gap-8 pt-[112px] md:grid-cols-[1fr_44%] md:gap-9 md:pt-[140px] xl:gap-12 xl:pt-[150px]">
+          <div className={`relative h-[360px] overflow-hidden rounded-[16px] md:order-2 md:h-[520px] md:rounded-[22px] xl:h-[clamp(520px,72svh,720px)] ${p.artwork ? "bg-white" : "bg-card"}`}>
+            <Image src={p.image} alt={p.name} fill priority placeholder="blur" sizes="(min-width: 768px) 45vw, 100vw" className={p.artwork ? "object-contain p-6 xl:p-10" : "object-cover"} style={{ objectPosition: p.focus }} />
           </div>
-          <div className="flex flex-col justify-end px-6 pt-11 md:px-12 md:pb-12 md:pr-5 xl:pb-[72px] xl:pl-[max(121px,calc((min(100vw,1920px)-1198px)/2))]">
+          <div className="flex flex-col justify-end">
             <p className="eyebrow">[{p.type}]</p>
             <h1 className={`mt-2 font-bold leading-[1] tracking-[-0.04em] md:mt-5 ${long ? "text-[min(11.5vw,46px)] md:text-[46px] xl:text-[clamp(64px,5.4vw,92px)]" : "text-[min(14.4vw,62px)] md:text-[61px] xl:text-[clamp(92px,7.3vw,108px)]"}`}>{p.lines[0]}<br /><span className="text-gold">{p.lines[1]}</span></h1>
             {ready(p.summary) && <p className="mt-4 max-w-[440px] text-[16px] leading-[1.55] md:mt-6 xl:text-[19px]">{p.summary}</p>}
@@ -92,16 +85,14 @@ export default async function ProjectPage({ params }: Props) {
           </div>
         </section>
 
-        <div className="mx-auto mt-12 max-w-[1920px] md:mt-20 xl:mt-[120px]">
-          {p.artwork && <div className="relative h-[62vw] bg-white md:h-[44.5vw] md:max-h-[860px]"><Image src={p.image} alt="" fill sizes="100vw" className="object-cover" /></div>}
-          {(p.pictures || isTest) && (
-            <div className="grid grid-cols-2 gap-px bg-line">
-              {p.pictures
-                ? p.pictures.map((picture, i) => <div key={picture.src} className={`relative h-[59vw] bg-card md:h-[32vw] md:max-h-[620px] ${p.pictures!.length % 2 && i === p.pictures!.length - 1 ? "col-span-2" : ""}`}><Image src={picture} alt="" fill sizes="50vw" placeholder="blur" className="object-cover" /></div>)
-                : [1, 2].map((n) => <div key={n} className="flex h-[59vw] items-center justify-center bg-card text-[14px] text-soft md:h-[32vw] md:max-h-[620px] md:text-[16px]">[Project picture]</div>)}
-            </div>
-          )}
-        </div>
+        {(p.artwork || p.pictures || isTest) && (
+          <div className="wrap mt-12 grid grid-cols-2 gap-3 md:mt-20 md:gap-7 xl:mt-[120px] xl:gap-12">
+            {p.artwork && <div className="relative col-span-2 aspect-[1.6] overflow-hidden rounded-[10px] bg-white xl:aspect-[2]"><Image src={p.image} alt="" fill sizes="(min-width: 1440px) 1308px, 100vw" className="object-cover" /></div>}
+            {p.pictures
+              ? p.pictures.map((picture, i) => <div key={picture.src} className={`relative overflow-hidden rounded-[10px] bg-card ${p.pictures!.length % 2 && i === p.pictures!.length - 1 ? "col-span-2 aspect-[2]" : "aspect-[1.3]"}`}><Image src={picture} alt="" fill sizes="(min-width: 768px) 46vw, 50vw" placeholder="blur" className="object-cover" /></div>)
+              : isTest && [1, 2].map((n) => <div key={n} className="flex aspect-[1.3] items-center justify-center rounded-[10px] bg-card text-[14px] text-soft md:text-[16px]">[Project picture]</div>)}
+          </div>
+        )}
 
         {(ready(p.result) || results.length > 0) && (
           <section className={`${row} pt-14 md:pt-20 xl:pt-[130px]`}>
@@ -131,9 +122,9 @@ export default async function ProjectPage({ params }: Props) {
         )}
 
         <nav aria-label="More projects" className="mt-14 border-y border-line md:mt-24 xl:mt-[130px]">
-          <div className="mx-auto grid max-w-[1440px] md:grid-cols-2">
+          <div className="md:wrap grid md:grid-cols-2">
             {([["PREVIOUS PROJECT", previous], ["NEXT PROJECT", next]] as const).map(([label, other], i) => (
-              <Link key={label} href={`/portfolio/${other.slug}`} className={`group block px-6 py-7 md:px-9 md:py-11 xl:p-16 ${i ? "border-t border-line md:border-l md:border-t-0" : ""}`}>
+              <Link key={label} href={`/portfolio/${other.slug}`} className={`group block px-6 py-7 md:py-11 xl:py-16 ${i ? "border-t border-line md:border-l md:border-t-0 md:pl-9 md:pr-0 xl:pl-16" : "md:pl-0 md:pr-9 xl:pr-16"}`}>
                 <p className="text-[13px] font-semibold text-label md:text-[16px]">{label}</p>
                 <p className="mt-1.5 text-[29px] font-bold leading-[1.04] tracking-[-0.035em] transition-colors group-hover:text-gold md:mt-3 md:text-[38px] xl:text-[62px]">{other.name}</p>
               </Link>
@@ -147,6 +138,6 @@ export default async function ProjectPage({ params }: Props) {
         <Consultation />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }
