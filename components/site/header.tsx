@@ -86,7 +86,7 @@ export default function Header({ icons = "ink", logo = "gold" }: Props) {
         <div className={`${edge} flex h-[72px] items-center justify-between md:h-[88px]`}>
           <Link href="/" aria-label="Griffity Studios, home"><Wordmark className="text-[18px] md:text-[22px]" /></Link>
           <div className="flex items-center gap-7 xl:gap-9">
-            <Link href="/#contact" className="hidden text-[17px] font-medium hover:text-label xl:block">Contact us</Link>
+            <Link href="/#contact-us" className="hidden text-[17px] font-medium hover:text-label xl:block">Contact us</Link>
             <Link href={CONSULTATION} className="hidden rounded-[14px] bg-gold px-6 py-3 text-[14px] font-semibold text-navy hover:bg-[#e8b04a] md:block">BOOK A FREE CONSULTATION</Link>
             <ThemeToggle className="hidden xl:inline-flex" />
             <button type="button" onClick={openMenu} aria-label="Open menu" className="-m-3 p-3"><MenuIcon /></button>

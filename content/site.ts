@@ -23,7 +23,7 @@ export const menu = [
   { label: "Portfolio", href: "/portfolio" },
   { label: "Careers", href: "/careers" },
   { label: "Insights", href: "/blogs" },
-  { label: "Contact us", href: "/#contact" },
+  { label: "Contact us", href: "/#contact-us" },
 ];
 
 export const socials = {
