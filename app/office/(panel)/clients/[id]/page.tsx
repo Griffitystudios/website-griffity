@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { PortalPanel } from "@/components/office/portal-panel";
+import { portalAccountFor } from "@/lib/office/portal";
 import { ClientDetail } from "@/components/office/work";
 import { levelOf, requireUser } from "@/lib/admin/auth";
 import { getClient, listProjects } from "@/lib/office/work";
@@ -12,5 +14,10 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const client = getClient(user, Number(id));
   if (!client) notFound();
   const level = levelOf(user, "work");
-  return <ClientDetail client={client} projects={listProjects(user, { client: client.id })} departments={getDepartments().filter((d) => d.active)} level={level} />;
+  return (
+    <>
+      <ClientDetail client={client} projects={listProjects(user, { client: client.id })} departments={getDepartments().filter((d) => d.active)} level={level} />
+      {level >= 2 && <div className="mx-auto mt-8 max-w-[1100px]"><PortalPanel clientId={client.id} account={portalAccountFor(user, client.id)} /></div>}
+    </>
+  );
 }

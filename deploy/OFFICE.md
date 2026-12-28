@@ -85,3 +85,12 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - Bills: the amount is the total on the vendor's bill, VAT included. Bills can be paid in part.
 - Permission: Roles → Invoices, bills and vendors. Level 1 makes and sees their own department, level 2 sees every department and records payments, level 3 cancels and removes.
 
+
+## Parts 7, 8 and 9: reports, records, client portal
+
+- **Reports** (`/office/reports`): money by month, what clients still owe, projects by status, letters by kind, and payroll for paid months. Each block shows only what the person's level allows. Amounts are paisa in the database and shown in rupees.
+- **Assets, announcements, meetings and procedures** (`/office/assets`, `/office/announcements`, `/office/meetings`, `/office/sops`): one table (`records`) with a fixed set of fields per kind. Each item belongs to a department, or to everyone (announcements only, and only for people who see every department). Pinned announcements show on the start page. Removing needs level 3 in `records`.
+- **Client portal** (`/portal`): each client can have one sign-in, made from the client's page in `/office` (level 2 in Clients and projects). The office types the password itself, since email is not sent yet. The client sees their own projects (not the internal notes) and their own invoices that are not cancelled, and can print them. Turning the login off signs the client out and blocks sign-in. A client with a portal login cannot be removed; turn it off first.
+- The portal uses its own cookie (`griffity_portal`, 14 days), so it never opens `/office`. `/portal` is kept out of search engines in `robots.ts` and the page metadata.
+- New tables (`records`, `portal_accounts`, `portal_sessions`) are created on start. No manual step is needed, but back up `data` first as usual.
+- Reports and the client portal show the same figures as the invoice and payroll records. The accountant should still check those records before real use.

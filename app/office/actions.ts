@@ -14,6 +14,8 @@ import { cancelReference, changeReference, makeReference, previewReference, type
 import { cancelLetter, makeLetter, type LetterInput } from "@/lib/office/letters";
 import { removeClient, removeProject, saveClient, saveProject, type ClientInput, type ProjectInput } from "@/lib/office/work";
 import { cancelInvoice, makeBill, makeInvoice, payBill, receivePayment, removeBill, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type VendorInput } from "@/lib/office/money";
+import { saveRecord, removeRecord } from "@/lib/office/records";
+import { savePortalLogin, setPortalActive } from "@/lib/office/portal";
 import { getDepartments, saveDepartment, saveHours, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
 import { addAdvance, approveMonth, festivalBonus, payMonth, payUser, removeAdvance, removeSalary, reopenMonth, saveSalary, saveSlip, type SalaryInput, type SlipForm } from "@/lib/office/payroll";
 import { askLeave, checkIn, checkOut, correctDay, decideLeave, forgetStaff, hasRecords, previewLeave, removeHoliday, saveHoliday, saveKind, saveStaff, takeBackLeave, undoCheckOut, type LeaveInput, type StaffInput } from "@/lib/office/team";
@@ -548,4 +550,22 @@ export async function markPaid(month: string, day: string) {
 }
 export async function setPayRules(input: PayRules) {
   return safely(async () => savePayRules(input, (await payUser(3)).name));
+}
+
+// ----- Assets, announcements, meetings and procedures. The module checks each person's level. -----
+
+export async function saveRecordItem(kind: string, id: number | null, input: { title: string; data: Record<string, unknown> }) {
+  return safely(async () => saveRecord(await mustBeAllowed("records", 1), kind, id === null || id === undefined ? null : Number(id), input));
+}
+export async function dropRecordItem(kind: string, id: number) {
+  return safely(async () => removeRecord(await mustBeAllowed("records", 3), kind, Number(id)));
+}
+
+// ----- Client portal logins -----
+
+export async function savePortalAccount(clientId: number, email: string, password: string) {
+  return safely(async () => savePortalLogin(await mustBeAllowed("work", 2), Number(clientId), String(email ?? ""), String(password ?? "")));
+}
+export async function setPortalAccountActive(clientId: number, active: boolean) {
+  return safely(async () => setPortalActive(await mustBeAllowed("work", 2), Number(clientId), Boolean(active)));
 }

@@ -6,6 +6,7 @@ import { collections, pages } from "@/lib/cms/schema";
 import CheckIn from "@/components/office/check-in";
 import { keepsAttendance, now, todayOf, waitingLeaves } from "@/lib/office/team";
 import { getPageRow, listItems, pageChanged, stateOf } from "@/lib/cms/store";
+import { announcements } from "@/lib/office/records";
 
 export const metadata = { title: "Start" };
 
@@ -18,6 +19,7 @@ export default async function StartPage() {
   const website = usesWebsite(user);
   const row = todayOf(user);
   const waiting = levelOf(user, "team") ? waitingLeaves(user) : 0;
+  const notes = announcements(user);
   const news = mine.filter((c) => ["articles", "projects", "jobs", "testimonials"].includes(c.key));
   return (
     <div className="mx-auto max-w-[1000px]">
@@ -36,6 +38,14 @@ export default async function StartPage() {
           {open.map((i) => <li key={i.href}><Link href={i.href} className="group flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3.5"><span className="min-w-0"><span className="block font-medium group-hover:text-label [overflow-wrap:anywhere]">{i.name}</span><span className="text-[13px] capitalize text-soft">{i.kind} · {i.by}</span></span><State state={i.state} review={i.review} /></Link></li>)}
         </ul>
       ) : <p className={`${box} px-5 py-10 text-center text-soft`}>Everything is published.</p>}
+      {notes.length > 0 && (
+        <>
+          <h2 className="mb-3 mt-10 text-[18px] font-semibold">Announcements</h2>
+          <ul className="grid gap-3">
+            {notes.map((n) => <li key={n.id} className={`${box} px-5 py-4`}><p className="font-medium">{n.title}{n.data.pinned === "Yes" && <span className="ml-2 text-[12px] font-normal text-label">Pinned</span>}</p><p className="mt-1.5 whitespace-pre-line text-[15px] text-soft">{n.data.body}</p><p className="mt-2 text-[13px] text-soft">{n.department ?? "Everyone"} · {n.by}</p></li>)}
+          </ul>
+        </>
+      )}
       {mine.length > 0 && (
         <>
           <h2 className="mb-3 mt-10 text-[18px] font-semibold">On the website</h2>

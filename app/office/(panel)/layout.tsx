@@ -24,6 +24,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       ...(levelOf(user, "letters") ? [{ href: "/office/letters", label: "Letters and contracts", icon: "references" as const }] : []),
       ...(levelOf(user, "work") ? [{ href: "/office/clients", label: "Clients", icon: "references" as const }, { href: "/office/projects", label: "Projects", icon: "references" as const }] : []),
       ...(levelOf(user, "money") ? [{ href: "/office/invoices", label: "Invoices", icon: "references" as const }, { href: "/office/bills", label: "Bills", icon: "references" as const }, { href: "/office/vendors", label: "Vendors", icon: "references" as const }] : []),
+      ...(levelOf(user, "records") ? [{ href: "/office/announcements", label: "Announcements", icon: "references" as const }, { href: "/office/assets", label: "Assets", icon: "references" as const }, { href: "/office/meetings", label: "Meetings", icon: "references" as const }, { href: "/office/sops", label: "Procedures", icon: "references" as const }] : []),
+      ...((levelOf(user, "money") >= 2 || levelOf(user, "work") >= 1 || levelOf(user, "letters") >= 1 || levelOf(user, "payroll") >= 2) ? [{ href: "/office/reports", label: "Reports", icon: "references" as const }] : []),
       ...(levelOf(user, "downloads") ? [{ href: "/office/downloads", label: "Downloads", icon: "downloads" as const }] : []),
     ] },
     { title: "Website", links: [

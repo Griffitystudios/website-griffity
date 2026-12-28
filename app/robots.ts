@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/', '/office', '/share/', '/_next/'],
+        disallow: ['/api/', '/office', '/portal', '/share/', '/_next/'],
         crawlDelay: 1,
       },
       {

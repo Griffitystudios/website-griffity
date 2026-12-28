@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { portalSignOut } from "@/app/portal/actions";
+import { box, pageTitle, plain } from "@/components/admin/styles";
+import { money } from "@/components/office/time";
+import { portalAccount } from "@/lib/portal/auth";
+import { portalInvoices, portalProjects } from "@/lib/portal/data";
+
+export const metadata = { title: "Your projects and invoices" };
+
+const dayOf = (value: string) => (value ? new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "–");
+
+export default async function PortalHome() {
+  const me = await portalAccount();
+  if (!me) redirect("/portal/login");
+  const projects = portalProjects(me.clientId);
+  const invoices = portalInvoices(me.clientId);
+  const owed = invoices.reduce((total, i) => total + (i.total - i.paid), 0);
+  return (
+    <>
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-ink/10 pb-6">
+        <div><p className="text-[13px] text-soft">Griffity Studios · Client portal</p><h1 className={`${pageTitle} mt-1`}>{me.clientName}</h1></div>
+        <form action={portalSignOut}><button type="submit" className={plain}>Sign out</button></form>
+      </header>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-[18px] font-semibold">Your projects</h2>
+        {projects.length ? (
+          <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>
+            {projects.map((p, i) => <li key={i} className="grid gap-1 px-5 py-3.5 md:grid-cols-[minmax(0,1fr)_160px_160px] md:items-center"><span className="font-medium">{p.name}</span><span className="text-[14px] text-soft">{p.status}</span><span className="text-[14px] text-soft">{p.due ? `Due ${dayOf(p.due)}` : ""}</span></li>)}
+          </ul>
+        ) : <p className={`${box} px-5 py-8 text-center text-soft`}>No projects yet.</p>}
+      </section>
+
+      <section className="mt-10">
+        <h2 className="mb-3 text-[18px] font-semibold">Invoices</h2>
+        {owed > 0 && <p className="mb-3 text-soft">Balance due: Rs {money(owed)}</p>}
+        {invoices.length ? (
+          <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>
+            {invoices.map((i) => <li key={i.id}><Link href={`/portal/invoice/${i.id}`} className="grid gap-1 px-5 py-3.5 hover:text-label md:grid-cols-[minmax(0,1fr)_140px_140px_140px] md:items-center"><span className="font-medium tabular-nums">{i.number}</span><span className="text-[14px] text-soft">{dayOf(i.date)}</span><span className="text-[14px] tabular-nums">Rs {money(i.total)}</span><span className="text-[14px] tabular-nums">{i.total - i.paid > 0 ? `Balance Rs ${money(i.total - i.paid)}` : "Paid"}</span></Link></li>)}
+          </ul>
+        ) : <p className={`${box} px-5 py-8 text-center text-soft`}>No invoices yet.</p>}
+      </section>
+    </>
+  );
+}
