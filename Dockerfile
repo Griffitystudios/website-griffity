@@ -12,6 +12,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Never pass real secrets as build args: they stay visible in the image.
 ARG NEXT_PUBLIC_RECAPTCHA_SITE_KEY
 ENV NEXT_PUBLIC_RECAPTCHA_SITE_KEY=$NEXT_PUBLIC_RECAPTCHA_SITE_KEY
+# "test" keeps the site out of Google, turns off analytics and shows placeholder text.
+ARG NEXT_PUBLIC_SITE_ENV=live
+ENV NEXT_PUBLIC_SITE_ENV=$NEXT_PUBLIC_SITE_ENV
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build

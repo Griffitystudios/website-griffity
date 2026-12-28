@@ -1,19 +1,18 @@
-import React from "react";
+import type { Metadata } from "next";
+import About from "@/components/home/about";
+import Clients from "@/components/home/clients";
+import Faqs from "@/components/home/faqs";
+import FilmStrips from "@/components/home/film-strips";
+import Hero from "@/components/home/hero";
+import Insights from "@/components/home/insights";
+import Portfolio from "@/components/home/portfolio";
+import Services from "@/components/home/services";
+import Testimonials from "@/components/home/testimonials";
+import Consultation from "@/components/site/consultation";
+import Footer from "@/components/site/footer";
+import Header from "@/components/site/header";
+import Reveal from "@/components/site/reveal";
 import { jsonLdHtml } from "@/lib/json-ld";
-import { Metadata } from "next";
-import Hero from "../components/hero";
-import Loader from "../components/loader";
-import Services from "@/components/services";
-import Client from "@/components/clients";
-import Footer from "@/components/footer";
-import TrustedClient from "@/components/trustedClient";
-import Reels from "@/components/reels";
-import Reels2 from "@/components/reels2";
-import About from "@/components/about";
-import JoinUs from "@/components/join-us";
-import GriffityBg from "@/components/bg-logo";
-import Nav from "@/components/nav/Nav";
-import { navConfig } from "@/config/nav";
 
 export const metadata: Metadata = {
   title: "Griffity Studios | Creative Branding & Web Development Nepal",
@@ -93,7 +92,8 @@ const Page = () => {
     description: "Full-service creative agency in Nepal specializing in branding, web design, video production, and digital marketing.",
     address: {
       "@type": "PostalAddress",
-      addressLocality: "Kathmandu",
+      streetAddress: "Mahalaxmisthan",
+      addressLocality: "Lalitpur",
       addressCountry: "NP",
     },
     sameAs: [
@@ -124,41 +124,22 @@ const Page = () => {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={jsonLdHtml(websiteJsonLd)}
-      />
-      <main className="relative ">
-
-        <h4 className="sr-only">Griffity Studios | Creative Branding & Web Development in Nepal</h4>
-        <p className="sr-only">
-          Creative branding, web design, and web development agency in Nepal delivering award-winning solutions.
-        </p>
-        <Loader />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(websiteJsonLd)} />
+      <Header />
+      <main className="overflow-x-clip">
         <Hero />
-        <div className="relative overflow-hidden">
-          {/* <GradientRec /> */}
-          <About />
-          {/* <Clientnumber /> */}
-          <Services />
-        </div>
-        <div className="h-screen flex flex-col justify-center items-center overflow-hidden mb-10 sm:mb-96">
-          <Reels2 />
-          <Reels />
-        </div>
-        <TrustedClient />
-
-        <Client />
-        <div className="relative overflow-hidden max-w-screen-3xl mx-auto">
-          <GriffityBg />
-          <JoinUs />
-          <Footer />
-        </div>
+        <About />
+        <Reveal><Services /></Reveal>
+        <FilmStrips />
+        <Reveal><Portfolio /></Reveal>
+        <Clients />
+        <Testimonials />
+        <Reveal><Insights /></Reveal>
+        <Faqs />
+        <Consultation label="08-GET IN TOUCH" />
       </main>
+      <Footer />
     </>
   );
 };

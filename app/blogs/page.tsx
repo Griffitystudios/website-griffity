@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { jsonLdHtml } from "@/lib/json-ld";
-import { HiHome } from "react-icons/hi";
 import Link from "next/link";
-
-import ArticleItemList from "@/components/article-item-list";
+import ArticleList from "@/components/insights/list";
+import Cover from "@/components/site/cover";
+import Footer from "@/components/site/footer";
+import Header from "@/components/site/header";
+import { ArrowUpRight } from "@/components/site/icons";
+import { getArticles, isoDate, showDate, topicOf, topics } from "@/lib/articles";
+import { jsonLdHtml } from "@/lib/json-ld";
 import type { ArticleItem } from "@/types";
-import { getSortedArticles } from "@/lib/articles";
-import { navConfig } from "@/config/nav";
-import Nav from "@/components/nav/Nav";
 
 export const metadata: Metadata = {
   title: "Blog | Tech Insights & Tutorials | Griffity Studios",
@@ -72,7 +72,8 @@ export const metadata: Metadata = {
 };
 
 export default function BlogPage() {
-  const articles = getSortedArticles();
+  const articles = getArticles();
+  const [lead, ...rest] = articles;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -98,7 +99,7 @@ export default function BlogPage() {
       headline: article.title,
       description: article.excerpt,
       url: `https://www.griffitystudios.com/blogs/${article.slug || article.id}`,
-      datePublished: article.publishedAt,
+      datePublished: isoDate(article.publishedAt),
       author: {
         "@type": "Person",
         name: article.author,
@@ -123,70 +124,30 @@ export default function BlogPage() {
         dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
 
-      <div className="min-h-screen" style={{ backgroundColor: "#051016" }}>
-  <Nav {...navConfig} />
-
-        {/* Hero */}
-        <header className="relative overflow-hidden pt-24 pb-16 lg:pb-20">
-          <div className="absolute inset-0 opacity-[0.02]">
-            <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <pattern
-                  id="code-pattern"
-                  width="200"
-                  height="200"
-                  patternUnits="userSpaceOnUse"
-                >
-                  <text x="10" y="20" fill="rgb(148 163 184)" fontSize="12" fontFamily="monospace">&lt;/&gt;</text>
-                  <text x="60" y="50" fill="rgb(148 163 184)" fontSize="10" fontFamily="monospace">const</text>
-                  <text x="120" y="80" fill="rgb(148 163 184)" fontSize="12" fontFamily="monospace">{}</text>
-                  <text x="30" y="110" fill="rgb(148 163 184)" fontSize="10" fontFamily="monospace">function</text>
-                  <text x="100" y="140" fill="rgb(148 163 184)" fontSize="12" fontFamily="monospace">[ ]</text>
-                  <text x="160" y="170" fill="rgb(148 163 184)" fontSize="10" fontFamily="monospace">=&gt;</text>
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill="url(#code-pattern)" />
-            </svg>
-          </div>
-
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#051016]/50 to-[#051016]" />
-          <div className="absolute inset-0 bg-gradient-to-r from-amber-950/10 via-transparent to-blue-950/10" />
-
-          <div className="relative max-w-5xl mx-auto px-4 text-center space-y-5">
-            <h1 className="font-cormorantGaramond text-5xl sm:text-6xl lg:text-7xl font-bold text-white leading-[1.1] tracking-tight">
-              Insights & Tutorials
-            </h1>
-
-            <p className="font-poppins text-base lg:text-lg text-slate-400 max-w-2xl mx-auto">
-              Articles on web development, design, and technology from industry experts
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-6 pt-6 text-sm font-poppins">
-              <div className="flex items-center gap-2 text-slate-400">
-                <span className="text-white font-semibold">
-                  {articles.length}+
-                </span>
-                <span>Articles</span>
+      <Header />
+      <main>
+        <div className="wrap pb-4 pt-[100px] md:pb-5 md:pt-[124px] xl:pt-[148px]">
+          <div className="flex justify-between"><p className="eyebrow">[BLOGS]</p><p className="hidden text-[16px] text-soft md:block xl:text-[19px]">Writing about design, code, and everything in between.</p></div>
+          <h1 className="whitespace-nowrap text-[clamp(40px,15.2vw,208px)] font-bold leading-[1.06] tracking-[-0.045em] xl:-ml-2">The <span className="text-gold">Insights</span></h1>
+          <p className="mt-1 text-[16px] leading-[1.5] text-soft md:hidden">Writing about design, code, and everything in between.</p>
+        </div>
+        {lead && (
+          <Link href={`/blogs/${lead.slug}`} className="group block border-y border-line">
+            <article className="mx-auto max-w-[1920px] md:grid md:min-h-[380px] md:grid-cols-2 xl:min-h-[500px] xl:grid-cols-[56%_44%]">
+              <Cover article={lead} sizes="(min-width: 768px) 56vw, 100vw" priority className="aspect-[16/9] border-0 md:aspect-auto" />
+              <div className="flex flex-col justify-between gap-7 p-6 pb-8 md:p-9 xl:p-14">
+                <div><p className="text-[14px] font-semibold text-label md:text-[18px]">{topicOf(lead).toUpperCase()}</p><h2 className="mt-2 text-[32px] font-bold leading-[1.05] tracking-[-0.03em] transition-colors group-hover:text-gold md:mt-4 md:text-[36px] xl:text-[52px]">{lead.title}</h2></div>
+                <div className="flex items-end justify-between text-[16px] leading-[1.5] xl:text-[20px]">
+                  <p>By {lead.author}<br />{showDate(lead.publishedAt)}<br />{lead.readTime} min read</p>
+                  <span className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-gold text-navy md:h-[60px] md:w-[60px] xl:h-[84px] xl:w-[84px]"><ArrowUpRight className="h-[44%] w-[44%]" /></span>
+                </div>
               </div>
-              <div className="w-1 h-1 rounded-full bg-slate-600" />
-              <div className="flex items-center gap-2 text-slate-400">
-                <span className="text-white font-semibold">Weekly</span>
-                <span>Updates</span>
-              </div>
-              <div className="w-1 h-1 rounded-full bg-slate-600 hidden sm:block" />
-              <div className="flex items-center gap-2 text-slate-400">
-                <span className="text-white font-semibold">Expert</span>
-                <span>Authors</span>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Articles */}
-        <main className="max-w-7xl mx-auto px-4 pb-24 pt-12">
-          <ArticleItemList articles={articles} />
-        </main>
-      </div>
+            </article>
+          </Link>
+        )}
+        <ArticleList topics={topics} rows={rest.map((a) => ({ slug: a.slug, title: a.title, topic: topicOf(a), date: showDate(a.publishedAt), imageUrl: a.imageUrl }))} />
+      </main>
+      <Footer />
     </>
   );
 }

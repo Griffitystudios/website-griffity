@@ -1,0 +1,142 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { contact, menu, socials, tel } from "@/content/site";
+import { montserrat } from "@/fonts";
+import { Close, LogoMark, MenuIcon } from "./icons";
+import { ThemeToggle } from "./theme";
+
+const CONSULTATION = "/#consultation";
+const socialLinks = [
+  ["Instagram", socials.instagram],
+  ["TikTok", socials.tiktok],
+  ["LinkedIn", socials.linkedin],
+  ["WhatsApp", socials.whatsapp],
+];
+
+export const Wordmark = ({ className = "" }: { className?: string }) => (
+  <span className={`${montserrat.className} whitespace-nowrap ${className}`}>
+    <span className="font-bold">GRIFFITY</span><span className="font-light">STUDIOS</span>
+  </span>
+);
+
+type Props = {
+  /** Icon colour at the top of the page: text colour, white over a photo, or navy over a bright colour */
+  icons?: "ink" | "white" | "navy";
+  logo?: "gold" | "navy" | "white";
+};
+
+export default function Header({ icons = "ink", logo = "gold" }: Props) {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const pathname = usePathname();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 140);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    closeButton.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.documentElement.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.documentElement.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+      opener.current?.focus();
+    };
+  }, [open]);
+
+  const openMenu = (e: React.MouseEvent<HTMLElement>) => {
+    opener.current = e.currentTarget;
+    setOpen(true);
+  };
+  const isCurrent = (href: string) => (href === "/" ? pathname === "/" : !href.includes("#") && pathname.startsWith(href));
+  const iconColour = { ink: "text-ink", white: "text-white", navy: "text-navy" }[icons];
+  const logoColour = { gold: "text-gold", navy: "text-navy", white: "text-white" }[logo];
+  const edge = "mx-auto w-full max-w-[1440px] px-6 md:px-12 xl:px-[66px]";
+
+  return (
+    <>
+      <header className="absolute inset-x-0 top-0 z-30">
+        <div className={`${edge} flex items-start justify-between pt-6 md:pt-[34px]`}>
+          <Link href="/" aria-label="Griffity Studios, home">
+            <LogoMark className={`h-[62px] w-[31px] md:h-[75px] md:w-[37px] ${logoColour}`} />
+          </Link>
+          <div className={`flex items-center gap-10 pt-3 md:pt-5 ${iconColour}`}>
+            <ThemeToggle className="hidden xl:inline-flex" />
+            <button type="button" onClick={openMenu} aria-label="Open menu" className="-m-3 p-3"><MenuIcon /></button>
+          </div>
+        </div>
+      </header>
+
+      {/* Bar that slides in when you scroll */}
+      <div inert={!scrolled || open} className={`fixed inset-x-0 top-0 z-40 bg-page/80 text-ink backdrop-blur-xl transition-transform duration-300 ${scrolled ? "translate-y-0" : "-translate-y-full"}`}>
+        <div className={`${edge} flex h-[72px] items-center justify-between md:h-[88px]`}>
+          <Link href="/" aria-label="Griffity Studios, home"><Wordmark className="text-[18px] md:text-[22px]" /></Link>
+          <div className="flex items-center gap-7 xl:gap-9">
+            <Link href="/#contact" className="hidden text-[17px] font-medium hover:text-label xl:block">Contact us</Link>
+            <Link href={CONSULTATION} className="hidden rounded-[14px] bg-gold px-6 py-3 text-[14px] font-semibold text-navy hover:bg-[#e8b04a] md:block">BOOK A FREE CONSULTATION</Link>
+            <ThemeToggle className="hidden xl:inline-flex" />
+            <button type="button" onClick={openMenu} aria-label="Open menu" className="-m-3 p-3"><MenuIcon /></button>
+          </div>
+        </div>
+      </div>
+
+      {/* Full-screen menu */}
+      <div role="dialog" aria-modal="true" aria-label="Menu" inert={!open} className={`fixed inset-0 z-50 overflow-y-auto bg-page/90 text-ink backdrop-blur-xl transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+        <div className={`${edge} flex min-h-full flex-col`}>
+          <div className="flex items-start justify-between pt-6 md:pt-[34px]">
+            <Link href="/" onClick={() => setOpen(false)} aria-label="Griffity Studios, home"><LogoMark className="h-[62px] w-[31px] text-gold md:h-[75px] md:w-[37px]" /></Link>
+            <div className="flex items-center gap-10 pt-3 md:pt-5">
+              <ThemeToggle className="hidden xl:inline-flex" />
+              <button ref={closeButton} type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="-m-3 p-3"><Close /></button>
+            </div>
+          </div>
+          <div className="grid flex-1 content-start gap-8 pb-12 pt-7 md:gap-14 md:pt-14 xl:grid-cols-[1fr_480px] xl:content-center xl:px-[55px] xl:pt-0">
+            <nav aria-label="Main">
+              <ul className="space-y-3 md:space-y-1">
+                {menu.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} onClick={() => setOpen(false)} aria-current={isCurrent(item.href) ? "page" : undefined} className={`text-[26px] leading-[1.25] hover:text-gold md:text-[64px] md:font-bold md:leading-[1.2] md:tracking-[-0.03em] xl:text-[72px] ${isCurrent(item.href) ? "text-gold" : ""}`}>
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="self-center">
+              <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+                <Link href={CONSULTATION} onClick={() => setOpen(false)} className="btn-gold font-semibold">BOOK A FREE CONSULTATION</Link>
+                <ThemeToggle label className="text-[17px] xl:hidden" />
+              </div>
+              <div className="mt-7 space-y-6 border-t border-line pt-7 text-[16px] leading-[1.7] md:mt-10 md:pt-9 md:text-[18px]">
+                <div><p className="text-[13px] text-soft md:text-[14px]">HOURS</p>{contact.hours}</div>
+                <div className="flex flex-wrap gap-x-12 gap-y-6 md:gap-x-20">
+                  <div>
+                    <p className="text-[13px] text-soft md:text-[14px]">CONTACT</p>
+                    <a className="block hover:text-label" href={`mailto:${contact.email}`}>{contact.email}</a>
+                    {contact.phones.map((p) => <a key={p} className="block hover:text-label" href={tel(p)}>{p}</a>)}
+                    <a className="block hover:text-label" href={contact.map} target="_blank" rel="noopener noreferrer">{contact.address}</a>
+                  </div>
+                  <div>
+                    <p className="text-[13px] text-soft md:text-[14px]">SOCIALS</p>
+                    {socialLinks.map(([name, href]) => <a key={name} className="block hover:text-label" href={href} target="_blank" rel="noopener noreferrer">{name}</a>)}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

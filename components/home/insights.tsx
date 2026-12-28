@@ -1,0 +1,37 @@
+import Link from "next/link";
+import Cover from "@/components/site/cover";
+import Heading from "@/components/site/heading";
+import { ArrowUpRight } from "@/components/site/icons";
+import { getArticles, topicOf } from "@/lib/articles";
+
+export default function Insights() {
+  const [lead, second] = getArticles();
+  if (!lead) return null;
+  return (
+    <section id="insights" className="wrap pt-20 md:pt-28">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <Heading label="06-INSIGHTS" gold="Insights,">The </Heading>
+        <p className="text-[16px] leading-[1.55] text-soft md:max-w-[330px] md:text-[19px]">Writing about design, code, and everything in between.</p>
+      </div>
+      <div className="mt-8 grid gap-7 md:mt-12 md:grid-cols-2 md:gap-x-7 xl:gap-x-10">
+        <Link href={`/blogs/${lead.slug}`} className="group">
+          <Cover article={lead} sizes="(min-width: 768px) 50vw, 100vw" className="aspect-[2/1] rounded-[20px] md:aspect-[3/2]" />
+          <p className="mt-5 text-[13px] font-medium text-label md:text-[15px]">{topicOf(lead).toUpperCase()}</p>
+          <h3 className="mt-1 text-[25px] font-semibold leading-[1.2] tracking-[-0.02em] group-hover:text-label md:text-[27px] xl:text-[36px]">{lead.title}</h3>
+        </Link>
+        <div className="flex flex-col">
+          {second && (
+            <Link href={`/blogs/${second.slug}`} className="group flex items-center gap-4 md:block">
+              <Cover article={second} sizes="(min-width: 768px) 50vw, 120px" className="h-[76px] w-[140px] shrink-0 rounded-[14px] md:h-auto md:w-full md:rounded-[20px] md:aspect-[3/2]" />
+              <div>
+                <p className="text-[12px] font-medium text-label md:mt-5 md:text-[15px]">{topicOf(second).toUpperCase()}</p>
+                <h3 className="mt-1 text-[17px] font-semibold leading-[1.25] tracking-[-0.01em] group-hover:text-label md:text-[27px] md:leading-[1.2] xl:text-[36px]">{second.title}</h3>
+              </div>
+            </Link>
+          )}
+          <Link href="/blogs" className="mt-6 flex items-center justify-between border-t border-line pt-5 text-[16px] font-medium hover:text-label md:mt-auto md:text-[19px]">READ ALL INSIGHTS <ArrowUpRight className="h-6 w-6 text-gold" /></Link>
+        </div>
+      </div>
+    </section>
+  );
+}

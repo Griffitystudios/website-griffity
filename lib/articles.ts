@@ -102,7 +102,7 @@ export const getSortedArticles = (): ArticleItem[] => {
     const matterResult = matter(fileContents);
 
     // Excerpt: first paragraph after frontmatter
-    const excerptMatch = fileContents.split('---')[2]?.match(/\n([^#\n][^\n]*)/);
+    const excerptMatch = matterResult.content.match(/^([^#\s][^\n]*)/m);
     const excerpt = excerptMatch ? excerptMatch[1].trim() : "";
 
     // PublishedAt: use 'date' from frontmatter, fallback to empty string
@@ -112,7 +112,7 @@ export const getSortedArticles = (): ArticleItem[] => {
     const author = matterResult.data.author || "Griffity Studios";
 
     // Read time: estimate by word count (200 words/minute)
-    const content = fileContents.split('---')[2] || "";
+    const content = matterResult.content;
     const wordCount = content.split(/\s+/).length;
     const readTime = Math.max(1, Math.round(wordCount / 200));
 
@@ -142,20 +142,32 @@ export const getSortedArticles = (): ArticleItem[] => {
     };
   });
 
-  // Sort by publishedAt (DD-MM-YYYY)
-  return allArticlesData.sort((a, b) => {
-    const parseDate = (dateStr: string) => {
-      const [day, month, year] = dateStr.split("-").map(Number);
-      return new Date(year, month - 1, day);
-    };
-    const dateOne = parseDate(a.publishedAt);
-    const dateTwo = parseDate(b.publishedAt);
-    if (dateOne < dateTwo) {
-      return -1;
-    } else if (dateOne > dateTwo) {
-      return 1;
-    } else {
-      return 0;
-    }
-  });
+  // Newest first
+  return allArticlesData.sort((a, b) => (toDate(b.publishedAt)?.getTime() ?? 0) - (toDate(a.publishedAt)?.getTime() ?? 0));
 };
+
+/** Articles use both 2025-12-31 and 12-31-2025 (or 12/31/2025). This reads all of them. */
+export function toDate(value: string): Date | null {
+  const n = String(value).split(/[-/]/).map(Number);
+  if (n.length !== 3 || n.some(Number.isNaN)) return null;
+  const [y, m, d] = n[0] > 31 ? n : [n[2], n[0], n[1]];
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+export const showDate = (value: string) =>
+  toDate(value)?.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) ?? "";
+
+export const isoDate = (value: string) => toDate(value)?.toISOString() ?? value;
+
+export const getArticles = getSortedArticles;
+
+export const topics = ["Tech", "Design", "Branding", "Marketing", "News"] as const;
+
+/** The articles have 24 different categories. The website groups them into five. */
+export function topicOf({ category = "" }: Pick<ArticleItem, "category">): (typeof topics)[number] {
+  if (/company|industry|ranking/i.test(category)) return "News";
+  if (/brand/i.test(category)) return "Branding";
+  if (/seo|marketing|inspiration/i.test(category)) return "Marketing";
+  if (/design/i.test(category)) return "Design";
+  return "Tech";
+}

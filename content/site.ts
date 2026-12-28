@@ -1,0 +1,153 @@
+// Everything here will move to the admin panel later. Pages only read from this file.
+
+/** True on your computer and on test.griffitystudios.com. */
+export const isTest =
+  process.env.NEXT_PUBLIC_SITE_ENV === "test" || process.env.NODE_ENV === "development";
+
+/** Text in [square brackets] is a placeholder: shown while testing, hidden on the live site. */
+export const ready = (value?: string) => Boolean(value) && (isTest || !value!.trim().startsWith("["));
+
+export const contact = {
+  email: "info@griffitystudios.com",
+  careersEmail: "hr@griffitystudios.com",
+  phones: ["+977 9861292675", "+977 9810967545"],
+  address: "Mahalaxmisthan, Lalitpur",
+  map: "https://maps.app.goo.gl/y2VDy6SmsppxK8ve8",
+  hours: "Office: Mon–Fri, 10 am – 5 pm",
+};
+
+export const tel = (phone: string) => `tel:${phone.replace(/\s/g, "")}`;
+
+export const menu = [
+  { label: "Home", href: "/" },
+  { label: "Portfolio", href: "/portfolio" },
+  { label: "Careers", href: "/careers" },
+  { label: "Insights", href: "/blogs" },
+  { label: "Contact us", href: "/#contact" },
+];
+
+export const socials = {
+  facebook: "https://facebook.com/griffitystudios",
+  instagram: "https://instagram.com/griffitystudios",
+  tiktok: "https://www.tiktok.com/@griffitystudios",
+  youtube: "https://youtube.com/@griffitystudios",
+  x: "https://twitter.com/griffitystudios",
+  linkedin: "https://www.linkedin.com/company/griffitystudios",
+  whatsapp: "https://wa.me/9779861292675",
+};
+
+export const techBehemoths = "https://techbehemoths.com/company/griffity-studios";
+
+// Check these with the team: the old website showed different numbers.
+export const numbers = [
+  { value: "3", label: "YEARS +" },
+  { value: "50", label: "BRANDS +" },
+  { value: "120", label: "PROJECTS +" },
+  { value: "7", label: "AWARDS +" },
+  { value: "10", label: "COUNTRIES +" },
+  { value: "30k", label: "HOURS +" },
+];
+
+export const services = [
+  {
+    name: "WEB & APP",
+    text: "Sites and apps built end-to-end, seamless across devices.",
+    items: ["WEBSITE DEVELOPMENT", "WEB APP DEVELOPMENT", "MOBILE APP DEVELOPMENT", "SOFTWARE DEVELOPMENT", "CLOUD & DEV OPS", "SUPPORT & MAINTENANCE"],
+  },
+  {
+    name: "ART & DESIGN",
+    text: "Marks, systems and artwork that make a brand easy to recognise.",
+    items: ["LOGO DESIGN", "UI/UX DESIGN", "BRANDING CONSULTATIONS", "REBRANDING STRATEGY", "BRAND GUIDELINES", "ILLUSTRATION & ARTWORK"],
+  },
+  {
+    name: "MARKETING",
+    text: "Campaigns and content that keep people coming back.",
+    items: ["MARKETING CAMPAIGNS", "SOCIAL MEDIA MANAGEMENT", "INFLUENCER MARKETING", "CONTENT CREATION", "SEO & PERFORMANCE", "DIGITAL ADVERTISING"],
+  },
+  {
+    name: "PRODUCTION",
+    text: "Photo and film, from the first script to the final cut.",
+    items: ["PHOTOGRAPHY", "VIDEO PRODUCTION", "SCRIPTWRITING", "POST PRODUCTION", "MOTION GRAPHICS"],
+  },
+  {
+    name: "3D MODELING",
+    short: "3D",
+    text: "Products and spaces you can see before they exist.",
+    items: ["PROTOTYPING", "AR/VR", "ARCHITECTURE", "3D RENDERING"],
+  },
+];
+
+export const clients = [
+  { name: "OFFICE OF THE PRIME MINISTER", logo: "nepal.svg" },
+  { name: "VEDA STUDIOS", logo: "veda.svg" },
+  { name: "AITC INTERNATIONAL", logo: "aitc.svg" },
+  { name: "NCELL", logo: "ncell.svg" },
+  { name: "HYATT REGENCY KATHMANDU", logo: "hyatt.png" },
+  { name: "PRABHU BANK", logo: "prvu.svg" },
+  { name: "NEPAL TELECOM", logo: "ntc.svg" },
+  { name: "HULT PRIZE", logo: "hult.svg" },
+  { name: "EUREKA", logo: "eureka.svg" },
+  { name: "SATTYA MEDIA ARTS COLLECTIVE", logo: "sattya.svg" },
+  { name: "MAJESTIC GROUP", logo: "majestic.svg" },
+  { name: "CAFE BOH", logo: "cafe.svg" },
+  { name: "ADVANCED COLLEGE OF ENGINEERING", logo: "acem.svg" },
+  { name: "MAHAK MAHA", logo: "maha.svg" },
+  { name: "GURUKUL ACADEMY", logo: "gurukul.svg" },
+  { name: "BAGAICHA", logo: "bagaicha.svg" },
+  { name: "NEPAKIDS", logo: "nepakids.svg" },
+  { name: "BS TAX ACCOUNTANTS", logo: "bstax.svg" },
+  { name: "REMOTE JOB NEPAL", logo: "rjn.svg" },
+  { name: "OPERA ENGINEERING", logo: "opera.svg" },
+  { name: "SUKOON", logo: "sukoon.svg" },
+];
+
+export type Testimonial = { quote: string; name: string; role: string; photo?: string };
+
+// The section stays hidden on the live site until these are real.
+export const testimonials: Testimonial[] = [
+  {
+    quote: "[Your client’s words go here. One honest sentence about what changed after working with Griffity.]",
+    name: "[Client name]",
+    role: "[Role, company]",
+  },
+  { quote: "[A second client’s words go here.]", name: "[Second client]", role: "[Role, company]" },
+  { quote: "[A third client’s words go here.]", name: "[Third client]", role: "[Role, company]" },
+];
+
+export const faqs = [
+  {
+    topic: "General",
+    items: [
+      {
+        q: "What is Griffity Studios?",
+        a: "We're a tech studio from Nepal, creating digital products that mean something, not just to us, but to the people who dreamt it.",
+      },
+      {
+        q: "Which industries do you work with?",
+        a: "Hospitality, fintech, telecom, education, nonprofit, and consumer goods. Our portfolio includes Hyatt Regency, Ncell Axiata, Prabhu Bank, and grassroots women's cooperatives.",
+      },
+      { q: "Where are you?", a: "Mahalaxmisthan, Lalitpur. Our office is open Monday to Friday, 10 am to 5 pm." },
+    ],
+  },
+  {
+    topic: "Process",
+    items: [
+      { q: "How do we start?", a: "Book a free consultation with the form below. Tell us what you want to make, and we reply by email or phone." },
+      { q: "Can I send a brief?", a: "Yes. Attach a PDF or Word file, up to 5 MB, to the form below." },
+    ],
+  },
+  {
+    topic: "Pricing",
+    items: [
+      { q: "How much does a project cost?", a: "It depends on the work. Send us a short brief and we send you a quotation." },
+      { q: "Is the first consultation free?", a: "Yes, the first consultation is free." },
+    ],
+  },
+  {
+    topic: "Projects",
+    items: [
+      { q: "What services do you offer?", a: "Web and app development, art and design, marketing, photo and film production, and 3D modeling." },
+      { q: "Can I see your work?", a: "Yes. Open Portfolio in the menu to see our projects." },
+    ],
+  },
+];

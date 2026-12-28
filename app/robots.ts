@@ -1,6 +1,9 @@
 import type { MetadataRoute } from 'next'
  
 export default function robots(): MetadataRoute.Robots {
+  // The test site must stay out of Google
+  if (process.env.NEXT_PUBLIC_SITE_ENV === 'test') return { rules: { userAgent: '*', disallow: '/' } }
+
   return {
     rules: [
       {

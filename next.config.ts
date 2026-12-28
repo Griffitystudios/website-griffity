@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 
+const isTestSite = process.env.NEXT_PUBLIC_SITE_ENV === "test";
 const isDev = process.env.NODE_ENV === "development";
 
 // Pages are statically generated, so inline scripts cannot carry a per-request
@@ -60,6 +61,7 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
+          ...(isTestSite ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
           {
             key: "X-DNS-Prefetch-Control",
             value: "on",
@@ -95,12 +97,12 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
+            value: "public, max-age=604800",
           },
         ],
       },
       {
-        source: "/reelsmedia/:path*",
+        source: "/video/:path*",
         headers: [
           {
             key: "Cache-Control",

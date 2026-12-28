@@ -18,6 +18,17 @@ module.exports = {
         body: "#051016",
         white: "#FFFFFF",
         muted: "#e6e6e6",
+        // Colours that follow dark and light mode (values are in globals.css)
+        page: "rgb(var(--page) / <alpha-value>)",
+        ink: "rgb(var(--ink) / <alpha-value>)",
+        soft: "rgb(var(--soft) / <alpha-value>)",
+        gold: "#DBA039",
+        label: "rgb(var(--label) / <alpha-value>)",
+        line: "rgb(var(--line) / <alpha-value>)",
+        card: "rgb(var(--card) / <alpha-value>)",
+        foot: "rgb(var(--foot) / <alpha-value>)",
+        bar: "rgb(var(--bar) / <alpha-value>)",
+        navy: "#04202f",
       },
       screens: {
         xs: "375px", // added xs breakpoint

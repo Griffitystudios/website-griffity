@@ -1,0 +1,103 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+import ReCAPTCHA from "react-google-recaptcha";
+import { useTheme } from "./theme";
+
+const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
+const MAX_MB = 5;
+
+type Status = { state: "idle" | "sending" | "sent" | "error"; message?: string };
+
+/** Sends a form to one of our API routes, with the file check and reCAPTCHA. */
+export function useSend(url: string) {
+  const [status, setStatus] = useState<Status>({ state: "idle" });
+  const captcha = useRef<ReCAPTCHA>(null);
+
+  async function send(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const file = data.get("attachment");
+    if (file instanceof File && file.size > MAX_MB * 1024 * 1024)
+      return setStatus({ state: "error", message: `That file is larger than ${MAX_MB} MB. Please choose a smaller one.` });
+    if (!siteKey) return setStatus({ state: "error", message: "The form is not set up yet: the reCAPTCHA key is missing." });
+    const token = captcha.current?.getValue();
+    if (!token) return setStatus({ state: "error", message: "Please tick “I’m not a robot” first." });
+    data.append("recaptchaToken", token);
+
+    setStatus({ state: "sending" });
+    try {
+      const res = await fetch(url, { method: "POST", body: data });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error || "We could not send this. Please try again.");
+      }
+      form.reset();
+      setStatus({ state: "sent" });
+    } catch (err) {
+      setStatus({ state: "error", message: err instanceof TypeError ? "No connection. Please check your internet and try again." : (err as Error).message });
+    } finally {
+      captcha.current?.reset(); // each tick works only once
+    }
+  }
+  return { status, send, captcha };
+}
+
+export function Captcha({ ref }: { ref: React.Ref<ReCAPTCHA> }) {
+  const theme = useTheme();
+  if (!siteKey)
+    return <p className="flex h-[78px] w-[304px] items-center rounded border border-dashed border-line px-4 text-[13px] text-soft">reCAPTCHA appears here once its key is set.</p>;
+  // Google draws the box itself, so it is loaded again when the mode changes.
+  return <div className="h-[78px]">{theme && <ReCAPTCHA key={theme} ref={ref} sitekey={siteKey} theme={theme} />}</div>;
+}
+
+type FieldProps = { label: string; short?: string; name: string } & React.InputHTMLAttributes<HTMLInputElement>;
+
+/** On phones the short label sits beside the box; on bigger screens the full label is above it. */
+export function Field({ label, short, name, ...input }: FieldProps) {
+  return (
+    <div className={short ? "flex items-center border-b border-line focus-within:border-gold md:block md:border-0" : ""}>
+      <label htmlFor={name} className={`text-[16px] leading-[1.5] md:text-[19px] ${short ? "w-[116px] shrink-0 md:w-auto" : "block"}`}>
+        {short ? <><span className="md:hidden">{short}</span><span className="hidden md:inline">{label}</span></> : label}
+      </label>
+      <input id={name} name={name} {...input} className={`field ${short ? "max-md:border-0" : ""}`} />
+    </div>
+  );
+}
+
+export function FileDrop({ title, phoneTitle, required }: { title: string; phoneTitle: string; required?: boolean }) {
+  const [file, setFile] = useState("");
+  const [over, setOver] = useState(false);
+  return (
+    <div className={`relative rounded-md border border-dashed border-gold px-5 py-5 text-center text-[16px] leading-[1.45] focus-within:outline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-gold md:py-6 md:text-[19px] ${over ? "bg-gold/10" : ""}`}>
+      {/* The real file box covers the whole area, so clicking and dropping both work. */}
+      <input
+        type="file"
+        name="attachment"
+        aria-label={title}
+        accept=".pdf,.doc,.docx"
+        required={required}
+        onChange={(e) => setFile(e.target.files?.[0]?.name ?? "")}
+        onDragEnter={() => setOver(true)}
+        onDragLeave={() => setOver(false)}
+        onDrop={() => setOver(false)}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
+      {file ? <span className="break-all">{file}</span> : <><span className="md:hidden">{phoneTitle}</span><span className="hidden md:inline">{title}</span></>}
+      <span className="mt-0.5 block text-[12px] text-soft md:text-[14px]">{file ? "Click to choose another file" : `ACCEPTED FILE TYPE .PDF, .DOC, .DOCX (MAX ${MAX_MB}MB)`}</span>
+    </div>
+  );
+}
+
+export function Send({ status, label, sent }: { status: Status; label: string; sent: string }) {
+  return (
+    <div>
+      <button type="submit" disabled={status.state === "sending"} className="btn-gold w-full disabled:opacity-60">{status.state === "sending" ? "SENDING…" : label}</button>
+      <p role="status" className={`mt-3 min-h-[1.5em] text-[15px] ${status.state === "error" ? "font-medium text-label" : "text-soft"}`}>
+        {status.state === "sent" ? sent : status.state === "error" ? status.message : <>By sending this, you agree to our <Link href="/privacy-policy" className="underline underline-offset-4">Privacy Policy</Link>.</>}
+      </p>
+    </div>
+  );
+}

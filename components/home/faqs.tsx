@@ -1,0 +1,63 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Heading from "@/components/site/heading";
+import { LogoMark } from "@/components/site/icons";
+import { faqs } from "@/content/site";
+
+const all = faqs.flatMap((f) => f.items);
+const start = faqs[0].items.slice(0, 2).map((i) => i.q);
+
+export default function Faqs() {
+  const [topic, setTopic] = useState(0);
+  const [asked, setAsked] = useState(start);
+  const last = useRef<HTMLLIElement>(null);
+  const moved = useRef(false);
+
+  // Keep the newest answer in view, but never jump when the page first loads.
+  useEffect(() => {
+    if (moved.current) last.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [asked]);
+
+  const ask = (q: string) => {
+    moved.current = true;
+    setAsked((list) => [...list.filter((x) => x !== q), q].slice(-3));
+  };
+  const choose = (i: number) => {
+    setTopic(i);
+    moved.current = true;
+    setAsked(i === 0 ? start : [faqs[i].items[0].q]);
+  };
+  const inTopic = faqs[topic].items.map((i) => i.q).filter((q) => !asked.includes(q));
+  const next = [...inTopic, ...all.map((i) => i.q).filter((q) => !asked.includes(q) && !inTopic.includes(q))].slice(0, 3);
+
+  return (
+    <section id="faqs" className="wrap grid gap-9 pt-20 md:pt-28 xl:grid-cols-[427px_1fr] xl:gap-20">
+      <div>
+        <Heading label="07-FAQS" gold="answered.">Questions,<br /></Heading>
+        <p className="mt-5 max-w-[420px] text-[17px] leading-[1.55] text-soft md:mt-7 md:text-[20px]">Ask us like you would ask a friend. Pick a question and we answer.</p>
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          {faqs.map((f, i) => (
+            <button key={f.topic} type="button" aria-pressed={i === topic} onClick={() => choose(i)} className={`rounded-full border px-[18px] py-2.5 text-[15px] font-medium leading-normal ${i === topic ? "border-gold bg-gold text-navy" : "border-line hover:border-gold"}`}>{f.topic}</button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <ul aria-live="polite" className="space-y-4">
+          {asked.map((q, i) => (
+            <li key={q} ref={i === asked.length - 1 ? last : undefined} className="space-y-4">
+              <p className="ml-auto w-fit max-w-[92%] rounded-[24px] rounded-br-[5px] bg-gold px-5 py-3.5 text-[17px] font-medium leading-[1.4] text-navy md:px-6 md:text-[20px]">{q}</p>
+              <div className="flex items-end gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-card md:h-12 md:w-12"><LogoMark className="h-[24px] w-[12px] text-gold md:h-7 md:w-[14px]" /></span>
+                <p className="max-w-[494px] rounded-[24px] rounded-bl-[5px] border border-line bg-card px-5 py-4 text-[16px] leading-[1.6] md:px-7 md:py-5 md:text-[18px]">{all.find((x) => x.q === q)!.a}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+          {next.map((q) => <button key={q} type="button" onClick={() => ask(q)} className="rounded-full border border-gold px-[18px] py-2.5 text-[15px] font-medium leading-normal hover:bg-gold hover:text-navy">{q}</button>)}
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -64,5 +64,6 @@ export default function EcommerceLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  // This page keeps its old look, which only works on a dark background.
+  return <div className="min-h-screen bg-body text-white [color-scheme:dark]">{children}</div>;
 }

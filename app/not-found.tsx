@@ -1,19 +1,18 @@
-  import Footer from '@/components/footer';
-import Nav from '@/components/nav/Nav';
-import { navConfig } from '@/config/nav';
-import React from 'react';
+import Link from "next/link";
+import Footer from "@/components/site/footer";
+import Header from "@/components/site/header";
 
-const NotFound = () => {
+export default function NotFound() {
   return (
-<div className="flex flex-col justify-end items-center h-screen text-center">
-   <Nav {...navConfig} />
-
-  <img src="/images/not-found.png" alt="404 Not Found" className="w-full max-w-lg mb-4" />
-  <h1 className="text-4xl font-bold">404 - Page Not Found</h1>
-  <p className="mt-2">The page you are looking for does not exist.</p>
-  <Footer/>
-</div>
+    <>
+      <Header />
+      <main className="wrap flex min-h-[78svh] flex-col justify-center pb-16 pt-[130px]">
+        <p className="eyebrow">[404]</p>
+        <h1 className="title mt-2">This page is <span className="text-gold">not here.</span></h1>
+        <p className="mt-5 max-w-[480px] text-[17px] leading-[1.55] text-soft md:text-[20px]">The link may be old, or the page may have moved.</p>
+        <div className="mt-9 flex flex-col gap-3.5 md:flex-row"><Link href="/" className="btn-gold">BACK TO HOME</Link><Link href="/portfolio" className="btn-line">EXPLORE WORKS</Link></div>
+      </main>
+      <Footer />
+    </>
   );
-};
-
-export default NotFound;
+}

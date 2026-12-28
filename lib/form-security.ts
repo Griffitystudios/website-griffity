@@ -255,6 +255,8 @@ export async function sendFormMail(
     })
     .sendMail({
       ...rest,
+      // Mail from the test site is easy to tell apart
+      subject: process.env.NEXT_PUBLIC_SITE_ENV === "test" ? `[TEST] ${rest.subject}` : rest.subject,
       from: { name: fromName, address: account },
       to: recipient,
       replyTo: replyTo ? { name: "", address: replyTo } : undefined,

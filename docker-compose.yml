@@ -6,7 +6,9 @@ services:
       context: .
       args:
         NEXT_PUBLIC_RECAPTCHA_SITE_KEY: ${NEXT_PUBLIC_RECAPTCHA_SITE_KEY:?set it in .env}
-    image: griffity-web:latest
+        NEXT_PUBLIC_SITE_ENV: ${NEXT_PUBLIC_SITE_ENV:-live}
+    # The test site sets its own image name, so it can never replace the live one.
+    image: ${WEB_IMAGE:-griffity-web}:latest
     env_file: .env
     ports:
       # Only nginx on this server can reach it. Docker bypasses ufw, so keep 127.0.0.1.

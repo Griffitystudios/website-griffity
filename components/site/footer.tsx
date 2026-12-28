@@ -1,0 +1,67 @@
+import Image from "next/image";
+import Link from "next/link";
+import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTiktok, FaXTwitter, FaYoutube } from "react-icons/fa6";
+import { services, socials, techBehemoths } from "@/content/site";
+import { Wordmark } from "./header";
+
+const icons = [
+  { Icon: FaFacebookF, label: "Facebook", href: socials.facebook },
+  { Icon: FaInstagram, label: "Instagram", href: socials.instagram },
+  { Icon: FaTiktok, label: "TikTok", href: socials.tiktok },
+  { Icon: FaYoutube, label: "YouTube", href: socials.youtube },
+  { Icon: FaXTwitter, label: "X", href: socials.x },
+  { Icon: FaLinkedinIn, label: "LinkedIn", href: socials.linkedin },
+];
+
+const policies = [
+  { label: "Terms of Service", href: "/terms-of-service" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Cookie Policy", href: "/cookie-policy" },
+];
+
+export default function Footer() {
+  return (
+    <footer>
+      <div className="bg-foot text-ink">
+        <div className="wrap py-8 md:py-11 xl:pb-16">
+          <h2 className="hidden text-center text-[26px] md:block xl:text-[34px]">Follow <Wordmark /> on social media</h2>
+          <ul className="flex justify-between md:mt-8 md:justify-center md:gap-9">
+            {icons.map(({ Icon, label, href }) => (
+              <li key={label}><a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="block p-1 text-[22px] hover:text-gold md:text-[27px]"><Icon /></a></li>
+            ))}
+          </ul>
+          <ul className="mt-10 hidden justify-between text-[15px] font-semibold text-label md:flex xl:hidden">
+            {services.map((s) => <li key={s.name}>{s.name}</li>)}
+          </ul>
+          <div className="mt-10 hidden justify-between text-[16px] leading-[1.75] xl:flex">
+            {services.map((s) => (
+              <div key={s.name}>
+                <p className="font-semibold text-label">{s.short ?? s.name}</p>
+                <ul>{s.items.map((i) => <li key={i}>{i}</li>)}</ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="bg-bar text-white">
+        <div className="wrap flex flex-col items-center gap-4 py-8 text-center xl:flex-row xl:items-end xl:justify-between xl:py-11 xl:text-left">
+          <div>
+            <div className="flex items-center justify-center gap-5 xl:justify-start">
+              <Wordmark className="text-[25px] md:text-[32px]" />
+              <a href={techBehemoths} target="_blank" rel="noopener noreferrer" aria-label="Trusted on TechBehemoths">
+                <Image src="/images/TB-trusted-on-transparent-dark-bg.svg" alt="" width={76} height={42} className="h-[40px] w-auto" />
+              </a>
+            </div>
+            <p className="mt-2 hidden text-[16px] font-light xl:block"><Copyright /></p>
+          </div>
+          <ul className="flex divide-x divide-white/70 whitespace-nowrap text-[13px] font-light md:text-[18px]">
+            {policies.map((p) => <li key={p.href} className="px-3 first:pl-0 last:pr-0 md:px-4"><Link href={p.href} className="hover:underline">{p.label}</Link></li>)}
+          </ul>
+          <p className="text-[13px] font-light md:text-[15px] xl:hidden"><Copyright /></p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+const Copyright = () => <>© {new Date().getFullYear()} Griffity Studios Pvt. Ltd. All Rights Reserved.</>;

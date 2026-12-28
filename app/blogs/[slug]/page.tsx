@@ -1,16 +1,16 @@
-import { notFound } from "next/navigation";
-import { jsonLdHtml } from "@/lib/json-ld";
-import { FaCalendar, FaClock, FaUser, FaTag, FaBookmark, FaShareAlt, FaArrowUp } from "react-icons/fa";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Share from "@/components/insights/share";
+import Cover from "@/components/site/cover";
+import Footer from "@/components/site/footer";
+import Header from "@/components/site/header";
+import { prepare } from "@/lib/article-html";
+import { imageRatio } from "@/lib/image-ratio";
+import { getArticleData, getArticles, isoDate, showDate, topicOf } from "@/lib/articles";
+import { jsonLdHtml } from "@/lib/json-ld";
 
-import Breadcrumbs from "@/components/breadcrumbs";
-import SocialShare from "@/components/social-share";
-import RelatedArticles from "@/components/related-articles";
-import ArticleFloatingActions from "@/components/article-floating-actions";
-import ArticleSidebarInteractive from "@/components/article-sidebar-interactive";
-import { getArticleData, getSortedArticles } from "@/lib/articles";
-import type { ArticleItem } from "@/types";
+export const generateStaticParams = () => getArticles().map(({ slug }) => ({ slug }));
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -55,7 +55,7 @@ export async function generateMetadata({
       siteName: "Griffity Studios",
       images: [
         {
-          url: article.imageUrl || "/placeholder.svg?height=630&width=1200",
+          url: article.imageUrl || "/logos/og-cover.jpg",
           width: 1200,
           height: 630,
           alt: article.title,
@@ -64,8 +64,8 @@ export async function generateMetadata({
       ],
       locale: "en_US",
       type: "article",
-      publishedTime: article.publishedAt,
-      modifiedTime: article.publishedAt,
+      publishedTime: isoDate(article.publishedAt),
+      modifiedTime: isoDate(article.publishedAt),
       authors: [article.author],
       tags: article.tags,
     },
@@ -73,7 +73,7 @@ export async function generateMetadata({
       card: "summary_large_image",
       title: `${article.title}${categoryText}`,
       description: metaDescription.substring(0, 155),
-      images: [article.imageUrl || "/placeholder.svg?height=630&width=1200"],
+      images: [article.imageUrl || "/logos/og-cover.jpg"],
       creator: `@GrifityStudios`,
     },
     robots: {
@@ -94,7 +94,7 @@ export async function generateMetadata({
 const ArticlePage = async ({ params }: PageProps) => {
   const { slug } = await params;
   const article = await getArticleData(slug);
-  const allArticles = getSortedArticles();
+  const all = getArticles();
 
   if (!article) {
     notFound();
@@ -114,8 +114,8 @@ const ArticlePage = async ({ params }: PageProps) => {
       width: 1200,
     },
     url: `https://www.griffitystudios.com/blogs/${article.slug}`,
-    datePublished: article.publishedAt,
-    dateModified: article.publishedAt,
+    datePublished: isoDate(article.publishedAt),
+    dateModified: isoDate(article.publishedAt),
     inLanguage: "en-US",
     author: {
       "@type": "Person",
@@ -169,6 +169,12 @@ const ArticlePage = async ({ params }: PageProps) => {
     ],
   };
 
+  const at = all.findIndex((a) => a.slug === article.slug);
+  const older = all[at + 1];
+  const newer = all[at - 1];
+  const ratio = article.imageUrl ? await imageRatio(article.imageUrl) : 1.6;
+  const { html, headings } = prepare(article.content, article.title);
+
   return (
     <>
       <script
@@ -180,180 +186,58 @@ const ArticlePage = async ({ params }: PageProps) => {
         dangerouslySetInnerHTML={jsonLdHtml(breadcrumbJsonLd)}
       />
 
-      <div className="min-h-screen bg-body relative">
-        {/* Floating Action Buttons (client) */}
-        <ArticleFloatingActions />
-
-        {/* Main Container */}
-        <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
-          {/* Breadcrumbs */}
-          <div className="mb-8">
-            <Breadcrumbs
-              items={[
-                { label: "Blogs", href: "/blogs" },
-                { label: article.title },
-              ]}
-            />
+      <Header />
+      <main>
+        <header className="wrap grid gap-7 pt-[112px] md:grid-cols-[1fr_44%] md:items-end md:gap-10 md:pt-[150px] xl:grid-cols-[1fr_540px] xl:gap-16 xl:pt-[180px]">
+          {/* Covers often have words on them, so each keeps its own shape instead of being cropped. */}
+          <div className="relative overflow-hidden rounded-[16px] md:order-2 md:rounded-[22px]" style={{ aspectRatio: ratio }}><Cover article={article} sizes="(min-width: 768px) 44vw, 100vw" priority className="h-full w-full" /></div>
+          <div>
+            <p className="eyebrow">[{topicOf(article).toUpperCase()}]</p>
+            <h1 className={`mt-3 font-bold tracking-[-0.03em] md:mt-6 ${article.title.length > 58 ? "text-[33px] leading-[1.06] md:text-[38px] xl:text-[56px]" : "text-[43px] leading-[1.02] md:text-[54px] xl:text-[80px]"}`}>{article.title}</h1>
+            <p className="mt-4 text-[16px] leading-[1.55] md:mt-7 xl:text-[19px]">By {article.author}<br />Published <time dateTime={isoDate(article.publishedAt)}>{showDate(article.publishedAt)}</time>&nbsp; ·&nbsp; {article.readTime} min read</p>
           </div>
-
-          {/* Two Column Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Main Content - Wider */}
-            <main className="lg:col-span-8">
-              <article>
-                {/* Article Header */}
-                <header className="mb-10">
-                  {/* Category & Read Time Row */}
-                  <div className="flex items-center justify-between mb-6">
-                    {article.category && (
-                      <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-amber-500/10 text-amber-400 text-xs font-semibold tracking-wider uppercase rounded-full border border-amber-500/20">
-                        <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-pulse"></span>
-                        {article.category}
-                      </span>
-                    )}
-                    <div className="flex items-center gap-2 text-slate-400 text-sm">
-                      <FaClock className="w-3.5 h-3.5" />
-                      <span>{article.readTime} min read</span>
-                    </div>
-                  </div>
-
-                  {/* Title */}
-                  <h1 className="text-4xl lg:text-5xl xl:text-6xl font-bold text-white mb-6 leading-[1.1] tracking-tight">
-                    {article.title}
-                  </h1>
-
-                  {/* Description */}
-                  <p className="text-xl text-slate-300 leading-relaxed mb-8 font-light">
-                    {article.description}
-                  </p>
-
-                  {/* Author & Date */}
-                  <div className="flex items-center gap-6 pb-6 border-b border-slate-700/30">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white font-bold">
-                        {article.author.charAt(0)}
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-sm font-semibold text-white">{article.author}</span>
-                        <time dateTime={article.publishedAt} className="text-xs text-slate-400">
-                          {new Date(article.publishedAt).toLocaleDateString("en-US", {
-                            month: "long",
-                            day: "numeric",
-                            year: "numeric",
-                          })}
-                        </time>
-                      </div>
-                    </div>
-                  </div>
-                </header>
-
-                {/* Featured Image */}
-                {article.imageUrl && (
-                  <figure className="mb-10 group">
-                    <div className="relative overflow-hidden rounded-2xl bg-slate-800/30 border border-slate-700/30">
-                      <img
-                        src={article.imageUrl}
-                        alt={article.title}
-                        title={article.title}
-                        className="w-full h-[400px] object-cover group-hover:scale-105 transition-transform duration-500"
-                        loading="eager"
-                        decoding="async"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-body/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                    </div>
-                    <figcaption className="sr-only">{article.title}</figcaption>
-                  </figure>
-                )}
-
-                {/* Article Content - Wider */}
-                <div
-                  className="prose prose-invert prose-lg lg:prose-xl max-w-none
-                    prose-headings:text-white prose-headings:font-bold prose-headings:tracking-tight
-                    prose-h2:text-3xl prose-h2:mt-12 prose-h2:mb-4 prose-h2:pb-2 prose-h2:border-b prose-h2:border-slate-700/30
-                    prose-h3:text-2xl prose-h3:mt-10 prose-h3:mb-3
-                    prose-p:text-slate-300 prose-p:leading-relaxed prose-p:mb-6 prose-p:font-light prose-p:text-[1.125rem]
-                    prose-a:text-amber-400 prose-a:no-underline hover:prose-a:text-amber-300 hover:prose-a:underline prose-a:transition prose-a:font-normal
-                    prose-strong:text-white prose-strong:font-semibold
-                    prose-ul:my-6 prose-li:text-slate-300 prose-li:mb-3 prose-li:font-light prose-li:text-[1.125rem]
-                    prose-ol:my-6
-                    prose-img:rounded-2xl prose-img:shadow-2xl prose-img:border prose-img:border-slate-700/50 prose-img:my-8
-                    prose-code:text-amber-400 prose-code:bg-slate-800/50 prose-code:px-2 prose-code:py-1 prose-code:rounded-md prose-code:font-mono prose-code:text-sm prose-code:border prose-code:border-slate-700/30 prose-code:font-normal
-                    prose-pre:bg-slate-950/50 prose-pre:shadow-xl prose-pre:border prose-pre:border-slate-700/50 prose-pre:rounded-xl prose-pre:my-8
-                    prose-blockquote:border-l-4 prose-blockquote:border-amber-500 prose-blockquote:bg-slate-800/30 prose-blockquote:py-4 prose-blockquote:px-6 prose-blockquote:not-italic prose-blockquote:rounded-r-xl prose-blockquote:text-slate-300 prose-blockquote:my-8"
-                  dangerouslySetInnerHTML={{ __html: article.content }}
-                />
-
-                {/* Tags Section */}
-                {article.tags.length > 0 && (
-                  <div className="mt-12 pt-8 border-t border-slate-700/30">
-                    <div className="flex items-center gap-2 mb-5">
-                      <FaTag className="w-4 h-4 text-amber-400" />
-                      <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">
-                        Related Topics
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2.5">
-                      {article.tags.map((tag: string) => (
-                        <Link href={`/tags/${tag}`} key={tag}>
-                          <span className="inline-block px-4 py-2.5 bg-slate-800/40 text-slate-300 text-sm font-medium rounded-xl border border-slate-700/30 hover:bg-amber-500/10 hover:text-amber-400 hover:border-amber-500/20 hover:scale-105 transition-all duration-200 cursor-pointer">
-                            #{tag}
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Author Bio Card */}
-                <div className="mt-12 p-6 bg-slate-800/30 rounded-2xl border border-slate-700/30">
-                  <div className="flex items-start gap-4">
-                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white font-bold text-2xl flex-shrink-0">
-                      {article.author.charAt(0)}
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold text-white mb-1">Written by {article.author}</h3>
-                      <p className="text-slate-400 text-sm leading-relaxed">
-                        Content creator and writer at Griffity Studios, sharing insights on technology, design, and innovation.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            </main>
-
-            {/* Sidebar */}
-            <aside className="lg:col-span-4">
-              {/* Share Card */}
-              <div className="sticky top-8 bg-slate-800/30 backdrop-blur-sm rounded-2xl border border-slate-700/30 p-6">
-                <div className="flex items-center gap-2 mb-4">
-                  <FaShareAlt className="w-4 h-4 text-amber-400" />
-                  <h3 className="text-sm font-semibold text-white uppercase tracking-wider">
-                    Share Article
-                  </h3>
-                </div>
-                <SocialShare
-                  url={currentUrl}
-                  title={article.title}
-                  description={article.excerpt}
-                />
-              </div>
-
-              {/* Interactive Sidebar (client) */}
-              <ArticleSidebarInteractive />
-            </aside>
-          </div>
-
-          {/* Related Articles */}
-          <div className="mt-20">
-            <RelatedArticles
-              articles={allArticles.filter(
-                (a) => a.category === article.category
+        </header>
+        <div className="wrap grid gap-9 pt-12 md:grid-cols-[160px_1fr] md:gap-9 md:pt-20 xl:grid-cols-[260px_1fr] xl:gap-20 xl:pt-[120px]">
+          <aside className="order-2 md:order-none">
+            <div className="md:sticky md:top-[120px]">
+              {headings.length > 1 && (
+                <nav aria-label="On this page" className="hidden md:block">
+                  <p className="text-[14px] font-semibold text-label">ON THIS PAGE</p>
+                  <ul className="no-scrollbar mt-3 max-h-[50vh] space-y-2.5 overflow-y-auto text-[14px] leading-[1.4] text-soft xl:text-[16px]">
+                    {headings.map((h) => <li key={h.id}><a href={`#${h.id}`} className="hover:text-ink">{h.text}</a></li>)}
+                  </ul>
+                </nav>
               )}
-              currentSlug={article.slug}
-            />
+              <Share url={currentUrl} title={article.title} />
+            </div>
+          </aside>
+          <div className="min-w-0 max-w-[860px]">
+            <div className="article" dangerouslySetInnerHTML={{ __html: html }} />
+            {article.tags.length > 0 && (
+              <ul className="mt-12 flex flex-wrap gap-2.5" aria-label="Topics">
+                {article.tags.map((tag) => <li key={tag}><Link href={`/tags/${encodeURIComponent(tag)}`} className="block rounded-full border border-line px-4 py-2 text-[14px] hover:border-gold md:text-[15px]">{tag}</Link></li>)}
+              </ul>
+            )}
           </div>
         </div>
-      </div>
+        <nav aria-label="More articles" className="mt-14 border-y border-line md:mt-24 xl:mt-[130px]">
+          <div className="mx-auto grid max-w-[1440px] md:grid-cols-2">
+            {[["PREVIOUS ARTICLE", older], ["NEXT ARTICLE", newer]].map(([label, a], i) =>
+              typeof a === "object" ? (
+                <Link key={i} href={`/blogs/${a.slug}`} className={`group block px-6 py-7 md:px-9 md:py-11 xl:px-16 xl:py-16 ${i && older ? "border-t border-line md:border-l md:border-t-0" : ""}`}>
+                  <p className="text-[13px] font-semibold text-label md:text-[16px]">{label as string}</p>
+                  <p className="mt-2 text-[24px] font-bold leading-[1.12] tracking-[-0.03em] group-hover:text-gold md:text-[28px] xl:text-[40px]">{a.title}</p>
+                </Link>
+              ) : null
+            )}
+          </div>
+        </nav>
+        <div className="wrap flex flex-col justify-center gap-3.5 pb-14 pt-8 md:flex-row md:pb-[100px] md:pt-[60px]">
+          <Link href="/blogs" className="btn-gold">EXPLORE INSIGHTS</Link>
+          <Link href="/" className="btn-line">BACK TO HOME</Link>
+        </div>
+      </main>
+      <Footer />
     </>
   );
 };
