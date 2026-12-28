@@ -11,7 +11,8 @@ import { getPage, sections, type Permissions, type SectionKey } from "@/lib/cms/
 import { checkCode, newSecret, qrPicture, turnOff, turnOn } from "@/lib/admin/phone-code";
 import { deleteDownload, saveDownload, shareDownload, type DownloadInput } from "@/lib/office/downloads";
 import { cancelReference, changeReference, makeReference, previewReference, type ReferenceInput } from "@/lib/office/references";
-import { getDepartments, saveDepartment, saveHours, savePaper, saveSecurity, saveType, saveVat, type Hours, type Paper, type Vat } from "@/lib/office/settings";
+import { getDepartments, saveDepartment, saveHours, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
+import { addAdvance, approveMonth, festivalBonus, payMonth, payUser, removeAdvance, removeSalary, reopenMonth, saveSalary, saveSlip, type SalaryInput, type SlipForm } from "@/lib/office/payroll";
 import { askLeave, checkIn, checkOut, correctDay, decideLeave, forgetStaff, hasRecords, previewLeave, removeHoliday, saveHoliday, saveKind, saveStaff, takeBackLeave, undoCheckOut, type LeaveInput, type StaffInput } from "@/lib/office/team";
 import { deleteItem, getVersion, hideItem, orderItems, saveItem, savePage, type Item, type Mode, type PageRow } from "@/lib/cms/store";
 import { emailAddress, escapeHtml, sendFormMail } from "@/lib/form-security";
@@ -410,13 +411,13 @@ export async function fixDay(person: number, day: string, input: { came: string;
 }
 
 /** Emails never hold the reason of a leave. A failed email does not stop the request: it is also shown in the office. */
-async function tell(to: { name: string; email: string }, subject: string, message: string) {
-  const link = `${address()}/office/leave`;
+async function tell(to: { name: string; email: string }, subject: string, message: string, page = "leave", label = "Open leave") {
+  const link = `${address()}/office/${page}`;
   await sendFormMail(
-    { fromName: "Griffity Studios", subject, text: `Hi ${to.name},\n\n${message}\n\n${link}`, html: `<p>Hi ${escapeHtml(to.name)},</p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p><p><a href="${link}">Open leave</a></p>` },
+    { fromName: "Griffity Studios", subject, text: `Hi ${to.name},\n\n${message}\n\n${link}`, html: `<p>Hi ${escapeHtml(to.name)},</p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p><p><a href="${link}">${label}</a></p>` },
     process.env.SENDER_MAIL,
     to.email
-  ).catch((error) => console.error("Leave email failed:", error));
+  ).catch((error) => console.error("Office email failed:", error));
 }
 const span = (first: string, last: string) => (first === last ? `on ${first}` : `from ${first} to ${last}`);
 
@@ -456,4 +457,41 @@ export async function addHoliday(first: string, last: string, name: string) {
 }
 export async function dropHoliday(day: string) {
   return safely(async () => removeHoliday(day, (await mustBeAllowed("team", 3)).name));
+}
+
+// ----- Payroll. payUser checks the role and the phone code. -----
+
+export async function setSalary(id: number, input: SalaryInput) {
+  return safely(async () => saveSalary(await payUser(2), Number(id), input));
+}
+export async function dropSalary(id: number, since: string) {
+  return safely(async () => removeSalary(await payUser(2), Number(id), since));
+}
+export async function giveAdvance(id: number, input: { day: string; amount: string; monthly: string; note: string }) {
+  return safely(async () => addAdvance(await payUser(2), Number(id), input));
+}
+export async function dropAdvance(id: number) {
+  return safely(async () => removeAdvance(await payUser(2), Number(id)));
+}
+export async function setSlip(month: string, id: number, form: SlipForm) {
+  return safely(async () => saveSlip(await payUser(2), month, Number(id), form));
+}
+export async function addFestivalBonus(month: string) {
+  return safely(async () => festivalBonus(await payUser(2), month));
+}
+export async function approvePay(month: string, net: number) {
+  return safely(async () => approveMonth(await payUser(3), month, net));
+}
+export async function reopenPay(month: string) {
+  return safely(async () => reopenMonth(await payUser(3), month));
+}
+export async function markPaid(month: string, day: string) {
+  return safely(async () => {
+    const people = payMonth(await payUser(3), month, day);
+    const name = new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+    after(() => Promise.all(people.map((p) => tell(p, `Your payslip for ${name}`, `Your salary for ${name} is paid. Your payslip is ready in the office.`, "pay", "Open my payslips"))));
+  });
+}
+export async function setPayRules(input: PayRules) {
+  return safely(async () => savePayRules(input, (await payUser(3)).name));
 }

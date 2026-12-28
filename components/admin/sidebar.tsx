@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LuBriefcase, LuBuilding2, LuCalendarCheck, LuCalendarClock, LuCircleHelp, LuClock, LuDownload, LuFileText, LuHash, LuHouse, LuImage, LuLayers, LuLayoutDashboard, LuListChecks, LuLogOut, LuMenu, LuMessageSquareQuote, LuPanelsTopLeft, LuScale, LuSettings, LuShield, LuSquareArrowOutUpRight, LuTrophy, LuUserRound, LuUsers, LuContact, LuNewspaper, LuX } from "react-icons/lu";
+import { LuBriefcase, LuBanknote, LuReceipt, LuBuilding2, LuCalendarCheck, LuCalendarClock, LuCircleHelp, LuClock, LuDownload, LuFileText, LuHash, LuHouse, LuImage, LuLayers, LuLayoutDashboard, LuListChecks, LuLogOut, LuMenu, LuMessageSquareQuote, LuPanelsTopLeft, LuScale, LuSettings, LuShield, LuSquareArrowOutUpRight, LuTrophy, LuUserRound, LuUsers, LuContact, LuNewspaper, LuX } from "react-icons/lu";
 import { signOut } from "@/app/office/actions";
 import { Wordmark } from "@/components/site/header";
 import { ThemeToggle } from "@/components/site/theme";
 
-const icons = { home: LuLayoutDashboard, articles: LuNewspaper, projects: LuPanelsTopLeft, jobs: LuBriefcase, testimonials: LuMessageSquareQuote, clients: LuBuilding2, awards: LuTrophy, services: LuLayers, faqs: LuCircleHelp, page: LuFileText, start: LuHouse, policy: LuScale, company: LuBuilding2, media: LuImage, people: LuUsers, roles: LuShield, activity: LuClock, references: LuHash, attendance: LuCalendarCheck, leave: LuCalendarClock, staff: LuContact, rules: LuListChecks, downloads: LuDownload, settings: LuSettings };
+const icons = { home: LuLayoutDashboard, articles: LuNewspaper, projects: LuPanelsTopLeft, jobs: LuBriefcase, testimonials: LuMessageSquareQuote, clients: LuBuilding2, awards: LuTrophy, services: LuLayers, faqs: LuCircleHelp, page: LuFileText, start: LuHouse, policy: LuScale, company: LuBuilding2, media: LuImage, people: LuUsers, roles: LuShield, activity: LuClock, references: LuHash, attendance: LuCalendarCheck, leave: LuCalendarClock, staff: LuContact, pay: LuReceipt, payroll: LuBanknote, rules: LuListChecks, downloads: LuDownload, settings: LuSettings };
 export type Group = { title: string; links: { href: string; label: string; icon: keyof typeof icons; count?: number }[] };
 
 export default function Sidebar({ groups, name, role }: { groups: Group[]; name: string; role: string }) {

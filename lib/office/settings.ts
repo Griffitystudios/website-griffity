@@ -8,6 +8,8 @@ export type Paper = { name: string; code: string; address: string; phones: strin
 export type Vat = { on: boolean; start: string };
 /** Office hours. Weekdays are 0 (Sunday) to 6. `since` is the first day attendance counts. */
 export type Hours = { start: string; end: string; weekdays: number[]; late: number; since: string };
+/** Rates change with the budget every year, so they are settings. Income limits are rupees a year; the last one has no limit. */
+export type PayRules = { year: string; slabs: { upTo: number | null; rate: number }[]; ssfStaff: number; ssfCompany: number; ssfMost: number; overtime: number; payday: number; signer: string };
 export type Security = { codeForAll: boolean };
 
 const first = {
@@ -15,6 +17,11 @@ const first = {
   vat: { on: false, start: "" } as Vat,
   security: { codeForAll: false } as Security,
   hours: { start: "10:00", end: "17:00", weekdays: [1, 2, 3, 4, 5], late: 15, since: "" } as Hours,
+  pay: {
+    year: "2083/84",
+    slabs: [{ upTo: 1_000_000, rate: 1 }, { upTo: 1_500_000, rate: 10 }, { upTo: 2_500_000, rate: 20 }, { upTo: 4_000_000, rate: 27 }, { upTo: null, rate: 29 }],
+    ssfStaff: 11, ssfCompany: 20, ssfMost: 500_000, overtime: 1.5, payday: 0, signer: "",
+  } as PayRules,
 };
 type Key = keyof typeof first;
 
@@ -79,6 +86,20 @@ export function saveHours(input: Hours, by: string) {
   if (!isDay(input.since)) throw new Problem("Choose the first day that attendance counts.");
   store("hours", { start: input.start, end: input.end, weekdays, late, since: input.since }, by);
   log(by, "Changed the office hours");
+}
+
+export function savePayRules(input: PayRules, by: string) {
+  const number = (value: unknown, label: string, max: number) => {
+    const n = Number(value);
+    if (value === "" || value === null || !Number.isFinite(n) || n < 0 || n > max) throw new Problem(`Check “${label}”.`);
+    return n;
+  };
+  const slabs = (Array.isArray(input.slabs) ? input.slabs : []).slice(0, 10).map((s, i, all) => ({ upTo: i === all.length - 1 ? null : number(s.upTo, "Income up to", 1e10), rate: number(s.rate, "Tax rate", 100) }));
+  if (!slabs.length || slabs.some((s, i) => i > 0 && s.upTo !== null && s.upTo <= slabs[i - 1].upTo!)) throw new Problem("Each income limit must be higher than the one before.");
+  const payday = number(input.payday, "Pay day", 28);
+  if (!Number.isInteger(payday)) throw new Problem("Check “Pay day”.");
+  store("pay", { year: text(input.year, "Tax year", 20), slabs, ssfStaff: number(input.ssfStaff, "SSF from the employee", 100), ssfCompany: number(input.ssfCompany, "SSF from the company", 100), ssfMost: number(input.ssfMost, "Most SSF without tax", 1e9), overtime: number(input.overtime, "Overtime", 10), payday, signer: text(input.signer, "Signed by", 100) }, by);
+  log(by, "Changed the payroll rules");
 }
 
 // ----- Departments and kinds of papers -----

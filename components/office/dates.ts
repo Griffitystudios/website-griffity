@@ -1,0 +1,1 @@
+export const day = (date: string, year = true) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", ...(year && { year: "numeric" }), timeZone: "UTC" }).replace(",", "");

@@ -549,3 +549,63 @@ select:active {
 .editor .selectedCell {
   background: rgb(219 160 57 / 0.15);
 }
+
+/* Office papers: an A4 sheet on the screen, only the sheet when printed */
+.paper-screen {
+  min-height: 100dvh;
+  overflow-x: auto;
+  padding: 24px 16px 48px;
+}
+.paper-tools {
+  margin: 0 auto 20px;
+  max-width: 210mm;
+  display: flex;
+  justify-content: flex-end;
+}
+.paper {
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 36pt 42pt 26pt;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #051e2c;
+  font-size: 8.5pt;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.paper-label {
+  font-size: 6.5pt;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #8a5b10;
+}
+.paper .award {
+  background-image: url("/images/awards/laurel-light.webp") !important;
+}
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .paper-tools {
+    display: none;
+  }
+  .paper-screen {
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .paper {
+    min-height: 296.5mm;
+  }
+}

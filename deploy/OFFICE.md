@@ -47,6 +47,12 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - Leave is approved by an admin, a role with full access to "Attendance and leave" (HR), or the head of the department (chosen under Settings).
 - People with attendance, leave or reference numbers cannot be removed, only turned off.
 
+## Payroll
+
+- Only admins, and roles with "Payroll" access, see salaries. They also need their phone code turned on.
+- A month goes from draft to approved (numbers are locked) to paid (payslips become visible to staff).
+- The income tax table, SSF percent and pay day are under **Payroll rules**. The table is for 2083/84 and must be changed when the government changes it.
+
 ## Good to know
 
 - `content/start/` and `articles/` only fill an empty database on the first start. After that, change content in the panel, not in the code.

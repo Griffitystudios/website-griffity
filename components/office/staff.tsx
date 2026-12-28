@@ -28,6 +28,7 @@ export default function StaffList({ list, kinds, admin }: { list: StaffRow[]; ki
               <div className="grid gap-4 sm:grid-cols-2">
                 <Label text="Kind of work"><select value={open.kind} onChange={(e) => setOpen({ ...open, kind: e.target.value })} className={input}>{kinds.map((k) => <option key={k}>{k}</option>)}</select></Label>
                 <Label text="First day of work"><input type="date" value={open.joined} onChange={(e) => setOpen({ ...open, joined: e.target.value })} className={input} /></Label>
+                <Label text="Last day of work" help="Only when someone leaves."><input type="date" value={open.left} onChange={(e) => setOpen({ ...open, left: e.target.value })} className={input} /></Label>
                 {field("phone", "Phone")}{field("emergency", "Emergency contact", "Name and phone")}
               </div>
               <Tick text="Checks in and out" checked={open.checksIn} onChange={(checksIn) => setOpen({ ...open, checksIn })} />

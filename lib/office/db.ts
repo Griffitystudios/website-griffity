@@ -18,6 +18,15 @@ CREATE TABLE IF NOT EXISTS leaves (id INTEGER PRIMARY KEY, user_id INTEGER NOT N
 CREATE INDEX IF NOT EXISTS leaves_user ON leaves (user_id, first);
 CREATE TABLE IF NOT EXISTS holidays (day TEXT PRIMARY KEY, name TEXT NOT NULL);
 `);
+  open.exec(`
+CREATE TABLE IF NOT EXISTS pay_details (user_id INTEGER PRIMARY KEY, number TEXT NOT NULL UNIQUE, pan TEXT NOT NULL DEFAULT '', ssf TEXT NOT NULL DEFAULT '', bank TEXT NOT NULL DEFAULT '', account TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS salaries (user_id INTEGER NOT NULL, since TEXT NOT NULL, basic INTEGER NOT NULL, allowances TEXT NOT NULL DEFAULT '[]', ssf INTEGER NOT NULL DEFAULT 0, tax TEXT NOT NULL DEFAULT 'auto', by TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, since));
+CREATE TABLE IF NOT EXISTS pay_months (month TEXT PRIMARY KEY, state TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, paid_on TEXT);
+CREATE TABLE IF NOT EXISTS pay_slips (user_id INTEGER NOT NULL, month TEXT NOT NULL, input TEXT NOT NULL DEFAULT '{}', final TEXT, PRIMARY KEY (user_id, month));
+CREATE TABLE IF NOT EXISTS advances (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, day TEXT NOT NULL, amount INTEGER NOT NULL, monthly INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', by TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS advance_payments (advance_id INTEGER NOT NULL REFERENCES advances(id), month TEXT NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY (advance_id, month));
+`);
+  addColumn(open, "staff", "left_on", "TEXT NOT NULL DEFAULT ''");
   addColumn(open, "departments", "head_id", "INTEGER");
   const { user_version } = open.prepare("PRAGMA user_version").get() as { user_version: number };
   if (user_version < 1) {

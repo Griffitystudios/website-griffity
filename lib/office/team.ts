@@ -8,8 +8,8 @@ import { getDepartments, getSetting, isDay, text } from "./settings";
 
 // Attendance, leave and staff details. Every time and day is Nepal time.
 
-export type Member = { id: number; name: string; email: string; active: boolean; department: number | null; departmentName: string; admin: boolean; level: number; position: string; kind: string; phone: string; emergency: string; joined: string; /** Day the account was made, used when the first day of work is not filled in */ added: string; checksIn: boolean };
-type Staff = { user_id: number; position: string; kind: string; phone: string; emergency: string; joined: string; checks_in: number };
+export type Member = { id: number; name: string; email: string; active: boolean; department: number | null; departmentName: string; admin: boolean; level: number; position: string; kind: string; phone: string; emergency: string; joined: string; left: string; /** Day the account was made, used when the first day of work is not filled in */ added: string; checksIn: boolean };
+type Staff = { user_id: number; position: string; kind: string; phone: string; emergency: string; joined: string; left_on: string; checks_in: number };
 
 const NEPAL = 345 * 60_000;
 export const now = () => {
@@ -31,7 +31,7 @@ export function getMembers(): Member[] {
   const staff = new Map(all<Staff>("SELECT * FROM staff").map((s) => [s.user_id, s]));
   return people<{ id: number; name: string; email: string; active: number; department_id: number | null; admin: number; permissions: string; created_at: number }>("SELECT u.id, u.name, u.email, u.active, u.created_at, u.department_id, r.admin, r.permissions FROM users u JOIN roles r ON r.id = u.role_id ORDER BY u.name COLLATE NOCASE").map((u) => {
     const s = staff.get(u.id);
-    return { id: u.id, name: u.name, email: u.email, active: u.active === 1, department: u.department_id, departmentName: departments.get(u.department_id ?? -1) ?? "", admin: u.admin === 1, level: u.admin ? 3 : ((JSON.parse(u.permissions) as Permissions).team ?? 0), position: s?.position ?? "", kind: s?.kind ?? "Full-time", phone: s?.phone ?? "", emergency: s?.emergency ?? "", joined: s?.joined ?? "", added: new Date(u.created_at + NEPAL).toISOString().slice(0, 10), checksIn: (s?.checks_in ?? 1) === 1 };
+    return { id: u.id, name: u.name, email: u.email, active: u.active === 1, department: u.department_id, departmentName: departments.get(u.department_id ?? -1) ?? "", admin: u.admin === 1, level: u.admin ? 3 : ((JSON.parse(u.permissions) as Permissions).team ?? 0), position: s?.position ?? "", kind: s?.kind ?? "Full-time", phone: s?.phone ?? "", emergency: s?.emergency ?? "", joined: s?.joined ?? "", left: s?.left_on ?? "", added: new Date(u.created_at + NEPAL).toISOString().slice(0, 10), checksIn: (s?.checks_in ?? 1) === 1 };
   });
 }
 const level = (user: User) => (user.admin ? 3 : (user.permissions.team ?? 0));
@@ -97,13 +97,13 @@ export function correctDay(user: User, id: number, day: string, input: { came: s
 // ----- A month of attendance -----
 
 export type DayRow = { day: string; state: "present" | "leave" | "absent" | "off" | "holiday" | "none"; came: string | null; went: string | null; home: boolean; late: boolean; worked: number; note: string; changed: string | null };
-export type Total = { present: number; home: number; late: number; leave: number; absent: number; open: number; worked: number };
+export type Total = { present: number; home: number; late: number; leave: number; unpaid: number; absent: number; open: number; worked: number };
 export type MonthOf = { id: number; name: string; department: string; canCorrect: boolean; days: DayRow[]; total: Total };
 
 export const goodMonth = (value: unknown) => (typeof value === "string" && /^20\d\d-(0[1-9]|1[0-2])$/.test(value) ? value : now().day.slice(0, 7));
 
 /** `full` shows what kind of leave it was. Other people only see that someone is away. */
-function month(members: Member[], ym: string, user: User): MonthOf[] {
+function month(members: Member[], ym: string, leads: (m: Member) => boolean): MonthOf[] {
   const today = now();
   const hours = getSetting("hours");
   const first = `${ym}-01`;
@@ -111,10 +111,9 @@ function month(members: Member[], ym: string, user: User): MonthOf[] {
   const days = daysBetween(first, last);
   const holidays = new Map(all<{ day: string; name: string }>("SELECT day, name FROM holidays WHERE day BETWEEN ? AND ?", first, last).map((h) => [h.day, h.name]));
   const rows = new Map(all<Row>("SELECT * FROM attendance WHERE day BETWEEN ? AND ?", first, last).map((r) => [`${r.user_id} ${r.day}`, r]));
-  const leaves = Map.groupBy(all<{ user_id: number; first: string; last: string; half: number; name: string; home: number }>("SELECT l.user_id, l.first, l.last, l.half, k.name, k.home FROM leaves l JOIN leave_kinds k ON k.id = l.kind_id WHERE l.state = 'approved' AND l.first <= ? AND l.last >= ?", last, first), (l) => l.user_id);
-  const { leads } = powers(user);
+  const leaves = Map.groupBy(all<{ user_id: number; first: string; last: string; half: number; name: string; home: number; paid: number }>("SELECT l.user_id, l.first, l.last, l.half, k.name, k.home, k.paid FROM leaves l JOIN leave_kinds k ON k.id = l.kind_id WHERE l.state = 'approved' AND l.first <= ? AND l.last >= ?", last, first), (l) => l.user_id);
   return members.map((m) => {
-    const total: Total = { present: 0, home: 0, late: 0, leave: 0, absent: 0, open: 0, worked: 0 };
+    const total: Total = { present: 0, home: 0, late: 0, leave: 0, unpaid: 0, absent: 0, open: 0, worked: 0 };
     const mine = leaves.get(m.id) ?? [];
     const start = m.joined || m.added;
     const since = start > hours.since ? start : hours.since;
@@ -123,8 +122,11 @@ function month(members: Member[], ym: string, user: User): MonthOf[] {
       const works = hours.weekdays.includes(weekday(day)) && !holidays.has(day);
       const here = works ? mine.filter((l) => l.first <= day && l.last >= day) : [];
       const leave = here.find((l) => !l.home);
-      const kind = leave ? (leads(m) || m.id === user.id ? leave.name : "Leave") + (leave.half ? ", half day" : "") : "";
-      if (leave) total.leave += leave.half ? 0.5 : 1;
+      const kind = leave ? (leads(m) ? leave.name : "Leave") + (leave.half ? ", half day" : "") : "";
+      if (leave && (leave.half || !row)) {
+        total.leave += leave.half ? 0.5 : 1;
+        if (!leave.paid) total.unpaid += leave.half ? 0.5 : 1;
+      }
       if (row) {
         const worked = row.went ? minutes(row.went) - minutes(row.came) : 0;
         const late = works && !leave && minutes(row.came) > minutes(hours.start) + hours.late;
@@ -140,20 +142,46 @@ function month(members: Member[], ym: string, user: User): MonthOf[] {
       if (leave && !leave.half) return { ...empty, state: "leave", note: kind };
       if (holidays.has(day)) return { ...empty, state: "holiday", note: holidays.get(day)! };
       if (!works) return { ...empty, state: "off", note: "" };
-      if (day >= today.day || day < since || !since || !m.checksIn) return { ...empty, state: "none", note: kind };
+      if (day >= today.day || day < since || !since || (m.left && day > m.left) || !m.checksIn) return { ...empty, state: "none", note: kind };
       total.absent += leave ? 0.5 : 1;
       return { ...empty, state: "absent", note: kind };
     });
     return { id: m.id, name: m.name, department: m.departmentName, canCorrect: leads(m), days: list, total };
   });
 }
-export const myMonth = (user: User, ym: string) => month(getMembers().filter((m) => m.id === user.id), ym, user)[0];
+export const myMonth = (user: User, ym: string): MonthOf => ({ ...month(getMembers().filter((m) => m.id === user.id), ym, () => true)[0], canCorrect: false });
 export function teamMonth(user: User, ym: string) {
-  const { sees } = powers(user);
-  const list = month(getMembers().filter((m) => sees(m) && (m.level > 0 || !m.active)), ym, user);
+  const { sees, leads } = powers(user);
+  const list = month(getMembers().filter((m) => sees(m) && (m.level > 0 || !m.active)), ym, leads);
+
   const active = new Set(getMembers().filter((m) => m.active && m.checksIn).map((m) => m.id));
   // People who left, or do not check in, are only shown in months where they have something
   return list.filter((m) => active.has(m.id) || m.total.present || m.total.leave);
+}
+
+/** Working days, worked, on paid leave and not paid, for payroll */
+export function payDays(members: Member[], ym: string) {
+  const { weekdays } = getSetting("hours");
+  const holidays = new Set(getHolidays().map((h) => h.day));
+  const first = `${ym}-01`;
+  const last = shift(shift(first, 31).slice(0, 8) + "01", -1);
+  const days = daysBetween(first, last).filter((d) => weekdays.includes(weekday(d)));
+  const months = new Map(month(members, ym, () => false).map((m) => [m.id, m.total]));
+  // Holidays are paid, so they count as working days here
+  return new Map(members.map((m) => {
+    const t = months.get(m.id)!;
+    const employed = days.filter((d) => (!m.joined || d >= m.joined) && (!m.left || d <= m.left));
+    // Someone who does not check in is taken to have worked every day without leave
+    const worked = m.checksIn ? t.present : Math.max(0, employed.filter((d) => !holidays.has(d)).length - t.leave);
+    return [m.id, { working: days.length, employed: employed.length, worked, paidLeave: t.leave - t.unpaid, unpaidLeave: t.unpaid, absent: t.absent }];
+  }));
+}
+export const lastDay = (ym: string) => shift(shift(`${ym}-01`, 31).slice(0, 8) + "01", -1);
+/** Every working day of a month except holidays, newest last */
+export function openDays(ym: string) {
+  const { weekdays } = getSetting("hours");
+  const holidays = new Set(getHolidays().map((h) => h.day));
+  return daysBetween(`${ym}-01`, lastDay(ym)).filter((d) => weekdays.includes(weekday(d)) && !holidays.has(d));
 }
 
 export function attendanceCsv(user: User, ym: string) {
@@ -331,20 +359,21 @@ export function listStaff(user: User): StaffRow[] {
     balances: leads(m) ? balances(m.id, year) : [], own: Object.fromEntries((own.get(m.id) ?? []).map((d) => [d.kind_id, d.days])),
   }));
 }
-export type StaffInput = { position: string; kind: string; phone: string; emergency: string; joined: string; checksIn: boolean; days: Record<number, string> };
+export type StaffInput = { position: string; kind: string; phone: string; emergency: string; joined: string; left: string; checksIn: boolean; days: Record<number, string> };
 export function saveStaff(user: User, id: number, input: StaffInput) {
   if (!powers(user).rules) throw new Problem("Your role does not allow this.");
   const member = getMembers().find((m) => m.id === id);
   if (!member) throw new Problem("This person was not found.");
   if (input.joined && !realDay(input.joined)) throw new Problem("Choose the first day of work.");
+  if (input.left && (!realDay(input.left) || (input.joined && input.left < input.joined))) throw new Problem("Check the last day of work.");
   const kinds = getKinds();
   const days = Object.entries(input.days ?? {}).filter(([kind]) => kinds.some((k) => k.id === Number(kind))).map(([kind, value]) => [Number(kind), optional(value)] as const);
   // HR cannot give themselves more leave
   const before = new Map(all<{ kind_id: number; days: number }>("SELECT kind_id, days FROM leave_days WHERE user_id = ?", id).map((d) => [d.kind_id, d.days]));
   if (id === user.id && !user.admin && days.some(([kind, value]) => (before.get(kind) ?? null) !== value)) throw new Problem("An admin has to change your own leave days.");
   together(() => {
-    run("INSERT INTO staff (user_id, position, kind, phone, emergency, joined, checks_in) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET position = excluded.position, kind = excluded.kind, phone = excluded.phone, emergency = excluded.emergency, joined = excluded.joined, checks_in = excluded.checks_in",
-      id, text(input.position, "Position", 80), staffKinds.includes(input.kind) ? input.kind : "Full-time", text(input.phone, "Phone", 40), text(input.emergency, "Emergency contact", 120), input.joined || "", input.checksIn ? 1 : 0);
+    run("INSERT INTO staff (user_id, position, kind, phone, emergency, joined, left_on, checks_in) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET position = excluded.position, kind = excluded.kind, phone = excluded.phone, emergency = excluded.emergency, joined = excluded.joined, left_on = excluded.left_on, checks_in = excluded.checks_in",
+      id, text(input.position, "Position", 80), staffKinds.includes(input.kind) ? input.kind : "Full-time", text(input.phone, "Phone", 40), text(input.emergency, "Emergency contact", 120), input.joined || "", input.left || "", input.checksIn ? 1 : 0);
     for (const [kind, value] of days) {
       if (value === null) run("DELETE FROM leave_days WHERE user_id = ? AND kind_id = ?", id, kind);
       else run("INSERT INTO leave_days (user_id, kind_id, days) VALUES (?, ?, ?) ON CONFLICT (user_id, kind_id) DO UPDATE SET days = excluded.days", id, kind, value);
@@ -354,7 +383,7 @@ export function saveStaff(user: User, id: number, input: StaffInput) {
 }
 
 /** People with records are turned off, never deleted, so attendance and the register keep their owner. */
-export const hasRecords = (id: number) => Boolean(one("SELECT 1 FROM attendance WHERE user_id = ? UNION SELECT 1 FROM leaves WHERE user_id = ? UNION SELECT 1 FROM reference_numbers WHERE by_id = ? LIMIT 1", id, id, id));
+export const hasRecords = (id: number) => Boolean(one("SELECT 1 FROM attendance WHERE user_id = ? UNION SELECT 1 FROM leaves WHERE user_id = ? UNION SELECT 1 FROM reference_numbers WHERE by_id = ? UNION SELECT 1 FROM salaries WHERE user_id = ? UNION SELECT 1 FROM advances WHERE user_id = ? LIMIT 1", id, id, id, id, id));
 export function forgetStaff(id: number) {
   run("DELETE FROM staff WHERE user_id = ?", id);
   run("DELETE FROM leave_days WHERE user_id = ?", id);
