@@ -49,7 +49,7 @@ export default function Footer() {
             <div className="flex items-center justify-center gap-5 xl:justify-start">
               <Wordmark className="text-[25px] md:text-[32px]" />
               <a href={techBehemoths} target="_blank" rel="noopener noreferrer" aria-label="Trusted on TechBehemoths">
-                <Image src="/images/TB-trusted-on-transparent-dark-bg.svg" alt="" width={76} height={42} className="h-[40px] w-auto" />
+                <Image src="/images/trusted-on-techbehemoths.svg" alt="" width={90} height={49} className="h-[42px] w-auto" />
               </a>
             </div>
             <p className="mt-2 hidden text-[16px] font-light xl:block"><Copyright /></p>

@@ -132,12 +132,12 @@ const Page = () => {
       <main className="overflow-x-clip">
         <Hero />
         <About />
-        <Reveal><Services /></Reveal>
+        <Services />
         <FilmStrips />
         <Reveal><Portfolio /></Reveal>
         <Clients />
         <Testimonials />
-        <Reveal><Insights /></Reveal>
+        <Insights />
         <Faqs />
         <Consultation label="08-GET IN TOUCH" />
       </main>

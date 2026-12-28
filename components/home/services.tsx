@@ -3,18 +3,21 @@
 import { useState } from "react";
 import Heading from "@/components/site/heading";
 import { ArrowRight } from "@/components/site/icons";
+import { InView } from "@/components/site/in-view";
 import { services } from "@/content/site";
 
 export default function Services() {
   const [open, setOpen] = useState(0);
   return (
     <section id="services" className="wrap pt-14 md:pt-20">
-      <Heading label="02-OUR SERVICES" gold="Life,">Bringing <br className="md:hidden" />vision to </Heading>
-      <ul className="mt-8 border-b border-line md:mt-11">
+      <InView amount={0.15}>
+      <Heading label="02-OUR SERVICES" className="rise" gold="Life,">Bringing <br className="md:hidden" />vision to </Heading>
+      <ul className="line-end mt-8 md:mt-11">
         {services.map((s, i) => {
           const isOpen = open === i;
           return (
-            <li key={s.name} className="border-t border-line">
+            <li key={s.name} className="line-in" style={{ "--d": `${200 + i * 130}ms` } as React.CSSProperties}>
+              <div className="rise">
               <h3>
                 <button type="button" aria-expanded={isOpen} aria-controls={`service-${i}`} onClick={() => setOpen(isOpen ? -1 : i)} className="group grid w-full grid-cols-[36px_1fr_24px] items-center gap-x-1 py-4 text-left md:grid-cols-[44px_1fr_minmax(0,270px)_26px] md:gap-x-5 md:py-5 xl:grid-cols-[100px_1fr_478px_26px] xl:px-5">
                   <span className="text-[13px] font-semibold text-soft md:text-[16px]">0{i + 1}</span>
@@ -28,10 +31,12 @@ export default function Services() {
                   {s.items.map((item, k) => <li key={item} className={`py-2.5 text-[16px] md:text-[19px] xl:text-[24px] ${k ? "border-t border-line" : ""} ${k === s.items.length - 1 ? "mb-5" : ""}`}>{item}</li>)}
                 </ul>
               </div>
+              </div>
             </li>
           );
         })}
       </ul>
+      </InView>
     </section>
   );
 }
