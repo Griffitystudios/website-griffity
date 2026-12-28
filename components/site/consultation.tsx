@@ -46,7 +46,7 @@ export default function Consultation({ label = "GET IN TOUCH" }: { label?: strin
       </form>
       <address id="contact" className="grid grid-cols-2 gap-x-4 gap-y-5 text-[15px] not-italic leading-[1.45] md:text-[21px] xl:flex xl:flex-col xl:gap-6 xl:text-[24px]">
         <a href={contact.map} target="_blank" rel="noopener noreferrer" style={delay(200)} className="rise hover:text-label"><span className={small}>VISIT US</span>{contact.address}</a>
-        <a href={tel(contact.phones[0])} style={delay(320)} className="rise hover:text-label"><span className={small}>CALL US</span>{contact.phones[0]}</a>
+        <div style={delay(320)} className="rise"><span className={small}>CALL US</span>{contact.phones.map((phone) => <a key={phone} href={tel(phone)} className="block w-fit whitespace-nowrap hover:text-label">{phone}</a>)}</div>
         <a href={`mailto:${contact.email}`} style={delay(440)} className="rise hover:text-label"><span className={small}>EMAIL</span><span className="max-md:text-[14px]">{contact.email}</span></a>
         <div className="rise" style={delay(560)}><span className={small}>LOCAL TIME</span><LocalTime /></div>
       </address>
