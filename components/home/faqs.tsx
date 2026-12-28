@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import Heading from "@/components/site/heading";
 import { LogoMark } from "@/components/site/icons";
 import { InView } from "@/components/site/in-view";
-import { faqs } from "@/content/site";
+import type { Faqs as Groups } from "@/lib/content";
 
-const all = faqs.flatMap((f) => f.items);
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
-const start = faqs[0].items.slice(0, 2).map((i) => i.q);
 
-export default function Faqs() {
+type Props = { white: string; gold: string; text: string; faqs: Groups };
+
+export default function Faqs({ white, gold, text, faqs }: Props) {
+  const all = faqs.flatMap((f) => f.items);
+  const start = faqs[0]?.items.slice(0, 2).map((i) => i.q) ?? [];
   const [topic, setTopic] = useState(0);
   const [asked, setAsked] = useState(start);
   const [touched, setTouched] = useState(false); // the first chat plays slowly, later answers come at once
@@ -33,14 +35,15 @@ export default function Faqs() {
     setTouched(true);
     setAsked(i === 0 ? start : [faqs[i].items[0].q]);
   };
-  const inTopic = faqs[topic].items.map((i) => i.q).filter((q) => !asked.includes(q));
+  if (!faqs.length) return null;
+  const inTopic = (faqs[topic] ?? faqs[0]).items.map((i) => i.q).filter((q) => !asked.includes(q));
   const next = [...inTopic, ...all.map((i) => i.q).filter((q) => !asked.includes(q) && !inTopic.includes(q))].slice(0, 3);
 
   return (
     <section id="faqs" className="wrap grid gap-9 pt-28 md:pt-36 xl:pt-[170px] xl:grid-cols-[427px_1fr] xl:gap-20">
       <InView amount={0.4}>
-        <Heading label="07-FAQS" className="rise" gold="answered.">Questions,<br /></Heading>
-        <p className="rise mt-5 max-w-[420px] text-[17px] leading-[1.55] text-soft md:mt-7 md:text-[20px]" style={delay(120)}>Ask us like you would ask a friend. Pick a question and we answer.</p>
+        <Heading label="07-FAQS" className="rise" gold={gold}>{white}<br /></Heading>
+        <p className="rise mt-5 max-w-[420px] text-[17px] leading-[1.55] text-soft md:mt-7 md:text-[20px]" style={delay(120)}>{text}</p>
         <div className="rise mt-6 flex flex-wrap gap-2.5" style={delay(240)}>
           {faqs.map((f, i) => (
             <button key={f.topic} type="button" aria-pressed={i === topic} onClick={() => choose(i)} className={`rounded-full border px-[18px] py-2.5 text-[15px] font-medium leading-normal ${i === topic ? "border-gold bg-gold text-navy" : "border-line hover:border-gold"}`}>{f.topic}</button>

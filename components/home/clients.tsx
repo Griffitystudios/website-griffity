@@ -1,21 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { middleClients, sideClients, type Client } from "@/content/site";
+import type { Client } from "@/lib/content";
 
 const lines = [["COMPANIES", "WE", "HAVE"], ["WORKED", "WITH"]];
 
 const Logo = ({ client, className = "" }: { client: Client; className?: string }) => (
   <figure className={`w-[168px] md:w-[230px] xl:w-[336px] ${className}`}>
     <div className="flex aspect-[336/382] items-center justify-center border border-gold/70 p-[14%]">
-      <div className="logo-mask h-full w-full" style={{ "--logo": `url("/images/clientLogo/${client.logo}")` } as React.CSSProperties} />
+      <div className="logo-mask h-full w-full" style={{ "--logo": `url("${client.logo}")` } as React.CSSProperties} />
     </div>
     <figcaption className="mt-2.5 text-[12px] font-semibold leading-[1.35] text-label md:text-[14px] xl:text-[18px]">{client.name}</figcaption>
   </figure>
 );
 
 /** The words stay in the middle of the screen while the logos scroll past in front of them. */
-export default function Clients() {
+export default function Clients({ side: sideClients, middle: middleClients }: { side: Client[]; middle: Client[] }) {
   const words = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(true);
 

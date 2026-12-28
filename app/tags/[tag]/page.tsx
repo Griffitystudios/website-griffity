@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import ArticleList from "@/components/insights/list";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
-import { getSortedArticles, showDate, topicOf } from "@/lib/articles";
+import { getArticles, showDate } from "@/lib/content";
 
 const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
 
 export async function generateMetadata({ params }: { params: Promise<{ tag: string }> }): Promise<Metadata> {
    const { tag } = await params;
   const tagParam = decodeURIComponent(tag);
-  const articles = getSortedArticles();
+  const articles = await getArticles();
   const taggedArticles = articles.filter((article) =>
     article.tags?.some((tag) => normalize(tag) === normalize(tagParam))
   );
@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: { params: Promise<{ tag: stri
 export default async function TagPage({ params }: { params: Promise<{ tag: string }> }) {
   const { tag } = await params;
   const tagParam = decodeURIComponent(tag);
-  const articles = getSortedArticles();
+  const articles = await getArticles();
 
   const taggedArticles = articles.filter((article) =>
     article.tags?.some((tag) => normalize(tag) === normalize(tagParam))
@@ -65,7 +65,7 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
           <h1 className="title mt-2">{tagParam}</h1>
           <p className="mt-4 text-[16px] text-soft md:text-[19px]">{taggedArticles.length} {taggedArticles.length === 1 ? "article" : "articles"}</p>
         </div>
-        <ArticleList rows={taggedArticles.map((a) => ({ slug: a.slug, title: a.title, topic: topicOf(a), date: showDate(a.publishedAt), imageUrl: a.imageUrl }))} />
+        <ArticleList rows={taggedArticles.map((a) => ({ slug: a.slug, title: a.title, topic: a.topic, date: showDate(a.publishedAt), imageUrl: a.imageUrl }))} />
       </main>
       <Footer />
     </div>

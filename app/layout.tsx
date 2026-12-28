@@ -12,6 +12,13 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import Script from "next/script";
 import { themeScript } from "@/components/site/theme";
 import type { Metadata, Viewport } from "next";
+import { CompanyProvider } from "@/components/site/company";
+import PreviewBar from "@/components/site/preview-bar";
+import { getCompany, isPreview } from "@/lib/content";
+
+// Pages are made when someone opens them, so changes from the admin panel show at once
+// and the year in the footer is always right.
+export const dynamic = "force-dynamic";
 
 // The test site must not mix its visits into the real numbers.
 const track = process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_SITE_ENV !== "test";
@@ -30,7 +37,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -59,7 +66,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className={`${poppins.className} bg-page text-ink antialiased`}>
         {track && <SpeedInsights />}
         {track && <Analytics />}
-        {children}
+        <CompanyProvider company={await getCompany()}>{children}</CompanyProvider>
+        {(await isPreview()) && <PreviewBar />}
       </body>
     </html>
   );

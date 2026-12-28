@@ -1,0 +1,136 @@
+import "server-only";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import matter from "gray-matter";
+import { remark } from "remark";
+import remarkGfm from "remark-gfm";
+import html from "remark-html";
+import { jobs } from "@/content/start/jobs";
+import { cookies, privacy, terms, updated, type Section } from "@/content/start/legal";
+import { projects } from "@/content/start/projects";
+import { awards, contact, faqs, menu, middleClients, numbers, services, sideClients, socials, steps, techBehemoths, testimonials } from "@/content/start/site";
+import { clean, slugify, type Data } from "./clean";
+import { db, one, run, together } from "./db";
+import { addWebsiteFiles } from "./media";
+import { collections, getCollection, getPage, startRoles } from "./schema";
+
+const isoDay = (value: string) => {
+  const n = String(value).split(/[-/]/).map(Number);
+  if (n.length !== 3 || n.some(Number.isNaN)) return "2025-01-01";
+  const [y, m, d] = n[0] > 31 ? n : [n[2], n[0], n[1]];
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+};
+
+/** The articles came with 24 categories. The website groups them into five topics. */
+const topicOf = (category: string) =>
+  /company|industry|ranking/i.test(category) ? "News" : /brand/i.test(category) ? "Branding" : /seo|marketing|inspiration/i.test(category) ? "Marketing" : /design/i.test(category) ? "Design" : "Tech";
+
+const same = (text: string) => slugify(text.replace(/<[^>]+>/g, "").replace(/&#x26;|&amp;/g, "&").replace(/&#x([\da-f]+);/gi, " "));
+
+async function articles() {
+  const folder = path.join(process.cwd(), "articles");
+  const list: { slug: string; old: string; data: Data }[] = [];
+  for (const file of readdirSync(folder).reverse()) {
+    const { data: d, content } = matter(readFileSync(path.join(folder, file), "utf8"));
+    const old = file.replace(/\.md$/, "");
+    const title = String(d.title || old);
+    // The page shows the title itself, so drop it when the article starts by repeating it
+    const body = String(await remark().use(remarkGfm).use(html).process(content.trim())).replace(/^\s*<h1>([\s\S]*?)<\/h1>/, (all, text) => (same(title).includes(same(text)) || same(text).includes(same(title)) ? "" : all));
+    list.push({
+      slug: d.slug || old, old,
+      data: { title, body, image: d.imageUrl ? decodeURIComponent(d.imageUrl) : "", topic: topicOf(d.category ?? ""), category: d.category ?? "", date: isoDay(d.date), author: d.author || "Griffity Studios", tags: d.tags ?? [], seoDescription: d.description ?? "" },
+    });
+  }
+  return list.sort((a, b) => String(a.data.date).localeCompare(String(b.data.date)));
+}
+
+const safe = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/[\w.]+@[\w.]+\w/g, (m) => `<a href="mailto:${m}">${m}</a>`)
+  .replace(/tools\.google\.com\/[\w/]+/g, (m) => `<a href="https://${m}">${m}</a>`);
+const policy = (sections: Section[]) => ({
+  updated,
+  sections: sections.map((s) => ({
+    title: s.title,
+    body: s.blocks.map((b) => (b.heading ? `<h3>${safe(b.heading)}</h3>` : b.list ? (/^contact/i.test(s.title) ? b.list.map((x) => `<p>${safe(x)}</p>`).join("") : `<ul>${b.list.map((x) => `<li><p>${safe(x)}</p></li>`).join("")}</ul>`) : `<p>${safe(b.text!)}</p>`)).join(""),
+  })),
+});
+
+const video = (name: string) => ({ [`${name}Video`]: `/video/hero-${name}.mp4`, [`${name}Image`]: `/video/hero-${name}.jpg`, [`${name}VideoPhone`]: `/video/hero-${name}-phone.mp4`, [`${name}ImagePhone`]: `/video/hero-${name}-phone.jpg` });
+const works = (names: string) => names.split(" ").map((n) => `/images/works/${n}.jpg`);
+
+const pageData: Record<string, Data> = {
+  home: {
+    ...video("night"), ...video("day"),
+    aboutTitle: "Every Dream", aboutGold: "needs a Team,", aboutText: "We’re a tech studio from Nepal, creating digital products that mean something, not just to us, but to the people who dreamt it.", numbers,
+    servicesTitle: "Bringing vision to", servicesGold: "Life,",
+    film1: works("magazine bizcards calendar aitc socials wardrobe eureka"), film2: works("felt-cactus mystique cards grizza ghutghut eureka wardrobe"),
+    portfolioTitle: "Built by", portfolioGold: "Griffity,", testimonialsTitle: "Words from our", testimonialsGold: "Clients.",
+    insightsTitle: "The", insightsGold: "Insights,", insightsText: "Writing about design, code, and everything in between.",
+    faqsTitle: "Questions,", faqsGold: "answered.", faqsText: "Ask us like you would ask a friend. Pick a question and we answer.",
+    consultationTitle: "Book a free", consultationGold: "Consultation.",
+    seoTitle: "Griffity Studios | Creative Branding & Web Development Nepal",
+    seoDescription: "Creative agency in Nepal specializing in branding, web design, video production, and digital marketing. Award-winning solutions to transform your brand.",
+  },
+  portfolioPage: {
+    pageTitle: "Selected", pageGold: "Works", intro: "A selection of products, brands, and ideas we’ve brought to life.", stepsTitle: "From first talk to launch", steps,
+    seoTitle: "Portfolio | Branding, Web & Design Work | Griffity Studios",
+    seoDescription: "Selected branding, web, app, product and 3D work by Griffity Studios, a creative and tech studio in Lalitpur, Nepal.",
+  },
+  insightsPage: {
+    pageTitle: "The", pageGold: "Insights", intro: "Writing about design, code, and everything in between.",
+    seoTitle: "Blog | Tech Insights & Tutorials | Griffity Studios",
+    seoDescription: "Latest insights, tutorials, and best practices in web development, branding, design, and technology from Griffity Studios.",
+  },
+  careersPage: {
+    heroImage: "/images/careers/team-table-wide.jpg", heroImagePhone: "/images/careers/team-table-tall.jpg",
+    heroTitle: "one team.", heroScript: "endless stories.", heroText: "together, we create. together, we shine.",
+    storyStart: "We’re more than colleagues, we’re", storyGold: "a family that dreams, creates, and grows", storyEnd: "side by side.",
+    storyText: "Every idea we share, every laugh we exchange, and every challenge we overcome is part of our story, a story we’re proud to write, together.",
+    photo1: "/images/careers/team-laughing.jpg", photo2: "/images/careers/office-meeting.jpg", photo2Focus: "78% 50%", photosText: "Together with Heart & Soul",
+    noJobs: "We have no open jobs right now. You can still write to us.", mailText: "Send mail for any inquiries.",
+    seoTitle: "Join Griffity Studios | Careers in Nepal",
+    seoDescription: "Join Griffity Studios Nepal. Explore career opportunities in branding, design, development, and digital marketing.",
+  },
+  terms: policy(terms), privacy: policy(privacy), cookies: policy(cookies),
+  company: { legalName: "Griffity Studios Pvt. Ltd.", ...contact, ...socials, techBehemoths, menu },
+};
+
+/** Copies the website's content into an empty database. Runs once. */
+export async function firstImport() {
+  if ((one<{ user_version: number }>("PRAGMA user_version")?.user_version ?? 0) >= 1) return;
+  const found = await articles();
+  await addWebsiteFiles();
+  const now = Date.now();
+  const by = "First import";
+
+  together(() => {
+    for (const r of startRoles) run("INSERT INTO roles (name, about, admin, permissions) VALUES (?, ?, ?, ?)", r.name, r.about, r.admin ? 1 : 0, JSON.stringify(r.permissions));
+
+    const add = (key: string, slug: string, data: Data, position: number) => {
+      const json = JSON.stringify(clean(data, getCollection(key)!.fields, true));
+      const { lastInsertRowid } = run("INSERT INTO items (collection, slug, position, draft, live, live_slug, created_at, updated_at, updated_by, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", key, slug, position, json, json, slug, now, now, by, now);
+      return Number(lastInsertRowid);
+    };
+    found.forEach((a, i) => {
+      const id = add("articles", a.slug, a.data, i);
+      if (a.old !== a.slug) run("INSERT OR IGNORE INTO old_addresses (collection, slug, item_id) VALUES ('articles', ?, ?)", a.old, id);
+    });
+    const home = ["eureka-traders", "griffity-magazine", "aitc-international", "wardrobe-app", "mystique-kathmandu", "griffity-calendar-2024"];
+    projects.forEach((p, i) => add("projects", p.slug, { ...p, gold: p.lines[1], home: home.includes(p.slug), quote: p.quote?.text, quoteName: p.quote?.name, team: p.team?.map(([role, name]) => ({ role, name })), website: "" }, i));
+    jobs.forEach((j, i) => add("jobs", j.id, { ...j }, i));
+    testimonials.forEach((t, i) => add("testimonials", `testimonial-${i + 1}`, { ...t }, i));
+    // Same order as on the page: two at the sides, then one in the middle
+    sideClients.forEach((c, i) => add("clients", slugify(c.name), { name: c.name, logo: `/images/clientLogo/${c.logo}`, place: "At the sides" }, i));
+    middleClients.forEach((c, i) => add("clients", slugify(c.name), { name: c.name, logo: `/images/clientLogo/${c.logo}`, place: "In the middle" }, sideClients.length + i));
+    awards.forEach((a, i) => add("awards", slugify(a.name.join(" ")), { name: a.name.join(" "), year: String(a.year) }, i));
+    services.forEach((s, i) => add("services", slugify(s.name), { ...s }, i));
+    faqs.flatMap((f) => f.items.map((item) => ({ question: item.q, answer: item.a, topic: f.topic }))).forEach((q, i) => add("faqs", slugify(q.question), q, i));
+
+    for (const [key, data] of Object.entries(pageData)) {
+      const json = JSON.stringify(clean(data, getPage(key)!.fields, true));
+      run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
+    }
+    db().exec("PRAGMA user_version = 1");
+  });
+  console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
+}

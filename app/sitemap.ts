@@ -1,17 +1,17 @@
 import { MetadataRoute } from 'next';
-import { jobs } from '@/app/data/jobs-data';
-import { projects } from '@/content/projects';
-import { getSortedArticles, toDate } from '@/lib/articles';
+import { getArticles, getJobs, getProjects, isoDate } from '@/lib/content';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = 'force-dynamic';
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://www.griffitystudios.com';
   
   // Get all articles for blog URLs
-  const articles = getSortedArticles();
+  const [articles, projects, jobs] = await Promise.all([getArticles(), getProjects(), getJobs()]);
   
   const blogUrls = articles.map((article) => ({
     url: `${baseUrl}/blogs/${article.slug}`,
-    lastModified: toDate(article.publishedAt) ?? new Date(),
+    lastModified: isoDate(article.publishedAt),
     changeFrequency: 'monthly' as const,
     priority: 0.7,
   }));

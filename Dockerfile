@@ -21,13 +21,14 @@ RUN npm run build
 
 FROM node:24-alpine AS run
 WORKDIR /app
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
+ENV NODE_ENV=production NODE_OPTIONS=--disable-warning=ExperimentalWarning NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 # Files stay owned by root, so the app cannot modify its own code.
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
-# The only writable folder: the resized image cache.
-RUN mkdir -p .next/cache && chown node:node .next/cache
+COPY --from=build /app/scripts ./scripts
+# The only writable folders: the resized image cache, and the data of the admin panel.
+RUN mkdir -p .next/cache data && chown node:node .next/cache data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \

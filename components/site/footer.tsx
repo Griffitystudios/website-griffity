@@ -1,17 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTiktok, FaXTwitter, FaYoutube } from "react-icons/fa6";
-import { services, socials, techBehemoths } from "@/content/site";
+import { getCompany, getServices } from "@/lib/content";
 import { Wordmark } from "./header";
 
-const icons = [
-  { Icon: FaFacebookF, label: "Facebook", href: socials.facebook },
-  { Icon: FaInstagram, label: "Instagram", href: socials.instagram },
-  { Icon: FaTiktok, label: "TikTok", href: socials.tiktok },
-  { Icon: FaYoutube, label: "YouTube", href: socials.youtube },
-  { Icon: FaXTwitter, label: "X", href: socials.x },
-  { Icon: FaLinkedinIn, label: "LinkedIn", href: socials.linkedin },
-];
 
 const policies = [
   { label: "Terms of Service", href: "/terms-of-service" },
@@ -19,7 +11,20 @@ const policies = [
   { label: "Cookie Policy", href: "/cookie-policy" },
 ];
 
-export default function Footer() {
+export default async function Footer() {
+  const { socials, techBehemoths, legalName } = await getCompany();
+  const services = await getServices();
+  const icons = [
+    { Icon: FaFacebookF, label: "Facebook", href: socials.facebook },
+    { Icon: FaInstagram, label: "Instagram", href: socials.instagram },
+    { Icon: FaTiktok, label: "TikTok", href: socials.tiktok },
+    { Icon: FaYoutube, label: "YouTube", href: socials.youtube },
+    { Icon: FaXTwitter, label: "X", href: socials.x },
+    { Icon: FaLinkedinIn, label: "LinkedIn", href: socials.linkedin },
+  ].filter((i) => i.href);
+  // Nepal time, so it changes at midnight here on January 1
+  const year = new Date().toLocaleDateString("en-US", { year: "numeric", timeZone: "Asia/Kathmandu" });
+  const copyright = `© ${year} ${legalName} All Rights Reserved.`;
   return (
     <footer>
       <div className="bg-foot text-ink">
@@ -36,7 +41,7 @@ export default function Footer() {
           <div className="mt-10 hidden justify-between text-[16px] leading-[1.75] xl:flex">
             {services.map((s) => (
               <div key={s.name}>
-                <p className="font-semibold text-label">{s.short ?? s.name}</p>
+                <p className="font-semibold text-label">{s.short || s.name}</p>
                 <ul>{s.items.map((i) => <li key={i}>{i}</li>)}</ul>
               </div>
             ))}
@@ -48,20 +53,18 @@ export default function Footer() {
           <div>
             <div className="flex items-center justify-center gap-5 xl:justify-start">
               <Wordmark className="text-[25px] md:text-[33px]" />
-              <a href={techBehemoths} target="_blank" rel="noopener noreferrer" aria-label="Trusted on TechBehemoths">
+              <a href={techBehemoths || undefined} target="_blank" rel="noopener noreferrer" aria-label="Trusted on TechBehemoths">
                 <Image src="/images/trusted-on-techbehemoths.svg" alt="" width={90} height={49} className="h-[42px] w-auto" />
               </a>
             </div>
-            <p className="mt-2 hidden text-[16px] font-light xl:block"><Copyright /></p>
+            <p className="mt-2 hidden text-[16px] font-light xl:block">{copyright}</p>
           </div>
           <ul className="flex divide-x divide-white/70 whitespace-nowrap text-[13px] font-light md:text-[18px]">
             {policies.map((p) => <li key={p.href} className="px-3 first:pl-0 last:pr-0 md:px-4"><Link href={p.href} className="hover:underline">{p.label}</Link></li>)}
           </ul>
-          <p className="text-[13px] font-light md:text-[15px] xl:hidden"><Copyright /></p>
+          <p className="text-[13px] font-light md:text-[15px] xl:hidden">{copyright}</p>
         </div>
       </div>
     </footer>
   );
 }
-
-const Copyright = () => <>© {new Date().getFullYear()} Griffity Studios Pvt. Ltd. All Rights Reserved.</>;

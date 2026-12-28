@@ -1,6 +1,5 @@
 import Heading from "@/components/site/heading";
 import { Count, InView } from "@/components/site/in-view";
-import { numbers } from "@/content/site";
 
 // The Himalayan ridgeline from Figma. Each number stands on a peak.
 const ridge =
@@ -17,7 +16,9 @@ const line = (top: number, scale: number) => {
 const main = line(176, 1);
 const contours = [[218, 0.87], [262, 0.73], [309, 0.58], [352, 0.45], [394, 0.3]].map(([top, scale]) => line(top, scale));
 
-function Ridge({ from, to, id, className }: { from: number; to: number; id: string; className: string }) {
+type Numbers = { value: string; label: string }[];
+
+function Ridge({ numbers, from, to, id, className }: { numbers: Numbers; from: number; to: number; id: string; className: string }) {
   const [x, width] = from === 0 && to === 6 ? [0, 1440] : from === 0 ? [40, 700] : [712, 700];
   const top = from === 0 && to === 6 ? 40 : 20;
   const height = 500 - top;
@@ -57,18 +58,18 @@ function Ridge({ from, to, id, className }: { from: number; to: number; id: stri
   );
 }
 
-export default function About() {
+export default function About({ white, gold, text, numbers }: { white: string; gold: string; text: string; numbers: Numbers }) {
   return (
     <section id="about" className="overflow-hidden pt-16 md:pt-24 xl:pt-[130px]">
       <InView amount={0.4} className="wrap grid items-end gap-6 md:grid-cols-[auto_1fr] md:gap-12 xl:grid-cols-[1fr_480px]">
-        <Heading label="01-ABOUT US" className="rise" gold="needs a Team,">Every Dream<br /></Heading>
+        <Heading label="01-ABOUT US" className="rise" gold={gold}>{white}<br /></Heading>
         <p className="rise text-[17px] leading-[1.6] md:text-[18px] xl:text-[21px]" style={{ transitionDelay: "180ms" }}>
-          We’re a tech studio from Nepal, creating digital products that mean something, not just to us, but to the people who dreamt it.
+          {text}
         </p>
       </InView>
-      <Ridge id="r1" from={0} to={6} className="mx-auto mt-14 hidden max-w-[1920px] md:block xl:mt-6" />
-      <Ridge id="r2" from={0} to={3} className="mt-2 md:hidden" />
-      <Ridge id="r3" from={3} to={6} className="-mt-6 md:hidden" />
+      <Ridge numbers={numbers} id="r1" from={0} to={6} className="mx-auto mt-14 hidden max-w-[1920px] md:block xl:mt-6" />
+      <Ridge numbers={numbers} id="r2" from={0} to={3} className="mt-2 md:hidden" />
+      <Ridge numbers={numbers} id="r3" from={3} to={6} className="-mt-6 md:hidden" />
     </section>
   );
 }

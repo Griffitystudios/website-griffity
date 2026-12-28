@@ -32,6 +32,10 @@ Nothing here touches the live site. These steps assume Ubuntu or Debian with Doc
 
 Open https://test.griffitystudios.com and sign in with `griffity` and your password.
 
+## Admin panel
+
+See [ADMIN.md](ADMIN.md) for the first account and backups.
+
 ## After every change
 
 ```bash

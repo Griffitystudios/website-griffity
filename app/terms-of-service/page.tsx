@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/site/legal-page";
-import { terms } from "@/content/legal";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Griffity Studios",
@@ -9,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <LegalPage first="Terms of" gold="Service." sections={terms} />;
+  return <LegalPage first="Terms of" gold="Service." policy="terms" />;
 }

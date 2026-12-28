@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { Job } from "@/app/data/jobs-data";
+import type { Job } from "@/lib/content";
 import { ArrowRight, ChevronDown } from "@/components/site/icons";
 
 export default function Jobs({ jobs }: { jobs: Job[] }) {

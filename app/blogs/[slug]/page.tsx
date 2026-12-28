@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Share from "@/components/insights/share";
 import Cover from "@/components/site/cover";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import { prepare } from "@/lib/article-html";
-import { imageRatio } from "@/lib/image-ratio";
-import { getArticleData, getArticles, isoDate, showDate, topicOf } from "@/lib/articles";
+import { img } from "@/lib/cms/media";
+import { getArticle, getArticles, isoDate, movedTo, showDate } from "@/lib/content";
 import { jsonLdHtml } from "@/lib/json-ld";
-
-export const generateStaticParams = () => getArticles().map(({ slug }) => ({ slug }));
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -24,7 +22,7 @@ export async function generateMetadata({
   params,
 }: MetadataProps): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticleData(slug);
+  const article = await getArticle(slug);
 
   if (!article) {
     return {
@@ -93,10 +91,12 @@ export async function generateMetadata({
 
 const ArticlePage = async ({ params }: PageProps) => {
   const { slug } = await params;
-  const article = await getArticleData(slug);
-  const all = getArticles();
+  const article = await getArticle(slug);
+  const all = await getArticles();
 
   if (!article) {
+    const now = movedTo("articles", slug);
+    if (now) permanentRedirect(`/blogs/${now}`);
     notFound();
   }
 
@@ -172,7 +172,8 @@ const ArticlePage = async ({ params }: PageProps) => {
   const at = all.findIndex((a) => a.slug === article.slug);
   const older = all[at + 1];
   const newer = all[at - 1];
-  const ratio = article.imageUrl ? await imageRatio(article.imageUrl) : 1.6;
+  const cover = img(article.imageUrl);
+  const ratio = cover ? cover.width / cover.height : 1.6;
   const { html, headings } = prepare(article.content, article.title);
 
   return (
@@ -192,7 +193,7 @@ const ArticlePage = async ({ params }: PageProps) => {
           {/* Covers often have words on them, so each keeps its own shape instead of being cropped. */}
           <div className="relative overflow-hidden rounded-[16px] md:order-2 md:rounded-[22px]" style={{ aspectRatio: ratio }}><Cover article={article} sizes="(min-width: 768px) 44vw, 100vw" priority className="h-full w-full" /></div>
           <div>
-            <p className="eyebrow">[{topicOf(article).toUpperCase()}]</p>
+            <p className="eyebrow">[{article.topic.toUpperCase()}]</p>
             <h1 className={`mt-3 font-bold tracking-[-0.03em] md:mt-6 ${article.title.length > 58 ? "text-[33px] leading-[1.06] md:text-[38px] xl:text-[56px]" : "text-[43px] leading-[1.02] md:text-[54px] xl:text-[80px]"}`}>{article.title}</h1>
             <p className="mt-4 text-[16px] leading-[1.55] md:mt-7 xl:text-[19px]">By {article.author}<br />Published <time dateTime={isoDate(article.publishedAt)}>{showDate(article.publishedAt)}</time>&nbsp; ·&nbsp; {article.readTime} min read</p>
           </div>

@@ -1,0 +1,39 @@
+# The admin panel
+
+Open `/admin` on the website, for example https://test.griffitystudios.com/admin.
+
+## First admin, or an admin who is locked out
+
+Run this in the website's folder on the server. It prints a link to choose a password.
+
+```bash
+docker compose exec web node scripts/admin-link.mjs you@example.com "Your Name"
+```
+
+Invite everyone else from **People** in the panel.
+
+## Where things are kept
+
+Everything made in the panel is in one Docker volume, `site-data`: the database, uploads, and one database backup a day for 14 days.
+Updating the website does not touch it. **Never run `docker compose down -v`**, because `-v` deletes it.
+
+Copy it to a file you can download and keep somewhere else:
+
+```bash
+docker compose exec -T web tar czf - -C /app data > ~/griffity-backup-$(date +%F).tar.gz
+```
+
+Put a backup back (this replaces what is there now):
+
+```bash
+docker compose stop web
+docker compose run --rm -T --entrypoint sh web -c "rm -rf data/* && tar xzf - -C /app" < ~/griffity-backup-2026-12-28.tar.gz
+docker compose start web
+```
+
+## Good to know
+
+- `content/start/` and `articles/` only fill an empty database on the first start. After that, change content in the panel, not in the code.
+- The panel needs a server that keeps files, like this one. It does not work on Vercel, so the live website has to run from this server when the redesign goes live.
+- What can be edited, and every permission, is listed in `lib/cms/schema.ts`. Add a field there and it appears in the form.
+- Messages from the forms still go to the addresses in `.env`.

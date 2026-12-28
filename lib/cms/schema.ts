@@ -1,0 +1,318 @@
+// What can be edited in the admin panel. The forms, the checks on the server and the
+// permissions all come from this file, so adding a field here adds it everywhere.
+
+export type FieldType =
+  | "text" | "textarea" | "richtext" | "date" | "select" | "switch" | "url" | "email"
+  | "image" | "images" | "video" | "list" | "group" | "article";
+
+export type Field = {
+  name: string;
+  label: string;
+  type: FieldType;
+  help?: string;
+  required?: boolean;
+  placeholder?: string;
+  options?: readonly string[];
+  /** Suggestions for a text field that also accepts other words */
+  suggestions?: readonly string[];
+  max?: number;
+  /** For "group": the fields of each row, and what to call one row */
+  fields?: Field[];
+  item?: string;
+  /** Most rows allowed in a list or group */
+  limit?: number;
+  /** For "image": name of the field that stores which part to keep in view */
+  focus?: string;
+  /** Starts a new block with this title in the form */
+  section?: string;
+  half?: boolean;
+};
+
+export type Collection = {
+  key: string;
+  label: string;
+  one: string;
+  about: string;
+  /** Field used as the name in lists */
+  title: string;
+  subtitle?: string;
+  image?: string;
+  /** Has its own page on the website at this address + slug */
+  path?: string;
+  /** Page to open for a preview when it has no page of its own */
+  shownOn?: string;
+  order: "date" | "manual";
+  fields: Field[];
+};
+
+export type Page = { key: string; label: string; about: string; path: string; group: "Pages" | "Policies" | "Company"; section: SectionKey; fields: Field[] };
+
+const seo: Field[] = [
+  { name: "seoTitle", label: "Title in Google", type: "text", section: "Google", max: 120, help: "Best under 60 letters." },
+  { name: "seoDescription", label: "Text in Google", type: "textarea", max: 320, help: "Best under 155 letters." },
+];
+
+export const topics = ["Tech", "Design", "Branding", "Marketing", "News"] as const;
+export const projectGroups = ["Web & app", "Art & design", "Production", "3D modeling"] as const;
+
+export const collections: Collection[] = [
+  {
+    key: "articles", label: "Articles", one: "article", about: "Shown on Insights. The newest two are also on the homepage.",
+    title: "title", subtitle: "topic", image: "image", path: "/blogs/", order: "date",
+    fields: [
+      { name: "title", label: "Title", type: "text", required: true, max: 200 },
+      { name: "body", label: "Article", type: "richtext", required: true },
+      { name: "image", label: "Cover picture", type: "image", section: "Details" },
+      { name: "topic", label: "Topic", type: "select", options: topics, required: true, half: true },
+      { name: "date", label: "Date", type: "date", required: true, half: true, help: "Pick a later date to publish it on that day." },
+      { name: "author", label: "Written by", type: "text", required: true, half: true, max: 100 },
+      { name: "category", label: "Category", type: "text", half: true, max: 80, help: "Optional. Added to the title in Google." },
+      { name: "tags", label: "Tags", type: "list", item: "tag", limit: 20 },
+      { name: "seoDescription", label: "Text in Google", type: "textarea", section: "Google", max: 600, help: "Best under 155 letters. If empty, the first paragraph is used." },
+    ],
+  },
+  {
+    key: "projects", label: "Portfolio", one: "project", about: "The first one is the big one at the top of the portfolio page.",
+    title: "name", subtitle: "type", image: "image", path: "/portfolio/", order: "manual",
+    fields: [
+      { name: "name", label: "Project name", type: "text", required: true, max: 80 },
+      { name: "gold", label: "Last words in gold", type: "text", half: true, max: 60, help: "For example “Collective” in Sattya Collective. If empty, the last word is gold." },
+      { name: "type", label: "Type", type: "text", required: true, half: true, max: 40, suggestions: ["BRANDING", "WEB & APP", "UI/UX DESIGN", "LOGO DESIGN", "3D RENDERING", "ART & DESIGN", "VIDEO"] },
+      { name: "group", label: "Filter", type: "select", options: projectGroups, required: true, half: true },
+      { name: "home", label: "Show on the homepage", type: "switch", half: true },
+      { name: "summary", label: "One line about it", type: "textarea", max: 220, help: "Who it is for and what it does." },
+      { name: "image", label: "Main picture", type: "image", required: true, focus: "focus", section: "Pictures" },
+      { name: "artwork", label: "Show the whole picture on white", type: "switch", help: "For line art and logos. Photos look better without it." },
+      { name: "pictures", label: "More pictures", type: "images", limit: 20, help: "Shown two in a row." },
+      { name: "client", label: "Client", type: "text", half: true, max: 120, section: "Facts" },
+      { name: "year", label: "Year", type: "text", half: true, max: 20 },
+      { name: "tech", label: "Built with", type: "text", half: true, max: 120 },
+      { name: "website", label: "Website", type: "url", half: true, placeholder: "https://" },
+      { name: "services", label: "Services", type: "list", item: "service", limit: 12 },
+      { name: "brief", label: "The brief", type: "textarea", max: 700, section: "The story", help: "Shown large. Two or three sentences." },
+      { name: "solution", label: "What we built", type: "textarea", max: 3000 },
+      { name: "result", label: "The result", type: "textarea", max: 3000 },
+      { name: "results", label: "Results in numbers", type: "group", item: "number", limit: 3, fields: [
+        { name: "value", label: "Number", type: "text", half: true, max: 12, placeholder: "40%" },
+        { name: "label", label: "What it means", type: "text", half: true, max: 60, placeholder: "more visitors" },
+      ] },
+      { name: "quote", label: "What the client said", type: "textarea", max: 400, section: "Client and team" },
+      { name: "quoteName", label: "Who said it", type: "text", max: 120, placeholder: "Name, role" },
+      { name: "team", label: "Who made it", type: "group", item: "person", limit: 9, fields: [
+        { name: "role", label: "Role", type: "text", half: true, max: 40, placeholder: "DESIGN" },
+        { name: "name", label: "Name", type: "text", half: true, max: 80 },
+      ] },
+      { name: "article", label: "Article about it", type: "article", help: "Adds a “Read the full story” button." },
+    ],
+  },
+  {
+    key: "jobs", label: "Jobs", one: "job", about: "Open jobs on the careers page.",
+    title: "title", subtitle: "location", path: "/careers/apply/", order: "manual",
+    fields: [
+      { name: "title", label: "Job title", type: "text", required: true, max: 80 },
+      { name: "type", label: "Type", type: "text", required: true, half: true, max: 40, suggestions: ["Full-time", "Part-time", "Freelance", "Internship"] },
+      { name: "location", label: "Place", type: "text", required: true, half: true, max: 80, placeholder: "Lalitpur, NP" },
+      { name: "description", label: "One line about it", type: "textarea", required: true, max: 220 },
+      { name: "aboutRole", label: "About the role", type: "textarea", max: 4000 },
+      { name: "responsibilities", label: "Key responsibilities", type: "list", item: "line", limit: 30 },
+      { name: "requirements", label: "Requirements", type: "list", item: "line", limit: 30 },
+    ],
+  },
+  {
+    key: "testimonials", label: "Testimonials", one: "testimonial", about: "“Words from our Clients” on the homepage. The part stays hidden until at least one is published.",
+    title: "name", subtitle: "role", image: "photo", shownOn: "/#testimonials", order: "manual",
+    fields: [
+      { name: "quote", label: "What they said", type: "textarea", required: true, max: 400 },
+      { name: "name", label: "Name", type: "text", required: true, half: true, max: 80 },
+      { name: "role", label: "Role and company", type: "text", half: true, max: 120 },
+      { name: "photo", label: "Photo", type: "image", help: "Square works best." },
+    ],
+  },
+  {
+    key: "clients", label: "Clients", one: "client", about: "Logos that scroll past on the homepage.",
+    title: "name", subtitle: "place", image: "logo", shownOn: "/#clients", order: "manual",
+    fields: [
+      { name: "name", label: "Company name", type: "text", required: true, max: 80 },
+      { name: "logo", label: "Logo", type: "image", required: true, help: "SVG or PNG with a see-through background. It is shown in one colour." },
+      { name: "place", label: "Where on the page", type: "select", options: ["At the sides", "In the middle"], required: true },
+    ],
+  },
+  {
+    key: "awards", label: "Awards", one: "award", about: "Inside the gold leaves at the top of the homepage. The first three are shown.",
+    title: "name", subtitle: "year", shownOn: "/", order: "manual",
+    fields: [
+      { name: "name", label: "Award", type: "text", required: true, max: 60, placeholder: "CUSTOM SOFTWARE DEVELOPMENT", help: "Reads as: BEST … COMPANY 2026. Each word goes on its own line." },
+      { name: "year", label: "Year", type: "text", required: true, max: 4, placeholder: "2026" },
+    ],
+  },
+  {
+    key: "services", label: "Services", one: "service", about: "The list on the homepage and in the footer.",
+    title: "name", subtitle: "text", shownOn: "/#services", order: "manual",
+    fields: [
+      { name: "name", label: "Name", type: "text", required: true, half: true, max: 40 },
+      { name: "short", label: "Short name for the footer", type: "text", half: true, max: 20, help: "Optional." },
+      { name: "text", label: "One line about it", type: "textarea", required: true, max: 160 },
+      { name: "items", label: "What it includes", type: "list", item: "service", limit: 12 },
+    ],
+  },
+  {
+    key: "faqs", label: "Questions", one: "question", about: "The chat on the homepage. The first topic opens by itself.",
+    title: "question", subtitle: "topic", shownOn: "/#faqs", order: "manual",
+    fields: [
+      { name: "question", label: "Question", type: "text", required: true, max: 160 },
+      { name: "answer", label: "Answer", type: "textarea", required: true, max: 900 },
+      { name: "topic", label: "Topic", type: "text", required: true, max: 30, suggestions: ["General", "Process", "Pricing", "Projects"] },
+    ],
+  },
+];
+
+const words = (name: string, label: string, section: string, extra: Field[] = []): Field[] => [
+  { name: `${name}Title`, label: `${label}: white words`, type: "text", half: true, max: 80, section },
+  { name: `${name}Gold`, label: `${label}: gold words`, type: "text", half: true, max: 80 },
+  ...extra,
+];
+
+export const pages: Page[] = [
+  {
+    key: "home", label: "Homepage", about: "Titles, texts, numbers, videos and moving pictures.", path: "/", group: "Pages", section: "pages",
+    fields: [
+      { name: "nightVideo", label: "Night video (dark mode)", type: "video", half: true, section: "Top of the page", help: "MP4, up to 5 MB, no sound needed." },
+      { name: "nightImage", label: "Night picture", type: "image", half: true, help: "Shown while the video loads." },
+      { name: "nightVideoPhone", label: "Night video for phones", type: "video", half: true },
+      { name: "nightImagePhone", label: "Night picture for phones", type: "image", half: true },
+      { name: "dayVideo", label: "Day video (light mode)", type: "video", half: true },
+      { name: "dayImage", label: "Day picture", type: "image", half: true },
+      { name: "dayVideoPhone", label: "Day video for phones", type: "video", half: true },
+      { name: "dayImagePhone", label: "Day picture for phones", type: "image", half: true },
+      ...words("about", "Title", "About us", [
+        { name: "aboutText", label: "Text", type: "textarea", max: 500 },
+        { name: "numbers", label: "Numbers on the mountains", type: "group", item: "number", limit: 6, help: "The drawing has six peaks, so use six numbers.", fields: [
+          { name: "value", label: "Number", type: "text", half: true, max: 6, placeholder: "120" },
+          { name: "label", label: "Label", type: "text", half: true, max: 20, placeholder: "PROJECTS +" },
+        ] },
+      ]),
+      ...words("services", "Title", "Services"),
+      { name: "film1", label: "First strip", type: "images", limit: 14, section: "Film strips" },
+      { name: "film2", label: "Second strip", type: "images", limit: 14 },
+      ...words("portfolio", "Title", "Portfolio"),
+      ...words("testimonials", "Title", "Testimonials"),
+      ...words("insights", "Title", "Insights", [{ name: "insightsText", label: "Text", type: "textarea", max: 200 }]),
+      ...words("faqs", "Title", "Questions", [{ name: "faqsText", label: "Text", type: "textarea", max: 200 }]),
+      ...words("consultation", "Title", "Contact form"),
+      ...seo,
+    ],
+  },
+  {
+    key: "portfolioPage", label: "Portfolio page", about: "Title, text and “How we work”.", path: "/portfolio", group: "Pages", section: "pages",
+    fields: [
+      ...words("page", "Title", "Top of the page", [{ name: "intro", label: "Text", type: "textarea", max: 200 }]),
+      { name: "stepsTitle", label: "Title", type: "text", max: 80, section: "How we work" },
+      { name: "steps", label: "Steps", type: "group", item: "step", limit: 8, fields: [
+        { name: "title", label: "Name", type: "text", max: 40 },
+        { name: "text", label: "Text", type: "textarea", max: 200 },
+      ] },
+      ...seo,
+    ],
+  },
+  {
+    key: "insightsPage", label: "Insights page", about: "Title and text above the articles.", path: "/blogs", group: "Pages", section: "pages",
+    fields: [...words("page", "Title", "Top of the page", [{ name: "intro", label: "Text", type: "textarea", max: 200 }]), ...seo],
+  },
+  {
+    key: "careersPage", label: "Careers page", about: "Photos and texts around the open jobs.", path: "/careers", group: "Pages", section: "careers",
+    fields: [
+      { name: "heroImage", label: "Main photo", type: "image", half: true, section: "Top of the page" },
+      { name: "heroImagePhone", label: "Main photo for phones", type: "image", half: true, help: "Tall works best." },
+      { name: "heroTitle", label: "First line", type: "text", half: true, max: 40 },
+      { name: "heroScript", label: "Handwritten line", type: "text", half: true, max: 40 },
+      { name: "heroText", label: "Small text", type: "text", max: 120 },
+      { name: "storyStart", label: "Title: start", type: "text", max: 120, section: "Our story" },
+      { name: "storyGold", label: "Title: gold words", type: "text", max: 120 },
+      { name: "storyEnd", label: "Title: end", type: "text", max: 120 },
+      { name: "storyText", label: "Text", type: "textarea", max: 700 },
+      { name: "photo1", label: "First photo", type: "image", focus: "photo1Focus", half: true, section: "Photos" },
+      { name: "photo2", label: "Second photo", type: "image", focus: "photo2Focus", half: true },
+      { name: "photosText", label: "Words between the photos", type: "text", max: 60 },
+      { name: "noJobs", label: "Text when there are no open jobs", type: "textarea", max: 200, section: "Jobs" },
+      { name: "mailText", label: "Text above the email", type: "text", max: 120 },
+      ...seo,
+    ],
+  },
+  ...(["terms", "privacy", "cookies"] as const).map((key): Page => ({
+    key,
+    label: { terms: "Terms of Service", privacy: "Privacy Policy", cookies: "Cookie Policy" }[key],
+    about: "Ask a lawyer to check changes before you publish.",
+    path: { terms: "/terms-of-service", privacy: "/privacy-policy", cookies: "/cookie-policy" }[key],
+    group: "Policies", section: "policies",
+    fields: [
+      { name: "updated", label: "Last updated", type: "text", max: 40, placeholder: "December 28, 2026" },
+      { name: "sections", label: "Sections", type: "group", item: "section", limit: 40, fields: [
+        { name: "title", label: "Title", type: "text", max: 120 },
+        { name: "body", label: "Text", type: "richtext" },
+      ] },
+    ],
+  })),
+  {
+    key: "company", label: "Company details", about: "Contact details, social media and the menu, used on every page.", path: "/#contact-us", group: "Company", section: "company",
+    fields: [
+      { name: "legalName", label: "Company name in the footer", type: "text", required: true, max: 100, section: "Contact", help: "The year in front of it changes by itself every January 1." },
+      { name: "email", label: "Email", type: "email", required: true, half: true, help: "Shown on the website. Messages from the form still go to the address set on the server." },
+      { name: "careersEmail", label: "Careers email", type: "email", required: true, half: true },
+      { name: "phones", label: "Phone numbers", type: "list", item: "number", limit: 4 },
+      { name: "address", label: "Address", type: "text", required: true, half: true, max: 120 },
+      { name: "map", label: "Google Maps link", type: "url", half: true },
+      { name: "hours", label: "Opening hours", type: "text", max: 120 },
+      ...(["facebook", "instagram", "tiktok", "youtube", "x", "linkedin", "whatsapp"] as const).map((name, i): Field => ({
+        name, label: { facebook: "Facebook", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", x: "X", linkedin: "LinkedIn", whatsapp: "WhatsApp" }[name], type: "url", half: true,
+        ...(i ? {} : { section: "Social media", help: "Leave a link empty to hide its icon." }),
+      })),
+      { name: "techBehemoths", label: "TechBehemoths", type: "url", half: true, help: "Also opens when someone clicks the awards." },
+      { name: "menu", label: "Menu", type: "group", item: "link", limit: 8, section: "Menu", fields: [
+        { name: "label", label: "Name", type: "text", half: true, max: 30 },
+        { name: "href", label: "Address", type: "url", half: true, placeholder: "/portfolio" },
+      ] },
+    ],
+  },
+];
+
+export const getCollection = (key: string) => collections.find((c) => c.key === key);
+export const getPage = (key: string) => pages.find((p) => p.key === key);
+
+/** Fields that are stored but not shown on their own (the part of a picture to keep in view) */
+export const extraFields = (fields: Field[]) => fields.flatMap((f) => (f.focus ? [f.focus] : []));
+
+// ----- Permissions -----
+
+export const sections = [
+  { key: "articles", label: "Articles" },
+  { key: "projects", label: "Portfolio" },
+  { key: "jobs", label: "Jobs" },
+  { key: "testimonials", label: "Testimonials" },
+  { key: "clients", label: "Clients" },
+  { key: "awards", label: "Awards" },
+  { key: "services", label: "Services" },
+  { key: "faqs", label: "Questions" },
+  { key: "pages", label: "Homepage, Portfolio and Insights pages" },
+  { key: "careers", label: "Careers page" },
+  { key: "policies", label: "Policies" },
+  { key: "company", label: "Company details and menu" },
+  { key: "media", label: "Pictures and videos" },
+] as const;
+export type SectionKey = (typeof sections)[number]["key"];
+
+export const levels = [
+  { value: 0, label: "No access", about: "Does not see it" },
+  { value: 1, label: "Can write drafts", about: "Someone else has to publish" },
+  { value: 2, label: "Can publish", about: "Changes go live" },
+  { value: 3, label: "Can publish and delete", about: "Everything" },
+] as const;
+export type Level = 0 | 1 | 2 | 3;
+export type Permissions = Partial<Record<SectionKey, Level>>;
+
+const every = (level: Level) => Object.fromEntries(sections.map((s) => [s.key, level])) as Permissions;
+export const startRoles: { name: string; about: string; admin?: boolean; permissions: Permissions }[] = [
+  { name: "Admin", about: "Everything, including people and roles.", admin: true, permissions: every(3) },
+  { name: "Editor", about: "Publishes everything on the website, but cannot manage people.", permissions: { ...every(3), policies: 1, company: 2 } },
+  { name: "HR", about: "Jobs and the careers page.", permissions: { jobs: 3, careers: 2, media: 1 } },
+  { name: "Staff", about: "Writes drafts. An editor or admin publishes them.", permissions: { articles: 1, projects: 1, testimonials: 1, media: 1 } },
+];

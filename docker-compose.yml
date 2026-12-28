@@ -20,6 +20,8 @@ services:
       - /tmp
     volumes:
       - image-cache:/app/.next/cache
+      # Everything made in the admin panel: database, uploads and daily backups. Never delete this one.
+      - site-data:/app/data
     cap_drop:
       - ALL
     security_opt:
@@ -33,4 +35,5 @@ services:
         max-file: "3"
 
 volumes:
+  site-data:
   image-cache:

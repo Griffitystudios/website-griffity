@@ -4,11 +4,9 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "@/components/site/icons";
 import { InView } from "@/components/site/in-view";
-import { ready, testimonials, type Testimonial } from "@/content/site";
+import type { Testimonial, Title } from "@/lib/content";
 
-const list = testimonials.filter((t) => ready(t.quote));
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
-const wrap = (i: number) => ((i % list.length) + list.length) % list.length;
 
 // How far along the curve each step from the middle sits, and how big and strong the head is there
 const steps = [
@@ -66,7 +64,8 @@ function Head({ who, position, first, onClick }: { who: Testimonial; position: n
   );
 }
 
-export default function Testimonials() {
+export default function Testimonials({ title, list }: { title: Title; list: Testimonial[] }) {
+  const wrap = (i: number) => ((i % list.length) + list.length) % list.length;
   // `turn` is where we are going, `at` is where the heads are right now
   const [turn, setTurn] = useState(0);
   const [at, setAt] = useState(0);
@@ -96,7 +95,7 @@ export default function Testimonials() {
     <section id="testimonials" className="relative overflow-hidden pt-28 text-center md:pt-40 xl:pt-[210px]">
       <InView amount={0.5}>
       <p className="eyebrow rise">[05-TESTIMONIALS]</p>
-      <h2 className="title rise mt-1 md:mt-2" style={delay(120)}>Words from <br className="md:hidden" />our <span className="text-gold">Clients.</span></h2>
+      <h2 className="title rise mt-1 md:mt-2" style={delay(120)}>{title.white} <br className="md:hidden" /><span className="text-gold">{title.gold}</span></h2>
       </InView>
       <InView amount={0.4}>
       <div className="relative left-1/2 mt-10 h-[215px] w-[760px] -translate-x-1/2 md:mt-14 md:h-[245px] md:w-full md:min-w-[1100px]">
@@ -112,7 +111,7 @@ export default function Testimonials() {
         {/* All quotes share one space, so the page never jumps when they have different lengths */}
         <div className="rise grid" style={delay(700)} aria-live="polite">
           {list.map((t, i) => (
-            <blockquote key={t.name} aria-hidden={i !== active} className={`col-start-1 row-start-1 mx-auto max-w-[880px] self-center text-[25px] font-medium leading-[1.35] tracking-[-0.01em] transition-[opacity,transform,filter,visibility] duration-500 md:text-[34px] xl:text-[42px] ${i === active ? "delay-300" : "invisible translate-y-3 opacity-0 blur-[6px]"}`}>“{t.quote}”</blockquote>
+            <blockquote key={i} aria-hidden={i !== active} className={`col-start-1 row-start-1 mx-auto max-w-[880px] self-center text-[25px] font-medium leading-[1.35] tracking-[-0.01em] transition-[opacity,transform,filter,visibility] duration-500 md:text-[34px] xl:text-[42px] ${i === active ? "delay-300" : "invisible translate-y-3 opacity-0 blur-[6px]"}`}>“{t.quote}”</blockquote>
           ))}
         </div>
         <div style={delay(850)} className="rise mx-auto mt-8 flex max-w-[440px] items-center justify-between md:mt-10">
@@ -120,7 +119,7 @@ export default function Testimonials() {
           <button type="button" aria-label="Move left" onClick={() => setTurn(turn - 1)} className={arrow}><ChevronLeft /></button>
           <div className="grid">
             {list.map((t, i) => (
-              <p key={t.name} aria-hidden={i !== active} className={`col-start-1 row-start-1 text-[18px] font-semibold transition-[opacity,visibility] duration-500 md:text-[22px] ${i === active ? "delay-300" : "invisible opacity-0"}`}>{t.name}<span className="block text-[14px] font-normal text-label md:text-[17px]">{t.role}</span></p>
+              <p key={i} aria-hidden={i !== active} className={`col-start-1 row-start-1 text-[18px] font-semibold transition-[opacity,visibility] duration-500 md:text-[22px] ${i === active ? "delay-300" : "invisible opacity-0"}`}>{t.name}<span className="block text-[14px] font-normal text-label md:text-[17px]">{t.role}</span></p>
             ))}
           </div>
           <button type="button" aria-label="Move right" onClick={() => setTurn(turn + 1)} className={arrow}><ChevronRight /></button>

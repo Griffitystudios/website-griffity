@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { contact, tel } from "@/content/site";
+import { tel } from "@/content/site";
+import { useCompany } from "./company";
 import { Captcha, Field, FileDrop, Send, useSend } from "./form";
 import Heading from "./heading";
 import { InView } from "./in-view";
@@ -21,13 +22,14 @@ function LocalTime() {
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
 
 /** "Book a free Consultation": contact details and the form. Used on the homepage and portfolio pages. */
-export default function Consultation({ label = "GET IN TOUCH" }: { label?: string }) {
+export default function Consultation({ label = "GET IN TOUCH", white = "Book a free", gold = "Consultation." }: { label?: string; white?: string; gold?: string }) {
+  const contact = useCompany();
   const { status, send, captcha } = useSend("/api/message");
   const small = "block text-[13px] text-label md:text-[15px] xl:text-[17px]";
   return (
     <section id="consultation">
       <InView amount={0.35} className="wrap grid gap-x-16 gap-y-9 pb-16 pt-24 md:gap-y-12 md:pb-24 md:pt-36 xl:pt-[150px] xl:grid-cols-[494px_1fr] xl:grid-rows-[auto_1fr]">
-      <Heading label={label} gold="Consultation." className="rise xl:pt-[70px]">Book a free<br /></Heading>
+      <Heading label={label} gold={gold} className="rise xl:pt-[70px]">{white}<br /></Heading>
       <form onSubmit={send} className="space-y-1 md:space-y-7 xl:col-start-2 xl:row-span-2 xl:row-start-1">
         <div className="rise" style={delay(150)}><Field label="I'M" short="I'M" name="fullName" placeholder="JOHN SMITH" autoComplete="name" required maxLength={200} /></div>
         <div style={delay(270)} className="rise space-y-1 md:grid md:grid-cols-2 md:gap-7 md:space-y-0">
@@ -45,7 +47,7 @@ export default function Consultation({ label = "GET IN TOUCH" }: { label?: strin
         </div>
       </form>
       <address id="contact-us" className="scroll-mt-[120px] grid grid-cols-2 gap-x-4 gap-y-5 text-[15px] not-italic leading-[1.45] md:text-[21px] xl:flex xl:flex-col xl:gap-6 xl:text-[24px]">
-        <a href={contact.map} target="_blank" rel="noopener noreferrer" style={delay(200)} className="rise hover:text-label"><span className={small}>VISIT US</span>{contact.address}</a>
+        <a href={contact.map || undefined} target="_blank" rel="noopener noreferrer" style={delay(200)} className="rise hover:text-label"><span className={small}>VISIT US</span>{contact.address}</a>
         <div style={delay(320)} className="rise"><span className={small}>CALL US</span>{contact.phones.map((phone) => <a key={phone} href={tel(phone)} className="block w-fit whitespace-nowrap hover:text-label">{phone}</a>)}</div>
         <a href={`mailto:${contact.email}`} style={delay(440)} className="rise hover:text-label"><span className={small}>EMAIL</span><span className="max-md:text-[14px]">{contact.email}</span></a>
         <div className="rise" style={delay(560)}><span className={small}>LOCAL TIME</span><LocalTime /></div>

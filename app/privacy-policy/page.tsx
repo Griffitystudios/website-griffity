@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/site/legal-page";
-import { privacy } from "@/content/legal";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Griffity Studios",
@@ -9,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <LegalPage first="Privacy" gold="Policy." sections={privacy} />;
+  return <LegalPage first="Privacy" gold="Policy." policy="privacy" />;
 }

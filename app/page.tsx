@@ -12,9 +12,10 @@ import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import Loader from "@/components/site/loader";
+import { getAwards, getClients, getCompany, getFaqs, getHome, getProjects, getServices, getTestimonials } from "@/lib/content";
 import { jsonLdHtml } from "@/lib/json-ld";
 
-export const metadata: Metadata = {
+const base: Metadata = {
   title: "Griffity Studios | Creative Branding & Web Development Nepal",
   description: "Creative agency in Nepal specializing in branding, web design, video production, and digital marketing. Award-winning solutions to transform your brand.",
   keywords: [
@@ -76,7 +77,13 @@ export const metadata: Metadata = {
   },
 };
 
-const Page = () => {
+export async function generateMetadata(): Promise<Metadata> {
+  const { title, description } = (await getHome()).seo;
+  return { ...base, title, description };
+}
+
+const Page = async () => {
+  const [home, awards, services, projects, clients, testimonials, faqs, company] = await Promise.all([getHome(), getAwards(), getServices(), getProjects(), getClients(), getTestimonials(), getFaqs(), getCompany()]);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -129,16 +136,16 @@ const Page = () => {
       <Loader />
       <Header />
       <main className="overflow-x-clip">
-        <Hero />
-        <About />
-        <Services />
-        <FilmStrips />
-        <Portfolio />
-        <Clients />
-        <Testimonials />
+        <Hero night={home.night} day={home.day} awards={awards} link={company.techBehemoths} />
+        <About {...home.about} />
+        <Services title={home.services} services={services} />
+        <FilmStrips strips={home.film} />
+        <Portfolio title={home.portfolio} works={projects.filter((p) => p.home)} />
+        <Clients {...clients} />
+        <Testimonials title={home.testimonials} list={testimonials} />
         <Insights />
-        <Faqs />
-        <Consultation label="08-GET IN TOUCH" />
+        <Faqs {...home.faqs} faqs={faqs} />
+        <Consultation label="08-GET IN TOUCH" {...home.consultation} />
       </main>
       <Footer />
     </>

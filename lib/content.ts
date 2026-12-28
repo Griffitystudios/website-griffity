@@ -1,0 +1,164 @@
+import "server-only";
+import { draftMode } from "next/headers";
+import { cache } from "react";
+import { ready } from "@/content/site";
+import { currentUser } from "@/lib/admin/auth";
+import type { ArticleItem } from "@/types";
+import type { Data } from "./cms/clean";
+import { one } from "./cms/db";
+import { img, type Img } from "./cms/media";
+import { getItem, getPageRow, listItems } from "./cms/store";
+
+// Everything the public pages show comes through here. Visitors only ever get published content.
+// People who press "Preview" in the admin panel see drafts too.
+
+export const isPreview = cache(async () => {
+  try {
+    return (await draftMode()).isEnabled && (await currentUser()) !== null;
+  } catch {
+    return false; // outside a page, for example in the sitemap
+  }
+});
+
+const s = (v: unknown) => (typeof v === "string" ? v : "");
+const list = <T = string>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
+
+const entries = cache(async (collection: string) => {
+  const preview = await isPreview();
+  return listItems(collection).flatMap((i) => (preview ? [{ id: i.id, slug: i.slug, data: i.draft }] : i.live ? [{ id: i.id, slug: i.liveSlug!, data: i.live }] : []));
+});
+const page = cache(async (key: string): Promise<Data> => {
+  const row = getPageRow(key);
+  return (row && ((await isPreview()) ? row.draft : row.live)) ?? {};
+});
+
+/** Where a page lives now, when its address was changed in the admin panel. */
+export function movedTo(collection: string, slug: string): string | null {
+  const old = one<{ item_id: number }>("SELECT item_id FROM old_addresses WHERE collection = ? AND slug = ?", collection, slug);
+  return (old && getItem(collection, old.item_id)?.liveSlug) || null;
+}
+
+// ----- Company details, on every page -----
+
+export type Company = { legalName: string; email: string; careersEmail: string; phones: string[]; address: string; map: string; hours: string; techBehemoths: string; menu: { label: string; href: string }[]; socials: Record<"facebook" | "instagram" | "tiktok" | "youtube" | "x" | "linkedin" | "whatsapp", string> };
+export const getCompany = cache(async (): Promise<Company> => {
+  const d = await page("company");
+  return {
+    legalName: s(d.legalName), email: s(d.email), careersEmail: s(d.careersEmail), phones: list(d.phones), address: s(d.address), map: s(d.map), hours: s(d.hours), techBehemoths: s(d.techBehemoths), menu: list(d.menu),
+    socials: { facebook: s(d.facebook), instagram: s(d.instagram), tiktok: s(d.tiktok), youtube: s(d.youtube), x: s(d.x), linkedin: s(d.linkedin), whatsapp: s(d.whatsapp) },
+  };
+});
+
+// ----- Pages -----
+
+export type Title = { white: string; gold: string };
+const title = (d: Data, name: string): Title => ({ white: s(d[`${name}Title`]), gold: s(d[`${name}Gold`]) });
+export type Scene = { video: string; image: string; videoPhone: string; imagePhone: string };
+const scene = (d: Data, name: string): Scene => ({ video: s(d[`${name}Video`]), image: s(d[`${name}Image`]), videoPhone: s(d[`${name}VideoPhone`]) || s(d[`${name}Video`]), imagePhone: s(d[`${name}ImagePhone`]) || s(d[`${name}Image`]) });
+const seo = (d: Data) => ({ title: s(d.seoTitle), description: s(d.seoDescription) });
+
+export const getHome = cache(async () => {
+  const d = await page("home");
+  return {
+    night: scene(d, "night"), day: scene(d, "day"),
+    about: { ...title(d, "about"), text: s(d.aboutText), numbers: list<{ value: string; label: string }>(d.numbers) },
+    services: title(d, "services"), portfolio: title(d, "portfolio"), testimonials: title(d, "testimonials"), consultation: title(d, "consultation"),
+    insights: { ...title(d, "insights"), text: s(d.insightsText) },
+    faqs: { ...title(d, "faqs"), text: s(d.faqsText) },
+    film: [list(d.film1), list(d.film2)].map((strip) => strip.map(img).filter((x): x is Img => Boolean(x))),
+    seo: seo(d),
+  };
+});
+export const getPortfolioPage = cache(async () => {
+  const d = await page("portfolioPage");
+  return { title: title(d, "page"), intro: s(d.intro), stepsTitle: s(d.stepsTitle), steps: list<{ title: string; text: string }>(d.steps), seo: seo(d) };
+});
+export const getInsightsPage = cache(async () => {
+  const d = await page("insightsPage");
+  return { title: title(d, "page"), intro: s(d.intro), seo: seo(d) };
+});
+export const getCareersPage = cache(async () => {
+  const d = await page("careersPage");
+  const text = Object.fromEntries(["heroTitle", "heroScript", "heroText", "storyStart", "storyGold", "storyEnd", "storyText", "photosText", "noJobs", "mailText", "photo1Focus", "photo2Focus"].map((k) => [k, s(d[k])]));
+  return { ...(text as Record<"heroTitle" | "heroScript" | "heroText" | "storyStart" | "storyGold" | "storyEnd" | "storyText" | "photosText" | "noJobs" | "mailText" | "photo1Focus" | "photo2Focus", string>), heroImage: img(d.heroImage), heroImagePhone: img(d.heroImagePhone) ?? img(d.heroImage), photo1: img(d.photo1), photo2: img(d.photo2), seo: seo(d) };
+});
+export const getPolicy = async (key: "terms" | "privacy" | "cookies") => {
+  const d = await page(key);
+  return { updated: s(d.updated), sections: list<{ title: string; body: string }>(d.sections) };
+};
+
+// ----- Lists -----
+
+export type Project = {
+  slug: string; name: string; lines: [string, string]; type: string; group: string; home: boolean; summary: string; image: Img; focus: string; artwork: boolean; pictures: Img[];
+  client: string; year: string; tech: string; website: string; services: string[]; brief: string; solution: string; result: string; results: { value: string; label: string }[]; quote: string; quoteName: string; team: { role: string; name: string }[]; article: string;
+};
+export const getProjects = cache(async (): Promise<Project[]> => {
+  const articles = new Set((await entries("articles")).map((a) => a.slug));
+  return (await entries("projects")).flatMap(({ slug, data: d }) => {
+    const image = img(d.image);
+    if (!image) return []; // a draft without its main picture cannot be shown yet
+    const name = s(d.name);
+    const gold = s(d.gold) && name.endsWith(s(d.gold)) && s(d.gold) !== name ? s(d.gold) : name.includes(" ") ? name.split(" ").pop()! : "";
+    return [{
+      slug, name, lines: gold ? [name.slice(0, -gold.length).trim(), gold] : ["", name], type: s(d.type).toUpperCase(), group: s(d.group), home: d.home === true, summary: s(d.summary), image, focus: s(d.focus) || "50% 50%", artwork: d.artwork === true,
+      pictures: list(d.pictures).map(img).filter((x): x is Img => Boolean(x)), client: s(d.client), year: s(d.year), tech: s(d.tech), website: s(d.website), services: list(d.services), brief: s(d.brief), solution: s(d.solution), result: s(d.result),
+      results: list(d.results), quote: s(d.quote), quoteName: s(d.quoteName), team: list(d.team), article: articles.has(s(d.article)) ? s(d.article) : "",
+    }];
+  });
+});
+
+export type Job = { id: string; title: string; type: string; location: string; description: string; aboutRole: string; responsibilities: string[]; requirements: string[] };
+export const getJobs = cache(async (): Promise<Job[]> =>
+  (await entries("jobs")).map(({ slug, data: d }) => ({ id: slug, title: s(d.title), type: s(d.type), location: s(d.location), description: s(d.description), aboutRole: s(d.aboutRole), responsibilities: list(d.responsibilities), requirements: list(d.requirements) })));
+
+export type Testimonial = { quote: string; name: string; role: string; photo?: Img };
+export const getTestimonials = cache(async (): Promise<Testimonial[]> =>
+  (await entries("testimonials")).map(({ data: d }) => ({ quote: s(d.quote), name: s(d.name), role: s(d.role), photo: img(d.photo) })).filter((t) => ready(t.quote)));
+
+export type Client = { name: string; logo: string };
+export const getClients = cache(async () => {
+  const clients = (await entries("clients")).map(({ data: d }) => ({ name: s(d.name).toUpperCase(), logo: s(d.logo), middle: d.place === "In the middle" })).filter((c) => c.logo);
+  return { side: clients.filter((c) => !c.middle), middle: clients.filter((c) => c.middle) };
+});
+
+export const getAwards = cache(async () => (await entries("awards")).slice(0, 3).map(({ data: d }) => ({ lines: s(d.name).toUpperCase().split(" ").filter(Boolean), year: s(d.year) })));
+
+export type Service = { name: string; short: string; text: string; items: string[] };
+export const getServices = cache(async (): Promise<Service[]> => (await entries("services")).map(({ data: d }) => ({ name: s(d.name).toUpperCase(), short: s(d.short).toUpperCase(), text: s(d.text), items: list(d.items).map((i) => i.toUpperCase()) })));
+
+export type Faqs = { topic: string; items: { q: string; a: string }[] }[];
+export const getFaqs = cache(async (): Promise<Faqs> => {
+  const groups: Faqs = [];
+  for (const { data: d } of await entries("faqs")) {
+    const topic = s(d.topic) || "General";
+    let group = groups.find((g) => g.topic === topic);
+    if (!group) groups.push((group = { topic, items: [] }));
+    group.items.push({ q: s(d.question), a: s(d.answer) });
+  }
+  return groups;
+});
+
+// ----- Articles -----
+
+export type Article = ArticleItem & { content: string };
+const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#(?:x([\da-f]+)|(\d+));/gi, (_, h, n) => String.fromCodePoint(h ? parseInt(h, 16) : Number(n))).replace(/\s+/g, " ").trim();
+const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" });
+
+export const getArticles = cache(async (): Promise<Article[]> => {
+  const preview = await isPreview();
+  const now = today();
+  return (await entries("articles"))
+    .filter(({ data: d }) => preview || s(d.date) <= now) // a later date publishes itself on that day
+    .map(({ id, slug, data: d }) => {
+      const content = s(d.body);
+      const first = [...content.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1])).find(Boolean) ?? "";
+      const url = s(d.image);
+      return { id: String(id), slug, title: s(d.title), excerpt: first, description: s(d.seoDescription) || undefined, publishedAt: s(d.date) || now, author: s(d.author), readTime: Math.max(1, Math.round(plain(content).split(" ").length / 200)), tags: list(d.tags), imageUrl: url || undefined, category: s(d.category), topic: s(d.topic) || "News", content };
+    })
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || Number(b.id) - Number(a.id));
+});
+export const getArticle = async (slug: string) => (await getArticles()).find((a) => a.slug === slug) ?? null;
+
+export const showDate = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+export const isoDate = (day: string) => new Date(`${day}T00:00:00Z`).toISOString();

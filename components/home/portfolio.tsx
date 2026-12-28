@@ -6,9 +6,8 @@ import { useRef, useState } from "react";
 import Heading from "@/components/site/heading";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from "@/components/site/icons";
 import { InView } from "@/components/site/in-view";
-import { getProject } from "@/content/projects";
+import type { Project, Title } from "@/lib/content";
 
-const works = ["eureka-traders", "griffity-magazine", "aitc-international", "wardrobe-app", "mystique-kathmandu", "griffity-calendar-2024"].map((slug) => getProject(slug)!);
 
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
 
@@ -16,17 +15,18 @@ const Go = () => (
   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gold text-navy md:h-16 md:w-16"><ArrowUpRight /></span>
 );
 
-export default function Portfolio() {
+export default function Portfolio({ title, works }: { title: Title; works: Project[] }) {
   const [open, setOpen] = useState(0);
   const [slide, setSlide] = useState(0);
   const strip = useRef<HTMLUListElement>(null);
   const move = (by: number) => setOpen((open + by + works.length) % works.length);
   const round = "flex h-[52px] w-[52px] items-center justify-center rounded-full border border-line hover:border-gold hover:text-label xl:h-[60px] xl:w-[60px]";
 
+  if (!works.length) return null;
   return (
     <section id="portfolio" className="pt-10 md:pt-12">
       <InView amount={0.5} className="wrap flex items-end justify-between">
-        <Heading label="03-PORTFOLIO" className="rise" gold="Griffity,">Built by <br className="md:hidden" /></Heading>
+        <Heading label="03-PORTFOLIO" className="rise" gold={title.gold}>{title.white} <br className="md:hidden" /></Heading>
         <div className="rise hidden gap-3.5 md:flex" style={delay(200)}>
           <button type="button" aria-label="Previous project" onClick={() => move(-1)} className={round}><ChevronLeft /></button>
           <button type="button" aria-label="Next project" onClick={() => move(1)} className={round}><ChevronRight /></button>
@@ -39,7 +39,7 @@ export default function Portfolio() {
           const isOpen = i === open;
           return (
             <div key={p.slug} className={`deal relative overflow-hidden rounded-[22px] text-white transition-[flex-grow] duration-500 ease-out ${isOpen ? "grow-[5.4]" : "grow"}`} style={{ flexBasis: 0, ...delay(i * 130) }}>
-              <Image src={p.image} alt="" fill sizes="600px" placeholder="blur" className="object-cover" style={{ objectPosition: p.focus }} />
+              <Image src={p.image} alt="" fill sizes="600px" placeholder={p.image.blurDataURL ? "blur" : "empty"} className="object-cover" style={{ objectPosition: p.focus }} />
               <div className={`absolute inset-0 transition-colors duration-500 ${isOpen ? "bg-gradient-to-t from-[#04121acc] via-transparent to-transparent" : "bg-[#0412198c]"}`} />
               {isOpen ? (
                 <Link href={`/portfolio/${p.slug}`} className="absolute inset-0 flex items-end justify-between gap-4 p-6 xl:p-8">
@@ -70,7 +70,7 @@ export default function Portfolio() {
       >
         {works.map((p, i) => (
           <li key={p.slug} style={delay(i * 160)} className="deal relative h-[340px] w-[286px] shrink-0 snap-start overflow-hidden rounded-[22px] text-white">
-            <Image src={p.image} alt="" fill sizes="286px" placeholder="blur" className="object-cover" style={{ objectPosition: p.focus }} />
+            <Image src={p.image} alt="" fill sizes="286px" placeholder={p.image.blurDataURL ? "blur" : "empty"} className="object-cover" style={{ objectPosition: p.focus }} />
             <Link href={`/portfolio/${p.slug}`} className="absolute inset-0 flex items-end justify-between gap-3 bg-gradient-to-t from-[#04121acc] via-transparent to-transparent p-4">
               <span><span className="block text-[13px] font-medium text-gold">{p.type}</span><span className="block text-[23px] font-medium leading-tight">{p.name}</span></span>
               <Go />

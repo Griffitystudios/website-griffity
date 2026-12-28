@@ -10,6 +10,7 @@ export interface ArticleItem {
   imageUrl?: string
   slug: string
   category?: string
+  topic: string
 }
 
 export interface BlogCategory {

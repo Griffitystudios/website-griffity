@@ -3,19 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { contact, menu, socials, tel } from "@/content/site";
+import { tel } from "@/content/site";
+import { useCompany } from "./company";
 import { montserrat } from "@/fonts";
 import { Close, LogoMark, MenuIcon } from "./icons";
 import { markOpened } from "./loader";
 import { ThemeToggle } from "./theme";
 
 const CONSULTATION = "/#consultation";
-const socialLinks = [
-  ["Instagram", socials.instagram],
-  ["TikTok", socials.tiktok],
-  ["LinkedIn", socials.linkedin],
-  ["WhatsApp", socials.whatsapp],
-];
 
 export const Wordmark = ({ className = "" }: { className?: string }) => (
   <span className={`${montserrat.className} whitespace-nowrap ${className}`}>
@@ -30,6 +25,9 @@ type Props = {
 };
 
 export default function Header({ icons = "ink", logo = "gold" }: Props) {
+  const contact = useCompany();
+  const { menu, socials } = contact;
+  const socialLinks = [["Instagram", socials.instagram], ["TikTok", socials.tiktok], ["LinkedIn", socials.linkedin], ["WhatsApp", socials.whatsapp]].filter(([, href]) => href);
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();

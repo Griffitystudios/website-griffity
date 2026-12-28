@@ -4,14 +4,14 @@ import { useState } from "react";
 import Heading from "@/components/site/heading";
 import { ArrowRight } from "@/components/site/icons";
 import { InView } from "@/components/site/in-view";
-import { services } from "@/content/site";
+import type { Service, Title } from "@/lib/content";
 
-export default function Services() {
+export default function Services({ title, services }: { title: Title; services: Service[] }) {
   const [open, setOpen] = useState(0);
   return (
     <section id="services" className="wrap pt-14 md:pt-20">
       <InView amount={0.15}>
-      <Heading label="02-OUR SERVICES" className="rise" gold="Life,">Bringing <br className="md:hidden" />vision to </Heading>
+      <Heading label="02-OUR SERVICES" className="rise" gold={title.gold}>{title.white.split(" ")[0]} <br className="md:hidden" />{title.white.split(" ").slice(1).join(" ")} </Heading>
       <ul className="line-end mt-8 md:mt-11">
         {services.map((s, i) => {
           const isOpen = open === i;

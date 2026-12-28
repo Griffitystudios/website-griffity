@@ -3,8 +3,7 @@ import type { NextConfig } from "next";
 const isTestSite = process.env.NEXT_PUBLIC_SITE_ENV === "test";
 const isDev = process.env.NODE_ENV === "development";
 
-// Pages are statically generated, so inline scripts cannot carry a per-request
-// nonce; that is why script-src needs 'unsafe-inline'.
+// Inline scripts do not carry a per-request nonce; that is why script-src needs 'unsafe-inline'.
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.googletagmanager.com https://analytics.ahrefs.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://va.vercel-scripts.com`,
@@ -24,8 +23,12 @@ const nextConfig: NextConfig = {
   /* Self-contained server build, used by the Dockerfile */
   output: "standalone",
   outputFileTracingRoot: process.cwd(),
-  // Articles are read from disk at request time, so ship them with the server.
+  // The first start copies the articles into the database, so ship them with the server,
+  // and so are the pictures that the first import measures.
   outputFileTracingIncludes: { "/**": ["./articles/**/*"] },
+  // The database and uploads are data, not code
+  outputFileTracingExcludes: { "/**": ["./data/**/*", "./public/**/*"] },
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
 
   /* SEO optimizations */
   compress: true,
@@ -59,7 +62,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
+        // Uploads set their own, stricter rules
+        source: "/((?!media/).*)",
         headers: [
           ...(isTestSite ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
           {

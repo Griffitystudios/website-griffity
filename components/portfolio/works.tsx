@@ -4,15 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight } from "@/components/site/icons";
-import { projects, type Project } from "@/content/projects";
+import type { Project } from "@/lib/content";
 
 const filters = ["All", "Web & app", "Art & design", "Production", "3D modeling"] as const;
 const STEP = 6;
 
-const Picture = ({ p, sizes }: { p: Project; sizes: string }) => <Image src={p.image} alt="" fill sizes={sizes} placeholder="blur" className="object-cover" style={{ objectPosition: p.focus }} />;
+const Picture = ({ p, sizes }: { p: Project; sizes: string }) => <Image src={p.image} alt="" fill sizes={sizes} placeholder={p.image.blurDataURL ? "blur" : "empty"} className="object-cover" style={{ objectPosition: p.focus }} />;
 
 /** Filters, then up to four works with big pictures, and the rest as a list like on Insights. */
-export default function Works() {
+export default function Works({ projects }: { projects: Project[] }) {
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
   const [count, setCount] = useState(STEP);
   const available = filters.filter((f) => f === "All" || projects.some((p) => p.group === f));

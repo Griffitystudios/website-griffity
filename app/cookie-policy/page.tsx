@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/site/legal-page";
-import { cookies } from "@/content/legal";
 
 export const metadata: Metadata = {
   title: "Cookie Policy | Griffity Studios",
@@ -9,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <LegalPage first="Cookie" gold="Policy." sections={cookies} />;
+  return <LegalPage first="Cookie" gold="Policy." policy="cookies" />;
 }
