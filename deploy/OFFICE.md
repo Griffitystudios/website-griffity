@@ -59,3 +59,12 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - The panel needs a server that keeps files, like this one. It does not work on Vercel, so the live website has to run from this server when the redesign goes live.
 - What can be edited, and every permission, is listed in `lib/cms/schema.ts`. Add a field there and it appears in the form.
 - Messages from the forms still go to the addresses in `.env`.
+
+## Letters and contracts
+
+- Four kinds: offer letter, experience letter, employment contract, and a general letter. The wording is in `lib/office/letter-templates.ts`. It is plain text: have an HR person or lawyer check the contract before it is used for real staff.
+- Each letter takes its number from the reference register (types OFF, EXP, CON, LET), so it appears under Reference numbers too.
+- Letters are not edited after they are made. A letter can be cancelled with a reason; the number stays in the register.
+- Permission: Roles → Letters and contracts. Level 1 makes letters for their own department, level 2 sees every department, level 3 can cancel any letter.
+- Salaries are not written into letters.
+

@@ -11,6 +11,7 @@ import { getPage, sections, type Permissions, type SectionKey } from "@/lib/cms/
 import { checkCode, newSecret, qrPicture, turnOff, turnOn } from "@/lib/admin/phone-code";
 import { deleteDownload, saveDownload, shareDownload, type DownloadInput } from "@/lib/office/downloads";
 import { cancelReference, changeReference, makeReference, previewReference, type ReferenceInput } from "@/lib/office/references";
+import { cancelLetter, makeLetter, type LetterInput } from "@/lib/office/letters";
 import { getDepartments, saveDepartment, saveHours, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
 import { addAdvance, approveMonth, festivalBonus, payMonth, payUser, removeAdvance, removeSalary, reopenMonth, saveSalary, saveSlip, type SalaryInput, type SlipForm } from "@/lib/office/payroll";
 import { askLeave, checkIn, checkOut, correctDay, decideLeave, forgetStaff, hasRecords, previewLeave, removeHoliday, saveHoliday, saveKind, saveStaff, takeBackLeave, undoCheckOut, type LeaveInput, type StaffInput } from "@/lib/office/team";
@@ -381,6 +382,15 @@ export async function editReference(id: number, input: Pick<ReferenceInput, "tit
 }
 export async function stopReference(id: number, reason: string) {
   return safely(async () => cancelReference(await mustBeAllowed("references"), Number(id), reason));
+}
+
+// ----- Letters and contracts -----
+
+export async function newLetter(input: LetterInput) {
+  return safely(async () => makeLetter(await mustBeAllowed("letters"), input));
+}
+export async function stopLetter(id: number, reason: string) {
+  return safely(async () => cancelLetter(await mustBeAllowed("letters"), Number(id), reason));
 }
 
 // ----- Downloads -----

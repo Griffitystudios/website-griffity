@@ -288,6 +288,7 @@ export const sections = [
   { key: "team", label: "Attendance and leave", group: "Office", levels: ["No access", "Their own", "See everyone's", "Also approve leave and correct times"] },
   { key: "payroll", label: "Payroll", group: "Office", levels: ["Only their own payslips", "See everyone's salary", "Also prepare payroll", "Also approve and mark as paid"] },
   { key: "references", label: "Reference numbers", group: "Office", levels: ["No access", "For their own department", "For every department", "Also cancel, and add old numbers"] },
+  { key: "letters", label: "Letters and contracts", group: "Office", levels: ["No access", "Make letters for their own department", "See every department's letters", "Also cancel any letter"] },
   { key: "downloads", label: "Downloads", group: "Office", levels: ["No access", "Can download", "Can also add and change files", "Can also delete files"] },
   { key: "articles", label: "Articles", group: "Website" },
   { key: "projects", label: "Portfolio", group: "Website" },
