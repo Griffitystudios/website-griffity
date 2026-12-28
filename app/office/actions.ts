@@ -2,6 +2,7 @@
 
 import { draftMode } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { endOtherSessions, endSession, forgetTries, currentUser, hashPassword, levelOf, limit, linkOwner, mustBeAllowed, passwordLink, samePassword, startSession, usesWebsite, visitor, waitingUser, type User } from "@/lib/admin/auth";
 import { Problem } from "@/lib/cms/clean";
 import { all, log, one, run, together } from "@/lib/cms/db";
@@ -10,7 +11,8 @@ import { getPage, sections, type Permissions, type SectionKey } from "@/lib/cms/
 import { checkCode, newSecret, qrPicture, turnOff, turnOn } from "@/lib/admin/phone-code";
 import { deleteDownload, saveDownload, shareDownload, type DownloadInput } from "@/lib/office/downloads";
 import { cancelReference, changeReference, makeReference, previewReference, type ReferenceInput } from "@/lib/office/references";
-import { getDepartments, saveDepartment, savePaper, saveSecurity, saveType, saveVat, type Paper, type Vat } from "@/lib/office/settings";
+import { getDepartments, saveDepartment, saveHours, savePaper, saveSecurity, saveType, saveVat, type Hours, type Paper, type Vat } from "@/lib/office/settings";
+import { askLeave, checkIn, checkOut, correctDay, decideLeave, forgetStaff, hasRecords, previewLeave, removeHoliday, saveHoliday, saveKind, saveStaff, takeBackLeave, undoCheckOut, type LeaveInput, type StaffInput } from "@/lib/office/team";
 import { deleteItem, getVersion, hideItem, orderItems, saveItem, savePage, type Item, type Mode, type PageRow } from "@/lib/cms/store";
 import { emailAddress, escapeHtml, sendFormMail } from "@/lib/form-security";
 
@@ -306,12 +308,14 @@ export async function removePerson(id: number) {
   return safely(async () => {
     const admin = await mustBeAllowed("admin");
     if (id === admin.id) throw new Problem("You cannot remove yourself.");
+    if (hasRecords(id)) throw new Problem("This person has attendance, leave or reference numbers. Untick “Can sign in” instead, so those records stay.");
     together(() => {
       const person = one<{ name: string }>("SELECT name FROM users WHERE id = ?", id);
       run("DELETE FROM users WHERE id = ?", id);
       keepOneAdmin();
       if (person) log(admin.name, `Removed ${person.name}`);
     });
+    forgetStaff(id);
   });
 }
 
@@ -356,7 +360,7 @@ export async function setCodeForAll(on: boolean) {
     saveSecurity({ codeForAll: on === true }, admin.name);
   });
 }
-export async function setDepartment(id: number | null, input: { name: string; code: string; active: boolean }) {
+export async function setDepartment(id: number | null, input: { name: string; code: string; active: boolean; head: number | null }) {
   return safely(async () => saveDepartment(id, input, (await mustBeAllowed("admin")).name));
 }
 export async function setType(old: string | null, input: { name: string; code: string; active: boolean }) {
@@ -388,4 +392,68 @@ export async function shareFile(id: number, on: boolean) {
 }
 export async function removeDownload(id: number) {
   return safely(async () => deleteDownload(await mustBeAllowed("downloads", 3), Number(id)));
+}
+
+// ----- Attendance and leave -----
+
+export async function comeIn(place: "office" | "home") {
+  return safely(async () => checkIn(await mustBeAllowed("team"), place));
+}
+export async function goOut() {
+  return safely(async () => checkOut(await mustBeAllowed("team")));
+}
+export async function stillHere() {
+  return safely(async () => undoCheckOut(await mustBeAllowed("team")));
+}
+export async function fixDay(person: number, day: string, input: { came: string; went: string; place: string; reason: string }) {
+  return safely(async () => correctDay(await mustBeAllowed("team"), Number(person), day, input));
+}
+
+/** Emails never hold the reason of a leave. A failed email does not stop the request: it is also shown in the office. */
+async function tell(to: { name: string; email: string }, subject: string, message: string) {
+  const link = `${address()}/office/leave`;
+  await sendFormMail(
+    { fromName: "Griffity Studios", subject, text: `Hi ${to.name},\n\n${message}\n\n${link}`, html: `<p>Hi ${escapeHtml(to.name)},</p><p>${escapeHtml(message).replace(/\n/g, "<br>")}</p><p><a href="${link}">Open leave</a></p>` },
+    process.env.SENDER_MAIL,
+    to.email
+  ).catch((error) => console.error("Leave email failed:", error));
+}
+const span = (first: string, last: string) => (first === last ? `on ${first}` : `from ${first} to ${last}`);
+
+export async function countLeave(input: LeaveInput) {
+  return safely(async () => previewLeave(await mustBeAllowed("team"), input));
+}
+export async function requestLeave(input: LeaveInput) {
+  return safely(async () => {
+    const user = await mustBeAllowed("team");
+    limit(`leave:${user.id}`, 20, 60);
+    const { first, last, tell: approvers } = askLeave(user, input);
+    after(() => Promise.all(approvers.map((a) => tell(a, `${user.name} asks for leave`, `${user.name} asks for leave ${span(first, last)}. One of you can approve it.`))));
+  });
+}
+export async function answerLeave(id: number, yes: boolean, answer: string) {
+  return safely(async () => {
+    const user = await mustBeAllowed("team");
+    const done = decideLeave(user, Number(id), yes === true, answer);
+    if (!done.self) after(() => tell(done, yes ? "Your leave is approved" : "Your leave is not approved", `${user.name} ${yes ? "approved" : "did not approve"} your leave ${span(done.first, done.last)}.${done.note ? `\n\n${done.note}` : ""}`));
+  });
+}
+export async function undoLeave(id: number) {
+  return safely(async () => takeBackLeave(await mustBeAllowed("team"), Number(id)));
+}
+
+export async function setStaff(id: number, input: StaffInput) {
+  return safely(async () => saveStaff(await mustBeAllowed("team", 3), Number(id), input));
+}
+export async function setHours(input: Hours) {
+  return safely(async () => saveHours(input, (await mustBeAllowed("team", 3)).name));
+}
+export async function setKind(id: number | null, input: { name: string; days: string; paid: boolean; home: boolean; active: boolean }) {
+  return safely(async () => saveKind(id, input, (await mustBeAllowed("team", 3)).name));
+}
+export async function addHoliday(first: string, last: string, name: string) {
+  return safely(async () => saveHoliday(first, last, name, (await mustBeAllowed("team", 3)).name));
+}
+export async function dropHoliday(day: string) {
+  return safely(async () => removeHoliday(day, (await mustBeAllowed("team", 3)).name));
 }

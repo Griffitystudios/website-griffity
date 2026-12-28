@@ -285,6 +285,7 @@ export const extraFields = (fields: Field[]) => fields.flatMap((f) => (f.focus ?
 
 type Section = { key: string; label: string; group: "Office" | "Website"; levels?: readonly [string, string, string, string] };
 export const sections = [
+  { key: "team", label: "Attendance and leave", group: "Office", levels: ["No access", "Their own", "See everyone's", "Also approve leave and correct times"] },
   { key: "references", label: "Reference numbers", group: "Office", levels: ["No access", "For their own department", "For every department", "Also cancel, and add old numbers"] },
   { key: "downloads", label: "Downloads", group: "Office", levels: ["No access", "Can download", "Can also add and change files", "Can also delete files"] },
   { key: "articles", label: "Articles", group: "Website" },
@@ -317,11 +318,11 @@ export type Level = 0 | 1 | 2 | 3;
 export type Permissions = Partial<Record<SectionKey, Level>>;
 
 /** What everyone who works here needs */
-export const officeStart: Permissions = { references: 1, downloads: 1 };
+export const officeStart: Permissions = { team: 1, references: 1, downloads: 1 };
 const every = (level: Level) => Object.fromEntries(sections.map((s) => [s.key, level])) as Permissions;
 export const startRoles: { name: string; about: string; admin?: boolean; permissions: Permissions }[] = [
   { name: "Admin", about: "Everything, including people and roles.", admin: true, permissions: every(3) },
   { name: "Editor", about: "Publishes everything on the website, but cannot manage people.", permissions: { ...every(3), policies: 1, company: 2, ...officeStart } },
-  { name: "HR", about: "Jobs and the careers page.", permissions: { jobs: 3, careers: 2, media: 1, ...officeStart } },
+  { name: "HR", about: "Attendance and leave of everyone, jobs and the careers page.", permissions: { jobs: 3, careers: 2, media: 1, ...officeStart, team: 3 } },
   { name: "Staff", about: "Writes drafts. An editor or admin publishes them.", permissions: { articles: 1, projects: 1, testimonials: 1, media: 1, ...officeStart } },
 ];

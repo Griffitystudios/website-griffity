@@ -41,6 +41,12 @@ client_max_body_size 55m;
 
 Then `sudo nginx -t && sudo systemctl reload nginx`.
 
+## Attendance and leave
+
+- Every time is Nepal time. Office hours, kinds of leave and holidays are under **Work rules**.
+- Leave is approved by an admin, a role with full access to "Attendance and leave" (HR), or the head of the department (chosen under Settings).
+- People with attendance, leave or reference numbers cannot be removed, only turned off.
+
 ## Good to know
 
 - `content/start/` and `articles/` only fill an empty database on the first start. After that, change content in the panel, not in the code.

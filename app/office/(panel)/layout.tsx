@@ -2,6 +2,7 @@ import Sidebar, { type Group } from "@/components/admin/sidebar";
 import { levelOf, requireUser, usesWebsite } from "@/lib/admin/auth";
 import { all } from "@/lib/cms/db";
 import { collections, pages } from "@/lib/cms/schema";
+import { powers, waitingLeaves } from "@/lib/office/team";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -11,6 +12,12 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const groups: Group[] = [
     { title: "", links: [{ href: "/office", label: "Start", icon: "home" }] },
     { title: "Office", links: [
+      ...(levelOf(user, "team") ? [
+        { href: "/office/attendance", label: "Attendance", icon: "attendance" as const },
+        { href: "/office/leave", label: "Leave", icon: "leave" as const, count: waitingLeaves(user) || undefined },
+        ...(powers(user).others ? [{ href: "/office/staff", label: "Staff", icon: "staff" as const }] : []),
+        ...(powers(user).rules ? [{ href: "/office/rules", label: "Work rules", icon: "rules" as const }] : []),
+      ] : []),
       ...(levelOf(user, "references") ? [{ href: "/office/references", label: "Reference numbers", icon: "references" as const }] : []),
       ...(levelOf(user, "downloads") ? [{ href: "/office/downloads", label: "Downloads", icon: "downloads" as const }] : []),
     ] },

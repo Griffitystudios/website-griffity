@@ -75,21 +75,24 @@ function VatPart({ vat, today }: { vat: Vat; today: string }) {
   );
 }
 
-type Row = { key: string | number; name: string; code: string; active: boolean };
-function Codes({ title, about, one, rows, onSave }: { title: string; about: string; one: string; rows: Row[]; onSave: (key: Row["key"] | null, value: { name: string; code: string; active: boolean }) => Promise<Result> }) {
+type Row = { key: string | number; name: string; code: string; active: boolean; head?: number | null };
+type Person = { id: number; name: string };
+function Codes({ title, about, one, rows, people, onSave }: { /** Only for departments: who can be the head */ people?: Person[]; title: string; about: string; one: string; rows: Row[]; onSave: (key: Row["key"] | null, value: { name: string; code: string; active: boolean; head: number | null }) => Promise<Result> }) {
   const { busy, note, setNote, save } = useSave();
-  const [form, setForm] = useState<{ key: Row["key"] | null; name: string; code: string; active: boolean } | null>(null);
+  const [form, setForm] = useState<{ key: Row["key"] | null; name: string; code: string; active: boolean; head: number | null } | null>(null);
   return (
     <Part title={title} about={about}>
       <ul className="divide-y divide-ink/10 border-y border-ink/10">
-        {rows.map((r) => <li key={r.key}><button type="button" onClick={() => { setNote(null); setForm({ ...r }); }} className="group flex w-full items-center gap-4 py-2.5 text-left"><span className="w-[72px] shrink-0 font-semibold text-label">{r.code}</span><span className={`flex-1 group-hover:text-label ${r.active ? "" : "text-soft line-through"}`}>{r.name}</span><span className="text-[13px] text-soft">{r.active ? "Change" : "Not used"}</span></button></li>)}
+        {rows.map((r) => <li key={r.key}><button type="button" onClick={() => { setNote(null); setForm({ ...r, head: r.head ?? null }); }} className="group flex w-full items-center gap-4 py-2.5 text-left"><span className="w-[72px] shrink-0 font-semibold text-label">{r.code}</span><span className={`flex-1 group-hover:text-label ${r.active ? "" : "text-soft line-through"}`}>{r.name}{r.head && <span className="text-[13px] text-soft"> · head: {people?.find((p) => p.id === r.head)?.name}</span>}</span><span className="text-[13px] text-soft">{r.active ? "Change" : "Not used"}</span></button></li>)}
       </ul>
-      <button type="button" onClick={() => { setNote(null); setForm({ key: null, name: "", code: "", active: true }); }} className={`${plain} mt-4`}>Add {one}</button>
+      <button type="button" onClick={() => { setNote(null); setForm({ key: null, name: "", code: "", active: true, head: null }); }} className={`${plain} mt-4`}>Add {one}</button>
       {form && (
         <Dialog title={form.key === null ? `Add ${one}` : form.name} onClose={() => { setForm(null); setNote(null); }}>
           <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (await save(() => onSave(form.key, form))) setForm(null); }}>
             <Label text="Name"><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={input} /></Label>
             <Label text="Short code"><input required maxLength={8} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className={`${input} max-w-[160px]`} /></Label>
+            {people && <Label text="Head of the department"><select value={form.head ?? ""} onChange={(e) => setForm({ ...form, head: e.target.value ? Number(e.target.value) : null })} className={input}><option value="">Nobody yet</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Label>}
+            {people && <p className="text-[13px] text-soft">The head can approve leave and correct attendance of this department.</p>}
             {form.key !== null && <><p className="text-[13px] text-soft">A new code is only for new numbers. Numbers already made stay the same.</p><label className="flex items-center gap-3 text-[14px]"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} className="h-4 w-4 accent-gold" />In use</label></>}
             {note?.bad && <Message {...note} />}
             <button disabled={busy} className={gold}>{busy ? "Saving…" : "Save"}</button>
@@ -110,14 +113,14 @@ function Security({ on }: { on: boolean }) {
   );
 }
 
-export default function Settings({ paper, vat, codeForAll, departments, types, today }: { paper: Paper; vat: Vat; codeForAll: boolean; departments: Department[]; types: ReferenceType[]; today: string }) {
+export default function Settings({ paper, vat, codeForAll, departments, types, people, today }: { people: Person[]; paper: Paper; vat: Vat; codeForAll: boolean; departments: Department[]; types: ReferenceType[]; today: string }) {
   return (
     <div className="mx-auto max-w-[760px]">
       <h1 className={pageTitle}>Settings</h1>
       <p className="mb-6 mt-1.5 text-soft">For the whole company. Only admins see this page.</p>
       <Company first={paper} />
       <VatPart vat={vat} today={today} />
-      <Codes title="Departments" one="a department" about="The short code is the second part of a reference number." rows={departments.map((d) => ({ key: d.id, ...d }))} onSave={(key, value) => setDepartment(key as number | null, value)} />
+      <Codes title="Departments" one="a department" about="The short code is the second part of a reference number." people={people} rows={departments.map((d) => ({ key: d.id, ...d }))} onSave={(key, value) => setDepartment(key as number | null, value)} />
       <Codes title="Kinds of papers" one="a kind" about="The third part of a reference number, for example DOC." rows={types.map((t) => ({ key: t.code, ...t }))} onSave={(key, value) => setType(key as string | null, value)} />
       <Security on={codeForAll} />
     </div>

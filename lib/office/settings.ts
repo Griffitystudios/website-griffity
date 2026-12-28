@@ -1,17 +1,20 @@
 import "server-only";
-import { log } from "@/lib/cms/db";
+import { log, one as person } from "@/lib/cms/db";
 import { Problem } from "@/lib/cms/clean";
 import { all, one, run } from "./db";
 
 /** What is printed on invoices, letters and other papers */
 export type Paper = { name: string; code: string; address: string; phones: string; email: string; website: string; pan: string; bank: string; accountName: string; account: string };
 export type Vat = { on: boolean; start: string };
+/** Office hours. Weekdays are 0 (Sunday) to 6. `since` is the first day attendance counts. */
+export type Hours = { start: string; end: string; weekdays: number[]; late: number; since: string };
 export type Security = { codeForAll: boolean };
 
 const first = {
   paper: { name: "Griffity Studios Pvt. Ltd.", code: "GS", address: "Mahalaxmisthan, Lalitpur, Nepal", phones: "+977 9861292675, +977 9810967545", email: "info@griffitystudios.com", website: "griffitystudios.com", pan: "", bank: "", accountName: "", account: "" } as Paper,
   vat: { on: false, start: "" } as Vat,
   security: { codeForAll: false } as Security,
+  hours: { start: "10:00", end: "17:00", weekdays: [1, 2, 3, 4, 5], late: 15, since: "" } as Hours,
 };
 type Key = keyof typeof first;
 
@@ -22,7 +25,7 @@ export function getSetting<K extends Key>(key: K): (typeof first)[K] {
 const store = (key: Key, data: object, by: string) =>
   run("INSERT INTO settings (key, data, updated_at, updated_by) VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, updated_by = excluded.updated_by", key, JSON.stringify(data), Date.now(), by);
 
-const text = (value: unknown, label: string, max: number) => {
+export const text = (value: unknown, label: string, max: number) => {
   const clean = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
   if (clean.length > max) throw new Problem(`“${label}” is too long.`);
   return clean;
@@ -45,7 +48,7 @@ export function savePaper(input: Paper, by: string) {
   log(by, "Changed the company details for papers");
 }
 
-const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day));
+export const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day));
 export function saveVat(input: Vat, by: string) {
   const before = getSetting("vat");
   if (input.on && !isDay(input.start)) throw new Problem("Choose the date your VAT registration starts.");
@@ -66,18 +69,31 @@ export function saveSecurity(input: Security, by: string) {
   log(by, input.codeForAll ? "Made the phone code needed for everyone" : "Made the phone code optional");
 }
 
+export function saveHours(input: Hours, by: string) {
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (!time.test(input.start) || !time.test(input.end) || input.start >= input.end) throw new Problem("Choose when the office opens and closes.");
+  const weekdays = [...new Set((Array.isArray(input.weekdays) ? input.weekdays : []).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort();
+  if (!weekdays.length) throw new Problem("Choose at least one working day.");
+  const late = Number(input.late);
+  if (!Number.isInteger(late) || late < 0 || late > 180) throw new Problem("Choose 0 to 180 minutes.");
+  if (!isDay(input.since)) throw new Problem("Choose the first day that attendance counts.");
+  store("hours", { start: input.start, end: input.end, weekdays, late, since: input.since }, by);
+  log(by, "Changed the office hours");
+}
+
 // ----- Departments and kinds of papers -----
 
-export type Department = { id: number; name: string; code: string; active: boolean };
-export const getDepartments = () => all<{ id: number; name: string; code: string; active: number }>("SELECT * FROM departments ORDER BY active DESC, name COLLATE NOCASE").map((d): Department => ({ ...d, active: d.active === 1 }));
-export function saveDepartment(id: number | null, input: { name: string; code: string; active: boolean }, by: string) {
+export type Department = { id: number; name: string; code: string; active: boolean; /** Can approve leave of this department */ head: number | null };
+export const getDepartments = () => all<{ id: number; name: string; code: string; active: number; head: number | null }>("SELECT id, name, code, active, head_id AS head FROM departments ORDER BY active DESC, name COLLATE NOCASE").map((d): Department => ({ ...d, active: d.active === 1 }));
+export function saveDepartment(id: number | null, input: { name: string; code: string; active: boolean; head: number | null }, by: string) {
   const name = text(input.name, "Name", 80);
   const code = shortCode(input.code, "Short code");
   if (!name) throw new Problem("“Name” is empty.");
   const same = one<{ name: string }>("SELECT name FROM departments WHERE (name = ? OR code = ?) AND id <> ?", name, code, id ?? -1);
   if (same) throw new Problem(`${same.name} already uses this name or code.`);
-  if (id === null) run("INSERT INTO departments (name, code) VALUES (?, ?)", name, code);
-  else run("UPDATE departments SET name = ?, code = ?, active = ? WHERE id = ?", name, code, input.active ? 1 : 0, id);
+  const head = person("SELECT id FROM users WHERE id = ?", Number(input.head ?? -1)) ? Number(input.head) : null;
+  if (id === null) run("INSERT INTO departments (name, code, head_id) VALUES (?, ?, ?)", name, code, head);
+  else run("UPDATE departments SET name = ?, code = ?, active = ?, head_id = ? WHERE id = ?", name, code, input.active ? 1 : 0, head, id);
   log(by, `Saved the department ${name} (${code})`);
 }
 

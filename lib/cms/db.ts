@@ -63,7 +63,7 @@ export function openDb(name: string, prepare: (db: DatabaseSync) => void) {
   return { db, all, one, run, together };
 }
 
-const addColumn = (open: DatabaseSync, table: string, column: string, type: string) => {
+export const addColumn = (open: DatabaseSync, table: string, column: string, type: string) => {
   if (!open.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column)) open.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
 };
 

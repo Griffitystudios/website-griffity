@@ -97,11 +97,17 @@ const pageData: Record<string, Data> = {
 
 /** Changes to databases made by an earlier version of the panel. */
 export function updateOldDatabase() {
-  if (one<{ user_version: number }>("PRAGMA user_version")!.user_version !== 1) return;
+  const { user_version: version } = one<{ user_version: number }>("PRAGMA user_version")!;
+  if (version < 1 || version >= 3) return;
   together(() => {
-    // Everyone could already sign in; now they can also use the office parts
-    for (const role of all<{ id: number; permissions: string }>("SELECT id, permissions FROM roles WHERE admin = 0")) run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ ...officeStart, ...JSON.parse(role.permissions) }), role.id);
-    db().exec("PRAGMA user_version = 2");
+    // Everyone could already sign in; now they can also use the new office parts
+    for (const role of all<{ id: number; name: string; about: string; permissions: string }>("SELECT id, name, about, permissions FROM roles WHERE admin = 0")) {
+      const has = JSON.parse(role.permissions);
+      const isHr = role.name === "HR";
+      const added = version < 2 ? officeStart : { team: 1 };
+      run("UPDATE roles SET permissions = ?, about = ? WHERE id = ?", JSON.stringify({ ...added, ...(isHr && { team: 3 }), ...has }), isHr && role.about === "Jobs and the careers page." ? startRoles.find((r) => r.name === "HR")!.about : role.about, role.id);
+    }
+    db().exec("PRAGMA user_version = 3");
   });
 }
 
@@ -140,7 +146,7 @@ export async function firstImport() {
       const json = JSON.stringify(clean(data, getPage(key)!.fields, true));
       run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
     }
-    db().exec("PRAGMA user_version = 2");
+    db().exec("PRAGMA user_version = 3");
   });
   console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
 }
