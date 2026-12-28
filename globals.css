@@ -105,6 +105,8 @@ html {
   background-color: currentColor;
   -webkit-mask: var(--logo) center / contain no-repeat;
   mask: var(--logo) center / contain no-repeat;
+  /* White parts show and black parts stay empty, so details inside a logo are kept */
+  mask-mode: luminance;
 }
 
 .no-scrollbar {

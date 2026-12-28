@@ -77,28 +77,33 @@ export const services = [
   },
 ];
 
-export const clients = [
-  { name: "OFFICE OF THE PRIME MINISTER", logo: "nepal.svg" },
-  { name: "VEDA STUDIOS", logo: "veda.svg" },
-  { name: "AITC INTERNATIONAL", logo: "aitc.svg" },
+export type Client = { name: string; logo: string };
+
+// Same order as the previous website. On the page: two at the sides, then one in the middle, and so on.
+export const sideClients: Client[] = [
   { name: "NCELL", logo: "ncell.svg" },
   { name: "HYATT REGENCY KATHMANDU", logo: "hyatt.png" },
-  { name: "PRABHU BANK", logo: "prvu.svg" },
-  { name: "NEPAL TELECOM", logo: "ntc.svg" },
-  { name: "HULT PRIZE", logo: "hult.svg" },
+  { name: "VEDA STUDIOS", logo: "veda.svg" },
+  { name: "AITC INTERNATIONAL", logo: "aitc.svg" },
   { name: "EUREKA", logo: "eureka.svg" },
-  { name: "SATTYA MEDIA ARTS COLLECTIVE", logo: "sattya.svg" },
-  { name: "MAJESTIC GROUP", logo: "majestic.svg" },
+  { name: "HULT PRIZE", logo: "hult.svg" },
   { name: "CAFE BOH", logo: "cafe.svg" },
-  { name: "ADVANCED COLLEGE OF ENGINEERING", logo: "acem.svg" },
   { name: "MAHAK MAHA", logo: "maha.svg" },
   { name: "GURUKUL ACADEMY", logo: "gurukul.svg" },
-  { name: "BAGAICHA", logo: "bagaicha.svg" },
+  { name: "OPERA ENGINEERING CONSULTANCY", logo: "opera.svg" },
+  { name: "MAJESTIC GROUP", logo: "majestic.svg" },
+  { name: "SATTYA MEDIA ARTS COLLECTIVE", logo: "sattya.svg" },
   { name: "NEPAKIDS", logo: "nepakids.svg" },
   { name: "BS TAX ACCOUNTANTS", logo: "bstax.svg" },
+];
+
+export const middleClients: Client[] = [
+  { name: "PRABHU BANK", logo: "prvu.svg" },
+  { name: "OFFICE OF THE PRIME MINISTER", logo: "nepal.svg" },
+  { name: "NEPAL TELECOM", logo: "ntc.svg" },
+  { name: "ADVANCED COLLEGE OF ENGINEERING", logo: "acem.svg" },
   { name: "REMOTE JOB NEPAL", logo: "rjn.svg" },
-  { name: "OPERA ENGINEERING", logo: "opera.svg" },
-  { name: "SUKOON", logo: "sukoon.svg" },
+  { name: "BAGAICHA", logo: "bagaicha.svg" },
 ];
 
 export type Testimonial = { quote: string; name: string; role: string; photo?: string };
