@@ -105,17 +105,17 @@ export const middleClients: Client[] = [
   { name: "BAGAICHA", logo: "bagaicha.svg" },
 ];
 
-export type Testimonial = { quote: string; name: string; role: string; photo?: string };
+export type Testimonial = { quote: string; name: string; role: string; company?: string; photo?: string };
 
 // The section stays hidden on the live site until these are real.
 export const testimonials: Testimonial[] = [
   {
     quote: "[Your client’s words go here. One honest sentence about what changed after working with Griffity.]",
     name: "[Client name]",
-    role: "[Role, company]",
+    role: "[Designation]", company: "[Company]",
   },
-  { quote: "[A second client’s words go here.]", name: "[Second client]", role: "[Role, company]" },
-  { quote: "[A third client’s words go here.]", name: "[Third client]", role: "[Role, company]" },
+  { quote: "[A second client’s words go here.]", name: "[Second client]", role: "[Designation]", company: "[Company]" },
+  { quote: "[A third client’s words go here.]", name: "[Third client]", role: "[Designation]", company: "[Company]" },
 ];
 
 export const faqs = [

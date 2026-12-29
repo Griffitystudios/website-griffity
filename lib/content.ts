@@ -112,9 +112,9 @@ export type Job = { id: string; title: string; type: string; location: string; d
 export const getJobs = cache(async (): Promise<Job[]> =>
   (await entries("jobs")).map(({ slug, data: d }) => ({ id: slug, title: s(d.title), type: s(d.type), location: s(d.location), description: s(d.description), aboutRole: s(d.aboutRole), responsibilities: list(d.responsibilities), requirements: list(d.requirements) })));
 
-export type Testimonial = { quote: string; name: string; role: string; photo?: Img };
+export type Testimonial = { quote: string; name: string; role: string; company: string; photo?: Img };
 export const getTestimonials = cache(async (): Promise<Testimonial[]> =>
-  (await entries("testimonials")).map(({ data: d }) => ({ quote: s(d.quote), name: s(d.name), role: s(d.role), photo: img(d.photo) })).filter((t) => ready(t.quote)));
+  (await entries("testimonials")).map(({ data: d }) => ({ quote: s(d.quote), name: s(d.name), role: s(d.role), company: s(d.company), photo: img(d.photo) })).filter((t) => ready(t.quote)));
 
 export type Client = { name: string; logo: string };
 export const getClients = cache(async () => {

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import ApplyForm from "@/components/careers/apply-form";
+import { ArrowRight } from "@/components/site/icons";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import { getCareersPage, getCompany, getJobs, movedTo } from "@/lib/content";
@@ -34,6 +36,7 @@ export default async function ApplyPage({ params }: Props) {
       <main className="xl:bg-[linear-gradient(to_right,rgb(var(--card))_50%,transparent_50%)]">
         <div className="mx-auto max-w-[1440px] xl:grid xl:grid-cols-[600px_1fr] xl:bg-page">
           <section className="flex flex-col bg-card px-6 pb-8 pt-[112px] md:px-12 md:pb-11 md:pt-[150px] xl:pl-[66px] xl:pr-[50px] xl:pt-[190px]">
+            <Link href="/careers#jobs" className="group -my-2 mb-6 inline-flex items-center gap-2.5 self-start py-2 text-[15px] font-medium hover:text-label md:mb-9 md:text-[17px]"><ArrowRight className="h-5 w-5 rotate-180 text-gold transition-transform group-hover:-translate-x-1" />Back to jobs</Link>
             <p className="eyebrow">[APPLY FOR]</p>
             <h1 className="mt-3 text-[72px] font-bold leading-[0.92] tracking-[-0.045em] md:mt-6 md:text-[108px] xl:text-[132px]">{job.title},</h1>
             <p className="mt-4 text-[17px] font-medium leading-[1.45] text-soft md:mt-6 md:text-[21px]">{job.description}</p>

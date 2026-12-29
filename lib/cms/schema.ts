@@ -124,7 +124,8 @@ export const collections: Collection[] = [
     fields: [
       { name: "quote", label: "What they said", type: "textarea", required: true, max: 400 },
       { name: "name", label: "Name", type: "text", required: true, half: true, max: 80 },
-      { name: "role", label: "Role and company", type: "text", half: true, max: 120 },
+      { name: "role", label: "Designation", type: "text", half: true, max: 120 },
+      { name: "company", label: "Company", type: "text", half: true, max: 120 },
       { name: "photo", label: "Photo", type: "image", help: "Square works best." },
     ],
   },

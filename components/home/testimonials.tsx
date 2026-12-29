@@ -111,15 +111,15 @@ export default function Testimonials({ title, list }: { title: Title; list: Test
         {/* All quotes share one space, so the page never jumps when they have different lengths */}
         <div className="rise grid" style={delay(700)} aria-live="polite">
           {list.map((t, i) => (
-            <blockquote key={i} aria-hidden={i !== active} className={`col-start-1 row-start-1 mx-auto max-w-[880px] self-center text-[25px] font-medium leading-[1.35] tracking-[-0.01em] transition-[opacity,transform,filter,visibility] duration-500 md:text-[34px] xl:text-[42px] ${i === active ? "delay-300" : "invisible translate-y-3 opacity-0 blur-[6px]"}`}>“{t.quote}”</blockquote>
+            <blockquote key={i} aria-hidden={i !== active} className={`col-start-1 row-start-1 mx-auto max-w-[880px] self-center text-[18px] font-medium leading-[1.5] md:leading-[1.35] tracking-[-0.01em] transition-[opacity,transform,filter,visibility] duration-500 md:text-[34px] xl:text-[42px] ${i === active ? "delay-300" : "invisible translate-y-3 opacity-0 blur-[6px]"}`}>“{t.quote}”</blockquote>
           ))}
         </div>
-        <div style={delay(850)} className="rise mx-auto mt-8 flex max-w-[440px] items-center justify-between md:mt-10">
+        <div style={delay(850)} className="rise mx-auto mt-10 flex max-w-[620px] items-center justify-between gap-6 md:mt-14 md:gap-12">
           {/* Left moves the heads to the left, right moves them to the right */}
           <button type="button" aria-label="Move left" onClick={() => setTurn(turn - 1)} className={arrow}><ChevronLeft /></button>
           <div className="grid">
             {list.map((t, i) => (
-              <p key={i} aria-hidden={i !== active} className={`col-start-1 row-start-1 text-[18px] font-semibold transition-[opacity,visibility] duration-500 md:text-[22px] ${i === active ? "delay-300" : "invisible opacity-0"}`}>{t.name}<span className="block text-[14px] font-normal text-label md:text-[17px]">{t.role}</span></p>
+              <p key={i} aria-hidden={i !== active} className={`col-start-1 row-start-1 text-[18px] font-semibold transition-[opacity,visibility] duration-500 md:text-[22px] ${i === active ? "delay-300" : "invisible opacity-0"}`}>{t.name}<span className="mt-1.5 block text-balance text-[14px] font-normal leading-[1.45] text-label md:text-[17px]">{t.role}</span>{t.company && <span className="mt-0.5 block text-balance text-[14px] font-normal leading-[1.45] text-soft md:text-[17px]">{t.company}</span>}</p>
             ))}
           </div>
           <button type="button" aria-label="Move right" onClick={() => setTurn(turn + 1)} className={arrow}><ChevronRight /></button>

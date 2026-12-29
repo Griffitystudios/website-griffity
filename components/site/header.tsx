@@ -72,8 +72,8 @@ export default function Header({ icons = "ink", logo = "gold" }: Props) {
           <Link href="/" aria-label="Griffity Studios, home">
             <LogoMark className={`h-[62px] w-[31px] md:h-[75px] md:w-[37px] ${logoColour}`} />
           </Link>
-          <div className={`flex items-center gap-10 pt-3 md:pt-5 ${iconColour}`}>
-            <ThemeToggle className="hidden xl:inline-flex" />
+          <div className={`flex items-center gap-7 pt-3 md:gap-10 md:pt-5 ${iconColour}`}>
+            <ThemeToggle className="-m-2 p-2" />
             <button type="button" onClick={openMenu} aria-label="Open menu" className="-m-3 p-3"><MenuIcon /></button>
           </div>
         </div>
@@ -86,7 +86,7 @@ export default function Header({ icons = "ink", logo = "gold" }: Props) {
           <div className="flex items-center gap-7 xl:gap-9">
             <Link href="/#contact-us" className="hidden text-[17px] font-medium hover:text-label xl:block">Contact us</Link>
             <Link href={CONSULTATION} className="hidden rounded-[14px] bg-gold px-6 py-3 text-[14px] font-semibold text-navy hover:bg-[#e8b04a] md:block">BOOK A FREE CONSULTATION</Link>
-            <ThemeToggle className="hidden xl:inline-flex" />
+            <ThemeToggle className="-m-2 p-2" />
             <button type="button" onClick={openMenu} aria-label="Open menu" className="-m-3 p-3"><MenuIcon /></button>
           </div>
         </div>
@@ -97,8 +97,8 @@ export default function Header({ icons = "ink", logo = "gold" }: Props) {
         <div className={`${edge} flex min-h-full flex-col`}>
           <div className="flex items-start justify-between pt-6 md:pt-[34px]">
             <Link href="/" onClick={() => setOpen(false)} aria-label="Griffity Studios, home"><LogoMark className="h-[62px] w-[31px] text-gold md:h-[75px] md:w-[37px]" /></Link>
-            <div className="flex items-center gap-10 pt-3 md:pt-5">
-              <ThemeToggle className="hidden xl:inline-flex" />
+            <div className="flex items-center gap-7 pt-3 md:gap-10 md:pt-5">
+              <ThemeToggle className="-m-2 p-2" />
               <button ref={closeButton} type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="-m-3 p-3"><Close /></button>
             </div>
           </div>
@@ -115,10 +115,7 @@ export default function Header({ icons = "ink", logo = "gold" }: Props) {
               </ul>
             </nav>
             <div className="self-center">
-              <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-                <Link href={CONSULTATION} onClick={() => setOpen(false)} className="btn-gold font-semibold">BOOK A FREE CONSULTATION</Link>
-                <ThemeToggle label className="text-[17px] xl:hidden" />
-              </div>
+              <Link href={CONSULTATION} onClick={() => setOpen(false)} className="btn-gold w-full font-semibold md:w-auto">BOOK A FREE CONSULTATION</Link>
               <div className="mt-10 space-y-6 text-[16px] leading-[1.7] md:mt-14 md:text-[18px]">
                 <div><p className="text-[13px] text-soft md:text-[14px]">HOURS</p>{contact.hours}</div>
                 <div className="flex flex-wrap gap-x-12 gap-y-6 md:gap-x-20">

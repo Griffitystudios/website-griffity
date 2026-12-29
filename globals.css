@@ -103,25 +103,23 @@ html {
 
 /* Film strips on the homepage */
 .film {
+  --x: calc(var(--pull, 0px) * -1);
   background-color: #dba039;
   --holes: repeating-linear-gradient(90deg, transparent 0 15px, #04121a 15px 32px, transparent 32px 47px);
   background-image: var(--holes), var(--holes);
   background-size: 47px 16px, 47px 16px;
   background-repeat: repeat-x;
-  background-position: 0 7px, 0 calc(100% - 7px);
+  background-position: var(--x) 7px, var(--x) calc(100% - 7px);
+}
+.film.reverse {
+  --x: var(--pull, 0px);
 }
 .film-track {
   display: flex;
   width: max-content;
-  animation: film 70s linear infinite;
-}
-.film-track.reverse {
-  animation-direction: reverse;
-}
-@keyframes film {
-  to {
-    transform: translateX(-50%);
-  }
+  /* Starts in the middle of the film, so there is enough on both sides */
+  transform: translateX(calc(-30% + var(--x)));
+  will-change: transform;
 }
 
 /* A white logo file painted in the current text colour */

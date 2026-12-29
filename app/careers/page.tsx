@@ -76,7 +76,7 @@ const Page = async () => {
     <>
       <Header icons="white" />
       <main>
-        <section className="relative flex h-[82svh] min-h-[600px] max-h-[1000px] flex-col items-center overflow-hidden bg-navy text-center text-white md:h-[92svh]">
+        <section className="relative flex h-[100svh] min-h-[600px] flex-col items-center overflow-hidden bg-navy text-center text-white">
           {page.heroImage && <Image src={page.heroImage} alt="The Griffity team" fill priority sizes="100vw" placeholder={page.heroImage.blurDataURL ? "blur" : "empty"} className="hidden object-cover md:block" />}
           {page.heroImagePhone && <Image src={page.heroImagePhone} alt="The Griffity team" fill priority sizes="100vw" placeholder={page.heroImagePhone.blurDataURL ? "blur" : "empty"} className="object-cover md:hidden" />}
           <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(4,32,47,.6),rgba(4,32,47,.2)_20%,rgba(4,32,47,.25)_40%,rgba(4,32,47,.72)_65%,rgba(4,32,47,.92))]" />
@@ -104,7 +104,7 @@ const Page = async () => {
           {page.photo2 && <Image src={page.photo2} alt="The Griffity office" sizes="36vw" placeholder={page.photo2.blurDataURL ? "blur" : "empty"} className="hidden h-[38vw] max-h-[620px] w-full object-cover md:block" style={{ objectPosition: page.photo2Focus || undefined }} />}
         </section>
 
-        <section aria-labelledby="jobs-title">
+        <section id="jobs" aria-labelledby="jobs-title">
           <div className="wrap pb-7 pt-14 md:pb-12 md:pt-24 xl:pt-[130px]">
             <p className="eyebrow">[OPEN JOBS]</p>
             <h2 id="jobs-title" className="mt-1 whitespace-nowrap text-[clamp(30px,9.9vw,136px)] font-bold leading-[1.04] tracking-[-0.045em]">Current <span className="text-gold">Openings,</span></h2>
