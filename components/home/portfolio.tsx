@@ -11,6 +11,9 @@ import type { Project, Title } from "@/lib/content";
 
 const delay = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
 
+/** "The 90 Minutes — Branding, Website & Marketing" becomes "The 90 Minutes". The type above it already says the rest. */
+const short = (name: string) => name.split(/\s+[—–|]\s+|\s+-\s+|:\s+/)[0] || name;
+
 const Go = () => (
   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gold text-navy md:h-16 md:w-16"><ArrowUpRight /></span>
 );
@@ -40,16 +43,17 @@ export default function Portfolio({ title, works }: { title: Title; works: Proje
           return (
             <div key={p.slug} className={`deal relative overflow-hidden rounded-[22px] text-white transition-[flex-grow] duration-500 ease-out ${isOpen ? "grow-[5.4]" : "grow"}`} style={{ flexBasis: 0, ...delay(i * 130) }}>
               <Image src={p.image} alt="" fill sizes="600px" placeholder={p.image.blurDataURL ? "blur" : "empty"} className="object-cover" style={{ objectPosition: p.focus }} />
-              <div className={`absolute inset-0 transition-colors duration-500 ${isOpen ? "bg-gradient-to-t from-[#04121acc] via-transparent to-transparent" : "bg-[#0412198c]"}`} />
+              <div className={`absolute inset-0 transition-colors duration-500 ${isOpen ? "bg-gradient-to-t from-[#04121af2] via-[#04121a99] via-25% to-transparent to-55%" : "bg-[#041219cc]"}`} />
               {isOpen ? (
                 <Link href={`/portfolio/${p.slug}`} className="absolute inset-0 flex items-end justify-between gap-4 p-6 xl:p-8">
-                  <span className="min-w-0"><span className="block text-[14px] font-medium text-gold">{p.type}</span><span className="block text-[28px] font-medium leading-tight xl:text-[40px]">{p.name}</span></span>
+                  <span className="min-w-0"><span className="block text-[14px] font-medium text-gold">{p.type}</span><span className="block text-[28px] font-medium leading-tight xl:text-[40px]">{short(p.name)}</span></span>
                   <Go />
                 </Link>
               ) : (
                 <button type="button" onClick={() => setOpen(i)} onMouseEnter={() => setOpen(i)} aria-label={`Show ${p.name}`} className="absolute inset-0">
                   <span className="absolute left-1/2 top-7 h-2 w-2 -translate-x-1/2 rounded-full bg-gold" />
-                  <span className="absolute bottom-7 left-1/2 origin-left -rotate-90 whitespace-nowrap text-[17px] font-medium xl:text-[21px]">{p.name}</span>
+                  {/* Runs up from the bottom and stops before the dot; a very long name takes two lines */}
+                  <span className="absolute bottom-7 left-1/2 flex h-0 w-[325px] origin-left -rotate-90 items-center text-left text-[17px] font-medium leading-[1.25] xl:w-[465px] xl:text-[21px]"><span className="line-clamp-2">{short(p.name)}</span></span>
                 </button>
               )}
             </div>
@@ -71,8 +75,8 @@ export default function Portfolio({ title, works }: { title: Title; works: Proje
         {works.map((p, i) => (
           <li key={p.slug} style={delay(i * 160)} className="deal relative h-[340px] w-[286px] shrink-0 snap-start overflow-hidden rounded-[22px] text-white">
             <Image src={p.image} alt="" fill sizes="286px" placeholder={p.image.blurDataURL ? "blur" : "empty"} className="object-cover" style={{ objectPosition: p.focus }} />
-            <Link href={`/portfolio/${p.slug}`} className="absolute inset-0 flex items-end justify-between gap-3 bg-gradient-to-t from-[#04121acc] via-transparent to-transparent p-4">
-              <span><span className="block text-[13px] font-medium text-gold">{p.type}</span><span className="block text-[23px] font-medium leading-tight">{p.name}</span></span>
+            <Link href={`/portfolio/${p.slug}`} className="absolute inset-0 flex items-end justify-between gap-3 bg-gradient-to-t from-[#04121af2] via-[#04121a99] via-25% to-transparent to-55% p-4">
+              <span><span className="block text-[13px] font-medium text-gold">{p.type}</span><span className="block text-[23px] font-medium leading-tight">{short(p.name)}</span></span>
               <Go />
             </Link>
           </li>
