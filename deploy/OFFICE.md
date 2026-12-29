@@ -68,19 +68,80 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - Permission: Roles → Letters and contracts. Level 1 makes letters for their own department, level 2 sees every department, level 3 can cancel any letter.
 - Salaries are not written into letters.
 
-## Clients and projects
+## Roles
 
-- Clients have a contact, email, phone, address, PAN and notes. A project belongs to one client and takes that client's department.
-- Statuses: Not started, Running, Waiting for client, On hold, Done. The due date cannot be before the start date.
-- A client with projects cannot be removed; remove the projects first.
-- Permission: Roles → Clients and projects. Level 1 sees and changes their own department, level 2 every department, level 3 can also remove.
-- Project lead is written as free text for now. It is not linked to staff accounts yet.
+- **Super admin** can do everything. The first super admin is protected: nobody else can change, turn off or remove that account, and only that account can make another super admin.
+- **Owner** is for the partners: sees everything, makes invoices for any client, but cannot change people, roles or settings. Salaries show only as monthly totals.
+- Every other role is a set of levels, changed under **Roles**.
+
+## Projects and tasks
+
+- Everyone sees the projects and tasks they are in, whatever their role. Other projects depend on the level in "Clients and projects": 1 own department, 2 every department, 3 can also remove.
+- Anyone in a project can give a task, or the whole project, to anyone in the office. The person gets a notification, and an email when email is set up.
+- The lead (and people with level 2) look after the plan, the people and what the client sees.
+- The client follows a project in `/portal`: progress, milestones, and only the tasks, files and messages marked "client can see". Notes are never shown. The client can approve a milestone or ask for changes.
+
+## Calendar and Google Calendar
+
+The office calendar works by itself. To let people connect their own Google Calendar, make keys once:
+
+1. Open https://console.cloud.google.com with the company's Google account and make a project called "Griffity Office".
+2. **APIs and services → Library**: find "Google Calendar API" and press Enable.
+3. **Google Auth Platform**: fill in the app name, support email and contact email. Audience: External.
+4. **Data access → Add scopes**: `.../auth/calendar.app.created` and `.../auth/calendar.events.owned.readonly`.
+5. **Clients → Create client → Web application**. Under "Authorised redirect URIs" add
+   `https://test.griffitystudios.com/office/google/callback` and `https://www.griffitystudios.com/office/google/callback`.
+6. Put the two keys in `.env` on the server, then `docker compose up -d`:
+
+```
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+```
+
+While the app is in "Testing", add each person's Gmail under **Audience → Test users**; Google then asks them to connect again every 7 days. Press **Publish app** and send it for verification to end that. Google decides how long that takes.
+If the secret is changed later, everyone has to connect again, because the stored keys are locked with it.
+
+## Attendance with the door code
+
+Under **Work rules**, in this order:
+
+1. Make a link and open it on the tablet at the door. The link works once.
+2. Everyone opens **My phone** on their own phone and registers it. HR approves it under **Staff** by typing the four numbers the phone shows.
+3. Turn it on. The plain buttons then stop working.
+4. On the office Wi-Fi, add the internet you use and turn on "Phones must be on the office Wi-Fi". Without it, someone could send a photo of the code within 20 seconds. If the office internet gets a new address, add it again.
+
+From home it needs an approved "Work from home" day, the person's own phone, and a note at check-out. If a phone is lost or broken, HR corrects the day and removes the phone.
+The phone has to use the same browser it registered with. The address must be https.
+
+## Fingerprint or face machine
+
+Works with machines that have "ADMS" or "Cloud Server" (ZKTeco and similar). In the machine's menu type the website's name and port 443 with HTTPS on, or port 80 when the machine has no HTTPS. It then appears under Work rules, where HR approves it and fills in each person's number.
+This was tested with a pretend machine only, so check it with the real one before relying on it.
+
+nginx has to let the machine in without the test site's password, and on port 80 without sending it to https:
+
+```nginx
+# in both server blocks of this website
+location /iclock/ {
+    auth_basic off;
+    proxy_pass http://127.0.0.1:3101;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+The door screen and phones also meet the test site's password, once each.
+
+## PDF files
+
+Invoices, client statements, bills, projects, attendance, leave, payroll, payslips, letters, reference numbers and reports each have a PDF button. A PDF holds only what the person can already see on the screen. The fonts are in `app/fonts/pdf`.
 
 ## Invoices, bills and vendors
 
-- Invoices are numbered in the reference register (type INV). Each invoice belongs to one client, and only people in that client's department can make it.
+- Invoices are numbered in the reference register (type INV). Each invoice belongs to one client, and people with level 1 make them for their own department, level 2 for any client.
 - VAT is 13%, added only when VAT is on in Settings and the invoice date is on or after the VAT start date. Old invoices keep their VAT.
-- Payments: an invoice cannot be paid more than its balance. A payment cannot be removed yet; ask for it to be added if you need to undo one.
+- Payments: an invoice cannot be paid more than its balance. Level 3 can remove a payment that was a mistake, with a reason.
 - An invoice can be cancelled only before any payment, with a reason. Its number stays in the register.
 - Bills: the amount is the total on the vendor's bill, VAT included. Bills can be paid in part.
 - Permission: Roles → Invoices, bills and vendors. Level 1 makes and sees their own department, level 2 sees every department and records payments, level 3 cancels and removes.
@@ -89,7 +150,7 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 ## Parts 7, 8 and 9: reports, records, client portal
 
 - **Reports** (`/office/reports`): money by month, what clients still owe, projects by status, letters by kind, and payroll for paid months. Each block shows only what the person's level allows. Amounts are paisa in the database and shown in rupees.
-- **Assets, announcements, meetings and procedures** (`/office/assets`, `/office/announcements`, `/office/meetings`, `/office/sops`): one table (`records`) with a fixed set of fields per kind. Each item belongs to a department, or to everyone (announcements only, and only for people who see every department). Pinned announcements show on the start page. Removing needs level 3 in `records`.
+- **Assets, announcements and procedures** (`/office/assets`, `/office/announcements`, `/office/sops`; meetings are in the calendar): one table (`records`) with a fixed set of fields per kind. Each item belongs to a department, or to everyone (announcements only, and only for people who see every department). Pinned announcements show on the start page. Removing needs level 3 in `records`.
 - **Client portal** (`/portal`): each client can have one sign-in, made from the client's page in `/office` (level 2 in Clients and projects). The office types the password itself, since email is not sent yet. The client sees their own projects (not the internal notes) and their own invoices that are not cancelled, and can print them. Turning the login off signs the client out and blocks sign-in. A client with a portal login cannot be removed; turn it off first.
 - The portal uses its own cookie (`griffity_portal`, 14 days), so it never opens `/office`. `/portal` is kept out of search engines in `robots.ts` and the page metadata.
 - New tables (`records`, `portal_accounts`, `portal_sessions`) are created on start. No manual step is needed, but back up `data` first as usual.

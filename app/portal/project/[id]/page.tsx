@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { box, pageTitle } from "@/components/admin/styles";
+import { box, pageTitle, plain } from "@/components/admin/styles";
 import { Answer, Write } from "@/components/portal/project";
 import { percent, states } from "@/lib/office/project-words";
 import { portalAccount } from "@/lib/portal/auth";
@@ -22,7 +22,7 @@ export default async function PortalProjectPage({ params }: { params: Promise<{ 
   return (
     <>
       <p className="mb-3 text-[14px]"><Link href="/portal" className="text-soft hover:text-label">← All projects</Link></p>
-      <h1 className={`${pageTitle} [overflow-wrap:anywhere]`}>{p.name}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-4"><h1 className={`${pageTitle} [overflow-wrap:anywhere]`}>{p.name}</h1><a href={`/portal/pdf/project?id=${p.id}`} className={plain}>PDF</a></div>
       {p.about && <p className="mt-2 max-w-[680px] whitespace-pre-line text-soft">{p.about}</p>}
       <section className={`${box} mt-6 grid gap-5 p-5 sm:grid-cols-[1fr_auto] sm:items-end md:p-7`} aria-label="Progress">
         <div><p className="text-[40px] font-light leading-none text-label">{done}%</p><p className="mb-3 mt-1.5 text-[14px] text-soft">of the work is done</p><div className="h-2 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-gold" style={{ width: `${done}%` }} /></div></div>

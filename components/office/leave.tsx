@@ -40,7 +40,7 @@ export default function LeavePage({ years, mine, others, approver, today }: { ye
     <div className="mx-auto max-w-[1000px]">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><h1 className={pageTitle}>Leave</h1><p className="mt-1.5 text-soft">Ask for days off or to work from home. An admin, HR or your department head answers.</p></div>
-        {balances.length > 0 && <button type="button" onClick={() => { setError(""); setForm(empty); }} className={gold}>Ask for leave</button>}
+        <div className="flex flex-wrap gap-2.5"><a href="/office/pdf/leave" className={plain}>{approver ? "Mine as PDF" : "PDF"}</a>{approver && <a href="/office/pdf/leave?show=team" className={plain}>Everyone as PDF</a>}{balances.length > 0 && <button type="button" onClick={() => { setError(""); setForm(empty); }} className={gold}>Ask for leave</button>}</div>
       </div>
       {waiting.length > 0 && <><h2 className={heading}>Waiting for an answer</h2>{list(waiting, true)}</>}
       {years.map((y) => <div key={y.year}><h2 className={heading}>My days in {y.year}</h2>

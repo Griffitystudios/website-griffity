@@ -91,7 +91,7 @@ export function TeamMonth({ list, today }: { list: MonthOf[]; today: string }) {
               {error && <Message bad text={error} />}
               <div className="flex flex-wrap gap-2.5"><button disabled={busy} className={gold}>{busy ? "Saving…" : "Save"}</button><button type="button" onClick={() => { setFix(null); setError(""); }} className={plain}>Back</button>{fix.had && <button type="button" disabled={busy} onClick={() => confirm("Empty this day? They will count as not here.") && save(true)} className={danger}>Empty this day</button>}</div>
             </form>
-          ) : <><Totals of={of} />{of.canCorrect && <p className="mt-4 text-[13px] text-soft">Press a day to correct it.</p>}<div className="mt-1"><DayList of={of} today={today} onPick={(d) => setFix({ day: d.day, came: d.came ?? "", went: d.went ?? "", place: d.home ? "home" : "office", reason: "", had: Boolean(d.came) })} /></div></>}
+          ) : <><Totals of={of} /><p className="mt-4"><a href={`/office/pdf/attendance?m=${of.days[0].day.slice(0, 7)}&who=${of.id}`} className="text-[14px] text-label underline underline-offset-4">This month as PDF</a></p>{of.canCorrect && <p className="mt-4 text-[13px] text-soft">Press a day to correct it.</p>}<div className="mt-1"><DayList of={of} today={today} onPick={(d) => setFix({ day: d.day, came: d.came ?? "", went: d.went ?? "", place: d.home ? "home" : "office", reason: "", had: Boolean(d.came) })} /></div></>}
         </Dialog>
       )}
     </>

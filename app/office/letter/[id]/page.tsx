@@ -17,7 +17,7 @@ export default async function LetterPage({ params }: { params: Promise<{ id: str
   return (
     <div className="paper-screen">
       <div className="paper-tools">
-        <Print />
+        <Print pdf={`/office/pdf/letter?id=${letter.id}`} />
         {letter.cancelled !== null && <p className="mt-3 text-[14px] text-red-600">Cancelled: {letter.cancelled}</p>}
       </div>
       <main className="paper">

@@ -66,6 +66,7 @@ export default function References({ list, departments, types, mine, me, level, 
         <div className="mb-4 flex flex-wrap gap-2.5">
           <input type="search" value={search} onChange={(e) => { setSearch(e.target.value); setShown(50); }} placeholder="Search number, purpose or name" aria-label="Search" className={`${input} min-w-[220px] flex-1 py-2 text-[14px]`} />
           {pick("department", "All departments", usedDepartments)}{pick("type", "All types", usedTypes)}{pick("year", "All years", years)}
+          <a href="/office/pdf/references" className={plain}>PDF</a>
           <a href="/office/references.csv" download className={plain}>Excel file</a>
         </div>
       )}

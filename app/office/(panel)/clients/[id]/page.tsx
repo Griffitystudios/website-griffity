@@ -18,7 +18,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
   const level = levelOf(user, "work");
   return (
     <>
-      <ClientDetail client={client} people={activePeople()} me={user.id} projects={listProjects(user, { client: client.id })} departments={getDepartments().filter((d) => d.active)} level={level} />
+      <ClientDetail client={client} people={activePeople()} me={user.id} projects={listProjects(user, { client: client.id })} departments={getDepartments().filter((d) => d.active)} level={level} statement={levelOf(user, "money") >= 2 || (levelOf(user, "money") === 1 && client.departmentId === user.department)} />
       {level >= 2 && <div className="mx-auto mt-8 max-w-[1100px]"><PortalPanel clientId={client.id} account={portalAccountFor(user, client.id)} /></div>}
     </>
   );

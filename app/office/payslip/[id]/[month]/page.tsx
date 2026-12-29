@@ -30,7 +30,7 @@ export default async function PayslipPage({ params }: { params: Promise<{ id: st
   const keep = (rows: Named[], always: number) => rows.filter((r, i) => r.amount || i < always);
   return (
     <div className="paper-screen">
-      <div className="paper-tools"><Print /></div>
+      <div className="paper-tools"><Print pdf={`/office/pdf/payslip?id=${id}&m=${month}`} /></div>
       <main className="paper">
         <header className="flex items-start justify-between"><Wordmark className="text-[14.5pt] leading-none" /><p className="text-right text-[7.5pt] leading-[1.7] text-[#5d676d]"><b className="font-medium text-[#051e2c]">{paper.name}</b><br />{paper.address}{paper.pan && <><br />PAN {paper.pan}</>}</p></header>
         <div className="mt-[38pt] flex items-end justify-between"><h1 className="text-[52pt] font-bold leading-none tracking-[-0.03em]">Payslip</h1><p className="text-right"><span className="paper-label block">Take-home pay</span><span className="text-[16.5pt] font-medium">Rs {money(s.net)}</span></p></div>

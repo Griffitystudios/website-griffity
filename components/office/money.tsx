@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { dropPayment, dropBill, dropVendor, newBill, newInvoice, payBillRecord, payInvoice, saveVendorRecord, stopInvoice } from "@/app/office/actions";
-import { box, call, danger, gold, input, Message, pageTitle } from "@/components/admin/ui";
+import { plain, box, call, danger, gold, input, Message, pageTitle } from "@/components/admin/ui";
 import { money } from "./time";
 import { day } from "./references";
 import type { Bill, Invoice, Line, Payment, Vendor } from "@/lib/office/money";
@@ -16,6 +16,12 @@ const today = () => new Date(Date.now() + 5.75 * 3600_000).toISOString().slice(0
 const stateOf = (i: { cancelled: string | null; paid: number; total: number }) => (i.cancelled !== null ? "Cancelled" : i.paid >= i.total ? "Paid" : i.paid > 0 ? "Part paid" : "Unpaid");
 const Field = ({ text, children, wide }: { text: string; children: React.ReactNode; wide?: boolean }) => <label className={`${label} ${wide ? "md:col-span-2" : ""}`}><span className={hint}>{text}</span>{children}</label>;
 const Rs = (paisa: number) => `Rs ${money(paisa)}`;
+
+/** One file for each year that has something in it */
+export function YearPdf({ what, dates }: { what: string; dates: string[] }) {
+  const years = [...new Set(dates.map((d) => d.slice(0, 4)))].sort().reverse();
+  return <>{years.slice(0, 3).map((y) => <a key={y} href={`/office/pdf/${what}?year=${y}`} className={plain}>PDF {years.length > 1 && y}</a>)}</>;
+}
 
 // ----- Invoices -----
 
@@ -42,7 +48,7 @@ export function InvoiceList({ invoices, clients, hasDepartment, level }: { invoi
     <div className="mx-auto max-w-[1100px]">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><h1 className={pageTitle}>Invoices</h1><p className="mt-1.5 max-w-[560px] text-soft">Invoices to clients. Each one gets its reference number. VAT is added when it is on in Settings.</p></div>
-        {clients.length > 0 && <button type="button" onClick={() => setAdding(!adding)} className={gold}>{adding ? "Close" : "New invoice"}</button>}
+        <div className="flex flex-wrap items-center gap-2.5">{invoices.length > 0 && <YearPdf what="invoices" dates={invoices.map((i) => i.date)} />}{clients.length > 0 && <button type="button" onClick={() => setAdding(!adding)} className={gold}>{adding ? "Close" : "New invoice"}</button>}</div>
       </div>
       {!hasDepartment && level < 2 && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>You are not in a department yet. Ask an admin to choose one for you under People.</p>}
       {(hasDepartment || level >= 2) && clients.length === 0 && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>No clients yet. Add one under Clients first.</p>}
@@ -201,7 +207,7 @@ export function BillList({ bills, vendors, hasDepartment, level }: { bills: Bill
     <div className="mx-auto max-w-[1100px]">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><h1 className={pageTitle}>Bills</h1><p className="mt-1.5 max-w-[560px] text-soft">What we owe our vendors, and what we have paid them.</p></div>
-        {hasDepartment && vendors.length > 0 && <button type="button" onClick={() => setAdding(!adding)} className={gold}>{adding ? "Close" : "New bill"}</button>}
+        <div className="flex flex-wrap items-center gap-2.5">{bills.length > 0 && <YearPdf what="bills" dates={bills.map((b) => b.date)} />}{hasDepartment && vendors.length > 0 && <button type="button" onClick={() => setAdding(!adding)} className={gold}>{adding ? "Close" : "New bill"}</button>}</div>
       </div>
       {!hasDepartment && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>You are not in a department yet. Ask an admin to choose one for you under People.</p>}
       {hasDepartment && vendors.length === 0 && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>Add a vendor first, under Vendors.</p>}

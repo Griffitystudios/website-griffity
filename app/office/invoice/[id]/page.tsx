@@ -23,7 +23,7 @@ export default async function InvoicePaper({ params }: { params: Promise<{ id: s
   const title = inv.vatOn ? "Tax invoice" : "Invoice";
   return (
     <div className="paper-screen">
-      <div className="paper-tools"><Print />{inv.cancelled !== null && <p className="mt-3 text-[14px] text-red-600">Cancelled: {inv.cancelled}</p>}</div>
+      <div className="paper-tools"><Print pdf={`/office/pdf/invoice?id=${inv.id}`} />{inv.cancelled !== null && <p className="mt-3 text-[14px] text-red-600">Cancelled: {inv.cancelled}</p>}</div>
       <main className="paper">
         <header className="flex items-start justify-between"><Wordmark className="text-[14.5pt] leading-none" /><p className="text-right text-[7.5pt] leading-[1.7] text-[#5d676d]"><b className="font-medium text-[#051e2c]">{paper.name}</b><br />{paper.address}{paper.pan && <><br />PAN / VAT {paper.pan}</>}</p></header>
         <div className="mt-[34pt] flex items-start justify-between gap-[20pt]">

@@ -24,7 +24,7 @@ export default async function PortalInvoicePaper({ params }: { params: Promise<{
   const title = inv.vatOn ? "Tax invoice" : "Invoice";
   return (
     <div className="paper-screen">
-      <div className="paper-tools"><Print /></div>
+      <div className="paper-tools"><Print pdf={`/portal/pdf/invoice?id=${inv.id}`} /></div>
       <div className="paper">
         <header className="flex items-start justify-between"><Wordmark className="text-[14.5pt] leading-none" /><p className="text-right text-[7.5pt] leading-[1.7] text-[#5d676d]"><b className="font-medium text-[#051e2c]">{paper.name}</b><br />{paper.address}{paper.pan && <><br />PAN / VAT {paper.pan}</>}</p></header>
         <div className="mt-[34pt] flex items-start justify-between gap-[20pt]">

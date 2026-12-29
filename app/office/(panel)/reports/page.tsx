@@ -47,6 +47,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <form method="get" className="mb-8 flex flex-wrap items-end gap-3">
         <label className="text-[14px] font-medium"><span className="mb-1.5 block">Year</span><select name="year" defaultValue={year} className="h-10 rounded-md border border-ink/20 bg-card px-3">{years.map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
         <button type="submit" className={plain}>Show</button>
+        <a href={`/office/pdf/reports?year=${year}`} className={plain}>PDF</a>
       </form>
 
       {moneyReport && (

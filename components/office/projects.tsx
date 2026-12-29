@@ -75,7 +75,7 @@ export function ProjectList({ projects, clients, people, me, mayStart }: { proje
     <div className="mx-auto max-w-[1100px]">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><h1 className={pageTitle}>Projects</h1><p className="mt-1.5 max-w-[560px] text-soft">Who does what, how far it is, and what is late.</p></div>
-        {mayStart && clients.length > 0 && <button type="button" onClick={() => setAdding(!adding)} className={gold}>{adding ? "Close" : "New project"}</button>}
+        <div className="flex flex-wrap gap-2.5">{projects.length > 0 && <a href="/office/pdf/projects" className={plain}>PDF</a>}{mayStart && clients.length > 0 && <button type="button" onClick={() => setAdding(!adding)} className={gold}>{adding ? "Close" : "New project"}</button>}</div>
       </div>
       {mayStart && clients.length === 0 && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>Add a <Link href="/office/clients" className="text-label underline underline-offset-4">client</Link> first, then start a project for them.</p>}
       {adding && <div className={`${box} mb-8 p-5 md:p-7`}><ProjectForm clients={clients} people={people} me={me} onDone={(id) => router.push(`/office/projects/${id}`)} cancel={() => setAdding(false)} /></div>}

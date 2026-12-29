@@ -25,9 +25,11 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   // The first start copies the articles into the database, so ship them with the server,
   // and so are the pictures that the first import measures.
-  outputFileTracingIncludes: { "/**": ["./articles/**/*"] },
+  outputFileTracingIncludes: { "/**": ["./articles/**/*", "./app/fonts/pdf/*.ttf"] },
   // The database and uploads are data, not code
   outputFileTracingExcludes: { "/**": ["./data/**/*", "./public/**/*"] },
+  // Reads its own files from disk, so it stays outside the bundle
+  serverExternalPackages: ["pdfkit"],
   experimental: { serverActions: { bodySizeLimit: "3mb" } },
 
   /* SEO optimizations */

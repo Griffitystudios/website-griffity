@@ -81,7 +81,7 @@ export function ClientList({ clients, departments, level, hasDepartment }: { cli
   );
 }
 
-export function ClientDetail({ client, projects, people, me, departments, level }: { client: Client; projects: Project[]; people: Person[]; me: number; departments: { id: number; name: string }[]; level: number }) {
+export function ClientDetail({ client, projects, people, me, departments, level, statement }: { client: Client; statement: boolean; projects: Project[]; people: Person[]; me: number; departments: { id: number; name: string }[]; level: number }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [newProject, setNewProject] = useState(false);
@@ -97,7 +97,8 @@ export function ClientDetail({ client, projects, people, me, departments, level 
       <p className="mb-3 text-[14px]"><Link href="/office/clients" className="text-soft hover:text-label">← Clients</Link></p>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><h1 className={pageTitle}>{client.name}</h1><p className="mt-1.5 text-soft">{client.department}{client.contact && ` · ${client.contact}`}</p></div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          {statement && <a href={`/office/pdf/statement?id=${client.id}`} className={plain}>Statement as PDF</a>}
           <button type="button" onClick={() => { setEditing(!editing); setError(""); }} className={gold.replace("bg-gold", "bg-page").replace("border-gold", "border-ink/20").replace("text-navy", "text-ink")}>{editing ? "Close" : "Change client"}</button>
           {level >= 3 && client.projects === 0 && <button type="button" onClick={remove} className={danger}>Remove</button>}
         </div>
