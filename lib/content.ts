@@ -90,7 +90,7 @@ export const getPolicy = async (key: "terms" | "privacy" | "cookies") => {
 // ----- Lists -----
 
 export type Project = {
-  slug: string; name: string; lines: [string, string]; type: string; group: string; home: boolean; summary: string; image: Img; focus: string; artwork: boolean; pictures: Img[];
+  slug: string; name: string; lines: [string, string]; type: string; group: string; home: boolean; summary: string; image: Img; focus: string; artwork: boolean; mainBelow: boolean; pictures: Img[];
   client: string; year: string; tech: string; website: string; services: string[]; brief: string; solution: string; result: string; results: { value: string; label: string }[]; quote: string; quoteName: string; team: { role: string; name: string }[]; article: string;
 };
 export const getProjects = cache(async (): Promise<Project[]> => {
@@ -101,7 +101,7 @@ export const getProjects = cache(async (): Promise<Project[]> => {
     const name = s(d.name);
     const gold = s(d.gold) && name.endsWith(s(d.gold)) && s(d.gold) !== name ? s(d.gold) : name.includes(" ") ? name.split(" ").pop()! : "";
     return [{
-      slug, name, lines: gold ? [name.slice(0, -gold.length).trim(), gold] : ["", name], type: s(d.type).toUpperCase(), group: s(d.group), home: d.home === true, summary: s(d.summary), image, focus: s(d.focus) || "50% 50%", artwork: d.artwork === true,
+      slug, name, lines: gold ? [name.slice(0, -gold.length).trim(), gold] : ["", name], type: s(d.type).toUpperCase(), group: s(d.group), home: d.home === true, summary: s(d.summary), image, focus: s(d.focus) || "50% 50%", artwork: d.artwork === true, mainBelow: d.mainBelow !== false,
       pictures: list(d.pictures).map(img).filter((x): x is Img => Boolean(x)), client: s(d.client), year: s(d.year), tech: s(d.tech), website: s(d.website), services: list(d.services), brief: s(d.brief), solution: s(d.solution), result: s(d.result),
       results: list(d.results), quote: s(d.quote), quoteName: s(d.quoteName), team: list(d.team), article: articles.has(s(d.article)) ? s(d.article) : "",
     }];

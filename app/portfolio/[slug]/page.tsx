@@ -88,16 +88,16 @@ export default async function ProjectPage({ params }: Props) {
           </div>
         </section>
 
-        {/* The main picture in full, then the others. Nothing is shown for pictures that are not there. */}
-        <div className="wrap mt-12 grid grid-cols-2 gap-3 md:mt-20 md:gap-7 xl:mt-[120px] xl:gap-12">
-          <InView amount={0.15} className="col-span-2">
-            <div className={`wipe relative aspect-[1.6] overflow-hidden rounded-[20px] xl:aspect-[1.9] ${p.artwork ? "bg-white" : "bg-card"}`}><Image src={p.image} alt={p.name} fill sizes="(min-width: 1440px) 1308px, 100vw" placeholder={p.image.blurDataURL ? "blur" : "empty"} className="object-cover" style={{ objectPosition: p.focus }} /></div>
-          </InView>
+        {/* The main picture in full (it can be turned off), then the others. Nothing is shown for pictures that are not there. */}
+        {(p.mainBelow || p.pictures.length > 0) && <div className="wrap mt-12 grid grid-cols-2 gap-3 md:mt-20 md:gap-7 xl:mt-[120px] xl:gap-12">
+          {p.mainBelow && <InView amount={0.15} className="col-span-2">
+            <div className={`wipe relative aspect-[1.6] overflow-hidden rounded-[20px] xl:aspect-[1.9] ${p.artwork ? "bg-white" : "bg-card"}`}><Image src={p.image} alt={p.name} fill sizes="(min-width: 1440px) 1308px, 100vw" placeholder={p.image.blurDataURL ? "blur" : "empty"} className={p.artwork ? "object-contain p-[4%]" : "object-cover"} style={p.artwork ? undefined : { objectPosition: p.focus }} /></div>
+          </InView>}
           {p.pictures.map((picture, i) => {
             const alone = p.pictures.length % 2 === 1 && i === p.pictures.length - 1;
             return <InView key={picture.src} amount={0.15} className={alone ? "col-span-2" : ""}><div className={`wipe relative overflow-hidden rounded-[20px] bg-card ${alone ? "aspect-[2]" : "aspect-[1.3]"}`} style={{ "--d": `${(i % 2) * 120}ms` } as React.CSSProperties}><Image src={picture} alt="" fill sizes="(min-width: 768px) 46vw, 50vw" placeholder={picture.blurDataURL ? "blur" : "empty"} className="object-cover" /></div></InView>;
           })}
-        </div>
+        </div>}
 
         {(ready(p.result) || results.length > 0) && (
           <section className={`${row} pt-14 md:pt-20 xl:pt-[130px]`}>

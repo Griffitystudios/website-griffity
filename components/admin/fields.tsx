@@ -57,7 +57,7 @@ function One({ field: f, data, set, extra }: Props) {
     case "switch":
       return (
         <div className="pt-1 md:pt-7"><label htmlFor={id} className="flex cursor-pointer items-center gap-3 text-[14px] font-medium">
-          <input id={id} type="checkbox" role="switch" checked={value === true} onChange={(e) => put(e.target.checked)} className="peer sr-only" aria-describedby={f.help ? `${id}-help` : undefined} />
+          <input id={id} type="checkbox" role="switch" checked={f.on ? value !== false : value === true} onChange={(e) => put(e.target.checked)} className="peer sr-only" aria-describedby={f.help ? `${id}-help` : undefined} />
           <span className="relative h-6 w-11 shrink-0 rounded-full bg-ink/20 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-gold peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold" />{f.label}
         </label>{help}</div>
       );

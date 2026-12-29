@@ -26,6 +26,8 @@ export type Field = {
   /** Starts a new block with this title in the form */
   section?: string;
   half?: boolean;
+  /** For "switch": on until someone turns it off, also for things made before the switch existed */
+  on?: boolean;
 };
 
 export type Collection = {
@@ -83,6 +85,7 @@ export const collections: Collection[] = [
       { name: "summary", label: "One line about it", type: "textarea", max: 220, help: "Who it is for and what it does." },
       { name: "image", label: "Main picture", type: "image", required: true, focus: "focus", section: "Pictures" },
       { name: "artwork", label: "Show the whole picture on white", type: "switch", help: "For line art and logos. Photos look better without it." },
+      { name: "mainBelow", label: "Show the main picture in the page too", type: "switch", on: true, help: "Large, above “More pictures”. It always stays at the top behind the title, and in the lists." },
       { name: "pictures", label: "More pictures", type: "images", limit: 20, help: "Shown two in a row." },
       { name: "client", label: "Client", type: "text", half: true, max: 120, section: "Facts" },
       { name: "year", label: "Year", type: "text", half: true, max: 20 },

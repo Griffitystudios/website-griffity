@@ -43,7 +43,7 @@ export function clean(input: unknown, fields: Field[], strict: boolean): Data {
     const list = Array.isArray(value) ? value : [];
     if (list.length > (f.limit ?? 50)) throw new Problem(`“${f.label}” can have ${f.limit ?? 50} at most.`);
     switch (f.type) {
-      case "switch": out[f.name] = value === true; break;
+      case "switch": out[f.name] = f.on ? value !== false : value === true; break;
       case "select": out[f.name] = f.options!.includes(String(value)) ? value : ""; break;
       case "richtext": {
         const html = words(value, 400_000, f.label);
