@@ -608,11 +608,19 @@ select:active {
   --f0: var(--d0);
   --f1: var(--d1);
   --f2: var(--d2);
+  --f3: var(--d3);
+  --f4: var(--d4);
+  --f5: var(--d5);
+  --f6: var(--d6);
 }
 :root[data-theme="light"] .festival {
   --f0: var(--l0);
   --f1: var(--l1);
   --f2: var(--l2);
+  --f3: var(--l3);
+  --f4: var(--l4);
+  --f5: var(--l5);
+  --f6: var(--l6);
 }
 .festival svg {
   overflow: visible;
@@ -671,7 +679,7 @@ select:active {
 }
 @keyframes festival-rise {
   from { transform: translate3d(0, calc((100 - var(--y)) * 1svh + 40px), 0); }
-  to { transform: translate3d(0, calc(var(--y) * -1svh - 40px), 0); }
+  to { transform: translate3d(0, calc(var(--y) * -1svh - 150px), 0); } /* far enough for the string of a balloon */
 }
 @keyframes festival-drift {
   from { transform: translate3d(calc(var(--x) * -1vw - 60px), 0, 0); }
@@ -703,6 +711,9 @@ select:active {
 @media (max-width: 640px) {
   .festival-bit:nth-of-type(even) {
     display: none;
+  }
+  .festival-rise > svg {
+    scale: 0.6;
   }
   .festival-float > svg {
     scale: 0.6;

@@ -5,6 +5,7 @@ export const festivals = [
   { key: "holi", name: "Holi" }, { key: "baisakh", name: "Nepali New Year" }, { key: "maghe", name: "Maghe Sankranti" }, { key: "lhosar", name: "Lhosar" }, { key: "buddha", name: "Buddha Jayanti" },
   { key: "eid", name: "Eid" }, { key: "newyear", name: "New Year" }, { key: "lunar", name: "Lunar New Year" }, { key: "christmas", name: "Christmas" }, { key: "easter", name: "Easter" },
   { key: "valentine", name: "Valentine's Day" }, { key: "women", name: "International Women's Day" }, { key: "earth", name: "Earth Day" }, { key: "halloween", name: "Halloween" }, { key: "thanks", name: "Thanksgiving" },
+  { key: "anniversary", name: "Griffity anniversary" },
 ] as const;
 export type FestivalKey = (typeof festivals)[number]["key"];
 export const isFestival = (key: unknown): key is FestivalKey => festivals.some((f) => f.key === key);
@@ -13,8 +14,8 @@ export const nameOf = (key: FestivalKey) => festivals.find((f) => f.key === key)
 /** `day` to `last` is the festival itself, `from` to `to` is when it shows. `moves` means the date has to be checked every year. */
 export type Showing = { id: string; key: FestivalKey; name: string; day: string; last: string; from: string; to: string; moves: boolean; changed: boolean };
 export type Mode = "auto" | "on" | "off";
-export type State = { modes: Partial<Record<FestivalKey, { mode: Mode; until: string; at: number }>>; dates: Record<string, { from: string; to: string }>; checked: string[] };
-export const empty: State = { modes: {}, dates: {}, checked: [] };
+export type State = { modes: Partial<Record<FestivalKey, { mode: Mode; until: string; at: number }>>; dates: Record<string, { from: string; to: string }>; checked: string[]; /** The year Griffity started, for the number on the cake */ started: number };
+export const empty: State = { modes: {}, dates: {}, checked: [], started: 2023 };
 
 export const shift = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -57,6 +58,7 @@ export function showings(year: number, state: State = empty): Showing[] {
   add("women", `${year}-03-08`);
   add("easter", easter(year));
   add("earth", `${year}-04-22`);
+  add("anniversary", `${year}-06-20`);
   add("halloween", `${year}-10-31`);
   add("thanks", thanksgiving(year));
   add("christmas", `${year}-12-25`, `${year}-12-26`, 5);
@@ -96,8 +98,12 @@ export const toCheck = (today: string, state: State) => coming(today, state).fil
 /** The filled-in years end within twelve months */
 export const runningOut = (today: string) => shift(today, 365) > `${filledUntil}-12-31`;
 
-/** The number on the two new year drawings. In the second half of a year it is already the next one. */
-export function yearFor(key: FestivalKey, today: string) {
+/** The number on the new year drawings and on the cake. In the second half of a year it is already the next one. */
+export function yearFor(key: FestivalKey, today: string, started: number) {
   const year = Number(today.slice(0, 4)) + (Number(today.slice(5, 7)) >= 7 ? 1 : 0);
-  return key === "newyear" ? String(year) : key === "baisakh" ? String(year + 57) : "";
+  return key === "newyear" ? String(year) : key === "baisakh" ? String(year + 57) : key === "anniversary" && year > started ? String(year - started) : "";
 }
+
+const wishes: Partial<Record<FestivalKey, string>> = { christmas: "Merry Christmas", eid: "Eid Mubarak", women: "Happy Women's Day", anniversary: "Happy Anniversary, Griffity" };
+/** Stands on the homepage in place of "Scroll to explore". The name says which Lhosar it is. */
+export const wishFor = (key: FestivalKey, name: string = nameOf(key)) => wishes[key] ?? `Happy ${name}`;

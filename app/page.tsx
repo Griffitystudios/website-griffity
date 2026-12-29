@@ -87,7 +87,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const Page = async () => {
   const [home, awards, services, projects, clients, testimonials, faqs, company] = await Promise.all([getHome(), getAwards(), getServices(), getProjects(), getClients(), getTestimonials(), getFaqs(), getCompany()]);
   const now = festivalNow();
-  const festival = now && festivalOf(now.key);
+  const festival = now && festivalOf(now.key, now.name);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",

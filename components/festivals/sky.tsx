@@ -10,7 +10,7 @@ function Strings({ festival }: { festival: Festival }) {
 
 function Pieces({ festival: { bits, sky, motion } }: { festival: Festival }) {
   return sky.map(([bit, x, y, size, turn, strength], i) => (
-    <span key={i} className={`festival-bit festival-${motion}`} style={{ "--x": x, "--y": y, "--n": i % 7, "--turn": `${turn}deg`, opacity: strength } as React.CSSProperties}>
+    <span key={i} className={`festival-bit festival-${typeof motion === "string" ? motion : motion[bit]}`} style={{ "--x": x, "--y": y, "--n": i % 7, "--turn": `${turn}deg`, opacity: strength } as React.CSSProperties}>
       <svg width="1" height="1" fill="none"><g transform={`scale(${size})`} dangerouslySetInnerHTML={{ __html: bits[bit].replace(/(id="|url\(#)/g, `$1${i}-`) }} /></svg>
     </span>
   ));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { festivalDateRight, festivalDates, festivalMode } from "@/app/office/actions";
+import { festivalDateRight, festivalDates, festivalMode, festivalStarted } from "@/app/office/actions";
 import FestivalIcon from "@/components/festivals/icon";
 import { box, Dialog, gold, input, Message, pageTitle, plain } from "@/components/admin/ui";
 import type { FestivalKey, Mode, Now, Showing } from "@/lib/festivals/dates";
@@ -9,10 +9,10 @@ import type { Icon } from "@/lib/festivals/show";
 import { day, Label, span, useSend } from "./form";
 
 type Item = { key: FestivalKey; name: string; mode: Mode; until: string; icon: Icon; next: Showing[] };
-type Props = { now: Now; soon: { name: string; from: string } | null; today: string; change: boolean; check: Showing[]; ends: number | null; list: Item[] };
+type Props = { now: Now; soon: { name: string; from: string } | null; today: string; started: number; change: boolean; check: Showing[]; ends: number | null; list: Item[] };
 const choices = [["auto", "Automatic"], ["on", "On"], ["off", "Off"]] as const;
 
-export default function Festivals({ now, soon, today, change, check, ends, list }: Props) {
+export default function Festivals({ now, soon, today, started, change, check, ends, list }: Props) {
   const { busy, error, send } = useSend();
   const [turnOn, setTurnOn] = useState<Item | null>(null);
   const [dates, setDates] = useState<FestivalKey | null>(null);
@@ -64,6 +64,7 @@ export default function Festivals({ now, soon, today, change, check, ends, list 
       </ul>
       {turnOn && <TurnOn item={turnOn} today={today} onClose={() => setTurnOn(null)} />}
       {open && <Dialog title={`${open.name} dates`} onClose={() => setDates(null)}>
+        {open.key === "anniversary" && <Started year={started} />}
         <p className="mb-4 text-[14px] text-soft">When it shows while it is on Automatic.</p>
         <div className="grid gap-6">{open.next.map((s) => <Days key={`${s.id}${s.from}${s.to}`} showing={s} />)}{!open.next.length && <p>No date is filled in. You can still turn it on by hand.</p>}</div>
       </Dialog>}
@@ -82,6 +83,18 @@ function TurnOn({ item, today, onClose }: { item: Item; today: string; onClose: 
         <div className="mt-5 flex flex-wrap items-center gap-4"><button disabled={busy} className={gold}>{busy ? "Saving…" : "Turn it on"}</button>{error && <Message bad text={error} />}</div>
       </form>
     </Dialog>
+  );
+}
+
+/** For the number on the cake */
+function Started({ year }: { year: number }) {
+  const { busy, error, send } = useSend();
+  const [value, setValue] = useState(String(year));
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); send(() => festivalStarted(value)); }} className="mb-6 border-b border-ink/10 pb-6">
+      <Label text="Griffity started in" help="The number on the cake is counted from this year."><input inputMode="numeric" maxLength={4} required value={value} onChange={(e) => setValue(e.target.value)} className={input} /></Label>
+      <div className="mt-3 flex flex-wrap items-center gap-3"><button disabled={busy || value === String(year)} className={plain}>Save</button>{error && <Message bad text={error} />}</div>
+    </form>
   );
 }
 

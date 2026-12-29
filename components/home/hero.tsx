@@ -52,13 +52,13 @@ export default function Hero({ night, day, awards, link, festival }: Props) {
         ))}
       </a>
       {festival && (
-        <div className="absolute bottom-[86px] left-1/2 w-[277px] -translate-x-1/2 md:bottom-[106px]">
+        <div className="absolute bottom-[90px] left-1/2 w-[277px] -translate-x-1/2 md:bottom-[111px]">
           {/* A soft light behind it, because the day picture is busy */}
           <div aria-hidden className="light-only absolute inset-x-[-10%] bottom-[-14%] h-[78%] bg-[radial-gradient(closest-side,rgb(243_230_216/.95),transparent)]" />
           <FestivalIcon icon={festival.icon} className="relative" />
         </div>
       )}
-      <ScrollCue href="#about" className="absolute bottom-0 left-1/2 -translate-x-1/2 px-3 pt-2 text-ink" />
+      <ScrollCue href="#about" wish={festival?.wish} className="absolute bottom-0 left-1/2 -translate-x-1/2 px-3 pt-2 text-ink" />
     </section>
   );
 }

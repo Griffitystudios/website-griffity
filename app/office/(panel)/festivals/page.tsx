@@ -14,7 +14,7 @@ export default async function FestivalsPage() {
   const when = (key: string) => (now?.key === key ? "" : (next.find((s) => s.key === key)?.from ?? "9"));
   return (
     <Festivals
-      now={now} soon={nextOn(day, state)} today={day} change={levelOf(user, "pages") >= 2} check={toCheck(day, state)} ends={runningOut(day) ? filledUntil : null}
+      now={now} soon={nextOn(day, state)} today={day} started={state.started} change={levelOf(user, "pages") >= 2} check={toCheck(day, state)} ends={runningOut(day) ? filledUntil : null}
       list={[...festivals].sort((a, b) => (when(a.key) < when(b.key) ? -1 : 1)).map((f) => {
         const m = state.modes[f.key];
         // Turned on until a day that is over: automatic again

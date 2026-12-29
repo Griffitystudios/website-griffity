@@ -17,7 +17,7 @@ import { address } from "@/lib/office/address";
 import { cancelInvoice, makeBill, makeInvoice, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type VendorInput } from "@/lib/office/money";
 import { answerQuote, cancelQuote, makeQuote, type QuoteInput } from "@/lib/office/quotes";
 import { addCheck, addComment, askClient, giveProject, leaveProject, moveTask, removeComment, removeFile, removeMilestone, removeProject, removeTask, saveMilestone, saveProject, saveTask, setCheck, shareProjectFile, taskMore, type MilestoneInput, type ProjectInput, type TaskInput } from "@/lib/office/projects";
-import { confirmDate, setDates, setMode } from "@/lib/festivals/show";
+import { confirmDate, setDates, setMode, setStarted } from "@/lib/festivals/show";
 import type { Mode as FestivalMode } from "@/lib/festivals/dates";
 import { markSeen } from "@/lib/office/notices";
 import { answerMeeting, removeMeeting, saveMeeting, writeDecided, type MeetingInput } from "@/lib/office/calendar";
@@ -384,6 +384,10 @@ export async function festivalDates(id: string, days: { from: string; to: string
 }
 export async function festivalDateRight(id: string) {
   return safely(async () => confirmDate(id, (await mustBeAllowed("pages", 2)).name));
+}
+
+export async function festivalStarted(year: string) {
+  return safely(async () => setStarted(year, (await mustBeAllowed("pages", 2)).name));
 }
 
 // ----- Settings. Admins only. -----

@@ -75,6 +75,8 @@ Office → Festivals. For everyone who may publish the homepage (Roles → "Home
 - **Automatic** turns a festival on and off by itself, in Nepal time. **On** shows it now, until the day you choose or until you turn it off. **Off** never shows it.
 - Only one shows at a time. One turned on by hand wins. After that a festival on its own day wins from one that is still coming, and Nepal's festivals win from the others.
 - Festivals that follow the moon or the Nepali calendar are filled in until the end of 2031. From 30 days before, the start page asks someone to compare the date with the patro. Correct it under "Dates".
+- The wish on the homepage ("Happy Dashain") takes the place of "Scroll to explore" while a festival is on. The wishes are in `lib/festivals/dates.ts`.
+- The Griffity anniversary is on 20 June. The number on the cake is counted from the year under its "Dates".
 - The next years go in `lib/festivals/dates.ts`, in `moving`.
 - The drawings are in `lib/festivals/drawings.json`, exported from the Figma section "Festival effects". Visitors only download the one that is on.
 - People who turned off animations on their phone or computer see a still picture.

@@ -5,7 +5,7 @@ import { Problem } from "@/lib/cms/clean";
 import { today } from "@/lib/office/references";
 import { getSetting, saveFestivals } from "@/lib/office/settings";
 import files from "./drawings.json";
-import { festivalOn, isFestival, nameOf, shift, showings, toCheck, yearFor, type FestivalKey, type Mode } from "./dates";
+import { festivalOn, isFestival, nameOf, shift, showings, toCheck, wishFor, yearFor, type FestivalKey, type Mode } from "./dates";
 
 // The drawings come from the Figma page "Festival effects". They stay on the server, so visitors only download the one that is on.
 
@@ -18,7 +18,8 @@ type File = {
   bits: string[];
   /** Which drawing, x %, y %, size, turn, strength */
   sky: number[][];
-  motion: string;
+  /** One for all, or one for each drawing */
+  motion: string | string[];
   fixed: { x?: number; y?: number; wide?: number; hang?: number; spark?: number; svg: string }[];
   burst: string[];
   /** Which drawing, then x, y and turn at the top, then x, y and turn while falling away */
@@ -27,7 +28,7 @@ type File = {
 const drawings = files as unknown as { digits: Record<"latin" | "nepali", [string, number][]>; festivals: Record<FestivalKey, File> };
 
 export type Icon = { name: string; colours: Record<string, string>; parts: Part[]; burst: string[]; fly: number[][]; calm: boolean };
-export type Festival = { key: FestivalKey; icon: Icon; /** The same drawing once more, for the end of the page */ end: Icon; bits: string[]; sky: number[][]; motion: string; fixed: File["fixed"] };
+export type Festival = { key: FestivalKey; wish: string; icon: Icon; /** The same drawing once more, for the end of the page */ end: Icon; bits: string[]; sky: number[][]; motion: string | string[]; fixed: File["fixed"] };
 
 /** Gradients need their own names when two drawings are on one page */
 const own = (svg: string, name: string) => svg.replace(/(id="|url\(#|href="#)/g, `$1${name}-`);
@@ -44,14 +45,22 @@ function numbers(key: FestivalKey, year: string, fill: string): Part[] {
   });
 }
 
+/** The number on the anniversary cake moves with the cake */
+function onCake(age: string) {
+  const glyphs = [...age].map((n) => drawings.digits.latin[Number(n)]);
+  let x = 90 - glyphs.reduce((w, g) => w + g[1], 0) * 0.1;
+  return glyphs.map(([d, width]) => { const at = x; x += width * 0.2; return `<path transform="translate(${at.toFixed(1)} 84) scale(.2)" d="${d}" fill="#0a2a3d"/>`; }).join("");
+}
+
 export function iconOf(key: FestivalKey, place = "i"): Icon {
   const file = drawings.festivals[key], name = `${place}-${key}`;
-  const parts = file.parts.flatMap((p): Part[] => (p.digits ? numbers(key, yearFor(key, today()), p.digits) : [{ ...(p as Part), svg: `<g transform="translate(33 73) scale(1.3)">${own(p.svg!, name)}</g>` }]));
+  const year = yearFor(key, today(), getSetting("festivals").started);
+  const parts = file.parts.flatMap((p): Part[] => (p.digits ? numbers(key, year, p.digits) : [{ ...(p as Part), svg: `<g transform="translate(33 73) scale(1.3)">${own(p.svg!, name).replace("{number}", onCake(key === "anniversary" ? year : ""))}</g>` }]));
   return { name: nameOf(key), colours: Object.fromEntries(file.vars.flatMap(([dark, light], i) => [[`--d${i}`, dark], [`--l${i}`, light]])), parts, burst: file.burst, fly: file.fly, calm: key === "buddha" };
 }
-export function festivalOf(key: FestivalKey): Festival {
+export function festivalOf(key: FestivalKey, name?: string): Festival {
   const { bits, sky, motion, fixed } = drawings.festivals[key];
-  return { key, icon: iconOf(key, "h"), end: iconOf(key, "e"), bits: bits.map((b, i) => own(b, `b${i}`)), sky, motion, fixed: fixed.map((f, i) => ({ ...f, svg: own(f.svg, `f${i}`) })) };
+  return { key, wish: wishFor(key, name), icon: iconOf(key, "h"), end: iconOf(key, "e"), bits: bits.map((b, i) => own(b, `b${i}`)), sky, motion, fixed: fixed.map((f, i) => ({ ...f, svg: own(f.svg, `f${i}`) })) };
 }
 
 /** The festival of today. A problem here must never stop the homepage. */
@@ -89,6 +98,12 @@ const find = (id: unknown) => {
   if (!found) throw new Problem("This festival date does not exist.");
   return found;
 };
+export function setStarted(value: unknown, by: string) {
+  const year = Number(value), now = Number(today().slice(0, 4));
+  if (!Number.isInteger(year) || year < 1990 || year > now) throw new Problem(`Write a year between 1990 and ${now}.`);
+  saveFestivals({ ...getSetting("festivals"), started: year }, by);
+  log(by, `Griffity started in ${year}`);
+}
 /** Without days, goes back to the filled-in ones */
 export function setDates(id: unknown, days: { from: string; to: string } | null, by: string) {
   const s = find(id), state = getSetting("festivals"), dates = { ...state.dates };
