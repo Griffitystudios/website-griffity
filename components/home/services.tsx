@@ -42,7 +42,7 @@ export default function Services({ title, services }: { title: Title; services: 
                       {s.photo ? <Image src={s.photo} alt="" fill sizes="(min-width: 768px) 47vw, 100vw" placeholder={s.photo.blurDataURL ? "blur" : "empty"} className="object-cover" /> : <LogoMark className="absolute left-1/2 top-1/2 h-[42%] w-auto -translate-x-1/2 -translate-y-1/2 text-gold" />}
                     </div>
                     <p className="mt-4 text-[16px] leading-[1.5] text-soft md:mt-6 md:text-[18px] xl:mt-7 xl:text-[21px]">{s.text}</p>
-                    <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5 pb-7 text-[15px] font-medium leading-[1.4] md:mt-6 md:gap-y-3 md:border-t md:border-line md:pb-0 md:pt-6 md:text-[16px] xl:mt-7 xl:pt-7 xl:text-[18px]">
+                    <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5 pb-7 text-[15px] leading-[1.4] md:mt-6 md:gap-y-3 md:border-t md:border-line md:pb-0 md:pt-6 md:text-[16px] xl:mt-7 xl:pt-7 xl:text-[18px]">
                       {s.items.map((item) => <li key={item}>{item}</li>)}
                     </ul>
                   </div>
