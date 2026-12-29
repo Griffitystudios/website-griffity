@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { beginHome, comeIn, goOut, homeFinished, sendScan, stillHere } from "@/app/office/actions";
+import FestivalIcon from "@/components/festivals/icon";
 import { box, call, Dialog, gold, input, Message, plain } from "@/components/admin/ui";
+import type { Icon } from "@/lib/festivals/show";
 import type { MyPhone, Step } from "@/lib/office/door";
 import { clock, day, Label, useSend } from "./form";
 import { sign, steps } from "./scan";
@@ -12,10 +14,11 @@ import { sign, steps } from "./scan";
 export type Door = { phone: MyPhone; home: boolean; finished: string[] };
 type Row = { came: string; went: string | null; place: string } | null;
 
-export default function CheckIn({ today, row, door }: { today: string; row: Row; door: Door | null }) {
+export default function CheckIn({ today, row, door, festival }: { today: string; row: Row; door: Door | null; festival?: Icon | null }) {
   const { busy, error, send } = useSend();
   return (
-    <section className={`${box} flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-5 md:px-7 md:py-6`} aria-label="Today">
+    <section className={`${box} relative flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-5 md:px-7 md:py-6 ${festival ? "mt-[110px] md:mt-[136px]" : ""}`} aria-label="Today">
+      {festival && <FestivalIcon icon={festival} className="absolute bottom-full left-0 w-[230px] md:left-1 md:w-[300px]" />}
       <div className="max-w-[560px]">
         <p className="text-[14px] text-soft">{day(today)}</p>
         <p className="mt-0.5 text-[19px] font-semibold">{!row ? "You are not checked in" : row.went ? `${clock(row.came)} to ${clock(row.went)}` : `Checked in at ${clock(row.came)}`}{row && <span className="font-normal text-soft">, {row.place === "home" ? "from home" : "at the office"}</span>}</p>

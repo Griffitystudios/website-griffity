@@ -13,6 +13,7 @@ import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import Loader from "@/components/site/loader";
 import { getAwards, getClients, getCompany, getFaqs, getHome, getProjects, getServices, getTestimonials } from "@/lib/content";
+import { festivalNow, festivalOf } from "@/lib/festivals/show";
 import { jsonLdHtml } from "@/lib/json-ld";
 
 const base: Metadata = {
@@ -84,6 +85,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const Page = async () => {
   const [home, awards, services, projects, clients, testimonials, faqs, company] = await Promise.all([getHome(), getAwards(), getServices(), getProjects(), getClients(), getTestimonials(), getFaqs(), getCompany()]);
+  const festival = festivalNow();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -136,7 +138,7 @@ const Page = async () => {
       <Loader />
       <Header />
       <main className="overflow-x-clip">
-        <Hero night={home.night} day={home.day} awards={awards} link={company.techBehemoths} />
+        <Hero night={home.night} day={home.day} awards={awards} link={company.techBehemoths} festival={festival && festivalOf(festival.key)} />
         <About {...home.about} />
         <Services title={home.services} services={services} />
         <FilmStrips strips={home.film} />

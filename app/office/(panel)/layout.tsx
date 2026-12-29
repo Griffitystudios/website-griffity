@@ -2,6 +2,7 @@ import Sidebar, { type Group } from "@/components/admin/sidebar";
 import { levelOf, requireUser, usesWebsite } from "@/lib/admin/auth";
 import { all } from "@/lib/cms/db";
 import { collections, pages } from "@/lib/cms/schema";
+import { festivalsToCheck } from "@/lib/festivals/show";
 import { unseen } from "@/lib/office/notices";
 import { myTasks } from "@/lib/office/projects";
 import { powers, waitingLeaves } from "@/lib/office/team";
@@ -42,7 +43,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       ...collections.filter((c) => levelOf(user, c.key as "articles")).map((c) => ({ href: `/office/website/${c.key}`, label: c.label, icon: c.key as "articles", count: levelOf(user, c.key as "articles") >= 2 ? waiting[c.key] : undefined })),
       ...(usesWebsite(user) && levelOf(user, "media") ? [{ href: "/office/website/media", label: "Pictures and videos", icon: "media" as const }] : []),
     ] },
-    { title: "Website pages", links: [...page("Pages"), ...page("Company"), ...page("Policies")] },
+    { title: "Website pages", links: [...(levelOf(user, "pages") ? [{ href: "/office/festivals", label: "Festivals", icon: "festivals" as const, count: levelOf(user, "pages") >= 2 ? festivalsToCheck() || undefined : undefined }] : []), ...page("Pages"), ...page("Company"), ...page("Policies")] },
     { title: "Team", links: user.admin ? [{ href: "/office/people", label: "People", icon: "people" }, { href: "/office/roles", label: "Roles", icon: "roles" }, { href: "/office/activity", label: "Activity", icon: "activity" }, { href: "/office/settings", label: "Settings", icon: "settings" }] : [] },
   ];
   return (

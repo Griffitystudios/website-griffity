@@ -1,9 +1,12 @@
 "use client";
 
 import { bellefair } from "@/fonts";
+import FestivalIcon from "@/components/festivals/icon";
+import FestivalSky from "@/components/festivals/sky";
 import ScrollCue from "@/components/site/scroll-cue";
 import { useTheme } from "@/components/site/theme";
 import type { Scene as Files } from "@/lib/content";
+import type { Festival } from "@/lib/festivals/show";
 
 /** Night video in dark mode, day video in light mode. Only the one in use downloads, and phones get a smaller one. */
 function Scene({ files, playing, className }: { files: Files; playing: boolean; className: string }) {
@@ -23,9 +26,9 @@ function Scene({ files, playing, className }: { files: Files; playing: boolean; 
   );
 }
 
-type Props = { night: Files; day: Files; awards: { lines: string[]; year: string }[]; link: string };
+type Props = { night: Files; day: Files; awards: { lines: string[]; year: string }[]; link: string; festival?: Festival | null };
 
-export default function Hero({ night, day, awards, link }: Props) {
+export default function Hero({ night, day, awards, link, festival }: Props) {
   const theme = useTheme();
   return (
     <section aria-label="Griffity Studios" className="relative h-[100svh] min-h-[600px] overflow-hidden">
@@ -33,6 +36,8 @@ export default function Hero({ night, day, awards, link }: Props) {
       <Scene files={day} playing={theme === "light"} className="light-only" />
       {/* Soft edge into the page below */}
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-[26%] bg-[linear-gradient(to_top,rgb(var(--page)),rgb(var(--page)/.74)_22%,rgb(var(--page)/.32)_52%,rgb(var(--page)/.08)_78%,transparent)]" />
+
+      {festival && <FestivalSky festival={festival} />}
 
       <h1 className="sr-only">Griffity Studios: branding, design and web development in Nepal</h1>
       <a href={link || undefined} target="_blank" rel="noopener noreferrer" className={`absolute inset-x-0 top-[33%] flex justify-center gap-1.5 px-2 text-ink md:top-[31%] md:gap-4 ${bellefair.className}`}>
@@ -46,6 +51,13 @@ export default function Hero({ night, day, awards, link }: Props) {
           </span>
         ))}
       </a>
+      {festival && (
+        <div className="absolute bottom-[86px] left-1/2 w-[277px] -translate-x-1/2 md:bottom-[106px]">
+          {/* A soft light behind it, because the day picture is busy */}
+          <div aria-hidden className="light-only absolute inset-x-[-10%] bottom-[-14%] h-[78%] bg-[radial-gradient(closest-side,rgb(243_230_216/.95),transparent)]" />
+          <FestivalIcon icon={festival.icon} className="relative" />
+        </div>
+      )}
       <ScrollCue href="#about" className="absolute bottom-0 left-1/2 -translate-x-1/2 px-3 pt-2 text-ink" />
     </section>
   );

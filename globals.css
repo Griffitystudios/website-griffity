@@ -598,3 +598,113 @@ select:active {
 .editor .selectedCell {
   background: rgb(219 160 57 / 0.15);
 }
+
+/* ----- Festivals. Colours that change with the mode come from the drawing: --d0 is dark, --l0 is light. ----- */
+.festival {
+  --f0: var(--d0);
+  --f1: var(--d1);
+  --f2: var(--d2);
+}
+:root[data-theme="light"] .festival {
+  --f0: var(--l0);
+  --f1: var(--l1);
+  --f2: var(--l2);
+}
+.festival svg {
+  overflow: visible;
+}
+.festival-fixed,
+.festival-bit {
+  position: absolute;
+}
+.festival-bit {
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+}
+.festival-bit > svg {
+  display: block;
+  rotate: var(--turn);
+}
+/* Every piece starts where it is in the design, by starting its journey earlier */
+.festival-fall,
+.festival-rise,
+.festival-drift {
+  --time: calc(17s + var(--n) * 1.7s);
+  animation: festival-fall var(--time) linear infinite;
+  animation-delay: calc(var(--time) * var(--y) / -100);
+}
+.festival-rise {
+  animation-name: festival-rise;
+  animation-delay: calc(var(--time) * (100 - var(--y)) / -100);
+}
+.festival-drift {
+  --time: calc(30s + var(--n) * 3s);
+  animation-name: festival-drift;
+  animation-delay: calc(var(--time) * var(--x) / -100);
+}
+.festival-fall > svg {
+  animation: festival-turn calc(5s + var(--n) * 0.7s) ease-in-out infinite alternate;
+}
+.festival-rise > svg,
+.festival-drift > svg,
+.festival-float > svg {
+  animation: festival-bob calc(3.4s + var(--n) * 0.4s) ease-in-out infinite alternate;
+}
+.festival-twinkle > svg {
+  animation: festival-twinkle calc(1.8s + var(--n) * 0.5s) ease-in-out infinite alternate;
+}
+.festival-hang {
+  animation: festival-hang calc(3.6s + var(--n) * 0.5s) ease-in-out infinite alternate;
+  transform-origin: 0 0;
+}
+.festival-spark > g {
+  animation: festival-spark 4.6s ease-out infinite;
+  animation-delay: calc(var(--n) * -1.6s);
+}
+@keyframes festival-fall {
+  from { transform: translate3d(0, calc(var(--y) * -1svh - 40px), 0); }
+  to { transform: translate3d(0, calc((100 - var(--y)) * 1svh + 40px), 0); }
+}
+@keyframes festival-rise {
+  from { transform: translate3d(0, calc((100 - var(--y)) * 1svh + 40px), 0); }
+  to { transform: translate3d(0, calc(var(--y) * -1svh - 40px), 0); }
+}
+@keyframes festival-drift {
+  from { transform: translate3d(calc(var(--x) * -1vw - 60px), 0, 0); }
+  to { transform: translate3d(calc((100 - var(--x)) * 1vw + 60px), 0, 0); }
+}
+@keyframes festival-turn {
+  from { transform: translateX(-16px) rotate(-40deg); }
+  to { transform: translateX(16px) rotate(40deg); }
+}
+@keyframes festival-bob {
+  from { transform: translateY(-9px) rotate(-4deg); }
+  to { transform: translateY(9px) rotate(4deg); }
+}
+@keyframes festival-twinkle {
+  from { transform: scale(0.7); opacity: 0.45; }
+  to { transform: scale(1.1); }
+}
+@keyframes festival-hang {
+  from { transform: rotate(-2.2deg); }
+  to { transform: rotate(2.2deg); }
+}
+@keyframes festival-spark {
+  0% { transform: scale(0.1); opacity: 0; }
+  14% { opacity: 1; }
+  45% { transform: scale(1); opacity: 1; }
+  80%, 100% { transform: scale(1.06); opacity: 0; }
+}
+/* Phones: half as many pieces, and smaller hanging things */
+@media (max-width: 640px) {
+  .festival-bit:nth-of-type(even) {
+    display: none;
+  }
+  .festival-float > svg {
+    scale: 0.6;
+  }
+  .festival-fixed {
+    scale: 0.62;
+    transform-origin: 0 0;
+  }
+}

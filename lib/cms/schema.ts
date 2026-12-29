@@ -304,7 +304,7 @@ export const sections = [
   { key: "awards", label: "Awards", group: "Website" },
   { key: "services", label: "Services", group: "Website" },
   { key: "faqs", label: "Questions", group: "Website" },
-  { key: "pages", label: "Homepage, Portfolio and Insights pages", group: "Website" },
+  { key: "pages", label: "Homepage, festivals, Portfolio and Insights pages", group: "Website" },
   { key: "careers", label: "Careers page", group: "Website" },
   { key: "policies", label: "Policies", group: "Website" },
   { key: "company", label: "Company details and menu", group: "Website" },

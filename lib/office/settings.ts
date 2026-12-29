@@ -1,6 +1,7 @@
 import "server-only";
 import { log, one as person } from "@/lib/cms/db";
 import { Problem } from "@/lib/cms/clean";
+import { empty, type State as Festivals } from "@/lib/festivals/dates";
 import { all, one, run } from "./db";
 
 /** What is printed on invoices, letters and other papers */
@@ -18,6 +19,7 @@ const first = {
   paper: { name: "Griffity Studios Pvt. Ltd.", code: "GS", address: "Mahalaxmisthan, Lalitpur, Nepal", phones: "+977 9861292675, +977 9810967545", email: "info@griffitystudios.com", website: "griffitystudios.com", pan: "", bank: "", accountName: "", account: "" } as Paper,
   vat: { on: false, start: "" } as Vat,
   security: { codeForAll: false } as Security,
+  festivals: empty as Festivals,
   door: { on: false, wifi: false, networks: [], key: "", pair: "", pairUntil: 0, screen: "" } as Door,
   hours: { start: "10:00", end: "17:00", weekdays: [1, 2, 3, 4, 5], late: 15, since: "" } as Hours,
   pay: {
@@ -47,6 +49,7 @@ export const shortCode = (value: unknown, label: string) => {
   return code;
 };
 
+export const saveFestivals = (festivals: Festivals, by: string) => store("festivals", festivals, by);
 export const saveDoor = (door: Door, by: string) => store("door", door, by);
 
 export function savePaper(input: Paper, by: string) {

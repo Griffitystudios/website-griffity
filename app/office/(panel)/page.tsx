@@ -5,6 +5,7 @@ import { levelOf, requireUser, usesWebsite } from "@/lib/admin/auth";
 import { collections, pages } from "@/lib/cms/schema";
 import { ProjectRows } from "@/components/office/projects";
 import CheckIn from "@/components/office/check-in";
+import { festivalNow, festivalsToCheck, iconOf } from "@/lib/festivals/show";
 import { keepsAttendance, now, todayOf, waitingLeaves, whoIsHere } from "@/lib/office/team";
 import { getPageRow, listItems, pageChanged, stateOf } from "@/lib/cms/store";
 import { announcements } from "@/lib/office/records";
@@ -23,6 +24,7 @@ const tile = `${box} block px-5 py-4 transition-colors hover:border-gold`;
 const number = "mt-1 block text-[26px] font-light leading-tight text-label tabular-nums";
 
 export default async function StartPage() {
+  const festival = festivalNow();
   const user = await requireUser();
   const mine = collections.filter((c) => levelOf(user, c.key as "articles"));
   const items = mine.flatMap((c) => listItems(c.key).map((i) => ({ href: `/office/website/${c.key}/${i.id}`, name: String(i.draft[c.title]), kind: c.one, state: stateOf(i), review: i.review, at: i.updatedAt, by: i.updatedBy })));
@@ -31,6 +33,7 @@ export default async function StartPage() {
   const website = usesWebsite(user);
   const row = todayOf(user);
   const waiting = levelOf(user, "team") ? waitingLeaves(user) : 0;
+  const patro = levelOf(user, "pages") >= 2 ? festivalsToCheck() : 0;
   const notes = announcements(user);
   const { day } = now();
   const agenda = sortEntries([...entries(user, day, day), ...(await googleEntries(user.id, day, day))]).filter((e) => e.kind !== "task");
@@ -48,8 +51,9 @@ export default async function StartPage() {
     <div className="mx-auto max-w-[1100px]">
       <h1 className={pageTitle}>Hi {user.name.split(" ")[0]}</h1>
       <p className="mt-1.5 text-soft">You are signed in as {user.role}.{website && " Nothing changes on the website until it is published."}</p>
-      {keepsAttendance(user) && <div className="mt-6"><CheckIn today={now().day} row={row ? { came: row.came, went: row.went, place: row.place } : null} door={strict() ? { phone: await myPhone(user), home: homeToday(user), finished: finishedToday(user) } : null} /></div>}
+      {keepsAttendance(user) && <div className="mt-6"><CheckIn today={now().day} row={row ? { came: row.came, went: row.went, place: row.place } : null} door={strict() ? { phone: await myPhone(user), home: homeToday(user), finished: finishedToday(user) } : null} festival={festival && iconOf(festival.key)} /></div>}
       {waiting > 0 && <Link href="/office/leave" className={`${box} mt-3 block px-5 py-4 transition-colors hover:border-gold`}><b className="font-semibold text-label">{waiting}</b> leave {waiting === 1 ? "request is" : "requests are"} waiting for an answer</Link>}
+      {patro > 0 && <Link href="/office/festivals" className={`${box} mt-3 block px-5 py-4 transition-colors hover:border-gold`}><b className="font-semibold text-label">{patro}</b> festival {patro === 1 ? "date" : "dates"} to compare with the patro</Link>}
       {owner && (
         <section aria-label="The company" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {sums && <Link href="/office/reports" className={tile}><span className="text-[13.5px] text-soft">Received in {monthName(day.slice(0, 7)).split(" ")[0]}</span><span className={number}>Rs {money(sums.received).replace(/\.00$/, "")}</span><span className="text-[13px] text-soft">Invoiced Rs {money(sums.invoiced).replace(/\.00$/, "")}</span></Link>}
