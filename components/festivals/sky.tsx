@@ -1,19 +1,50 @@
 import type { Festival } from "@/lib/festivals/show";
+import FestivalIcon from "./icon";
+
+const layer = "festival pointer-events-none absolute inset-x-0 overflow-hidden";
+
+/** Garland, flags or lights over the full width */
+function Strings({ festival }: { festival: Festival }) {
+  return festival.fixed.filter((f) => f.wide).map((f, i) => <svg key={i} viewBox="0 0 1440 80" fill="none" className="absolute left-1/2 top-0 w-[max(100%,1100px)] -translate-x-1/2 overflow-visible" dangerouslySetInnerHTML={{ __html: f.svg }} />);
+}
+
+function Pieces({ festival: { bits, sky, motion } }: { festival: Festival }) {
+  return sky.map(([bit, x, y, size, turn, strength], i) => (
+    <span key={i} className={`festival-bit festival-${motion}`} style={{ "--x": x, "--y": y, "--n": i % 7, "--turn": `${turn}deg`, opacity: strength } as React.CSSProperties}>
+      <svg width="1" height="1" fill="none"><g transform={`scale(${size})`} dangerouslySetInnerHTML={{ __html: bits[bit].replace(/(id="|url\(#)/g, `$1${i}-`) }} /></svg>
+    </span>
+  ));
+}
 
 /** What falls, floats or hangs over the first screen of the homepage. Only CSS moves it, so it costs phones almost nothing. */
-export default function FestivalSky({ festival: { icon, bits, sky, motion, fixed } }: { festival: Festival }) {
+export default function FestivalSky({ festival }: { festival: Festival }) {
   return (
-    <div aria-hidden className="festival pointer-events-none absolute inset-0 overflow-hidden" style={icon.colours}>
+    <div aria-hidden className={`${layer} inset-y-0`} style={festival.icon.colours}>
+      <Strings festival={festival} />
       {/* The sun or a moon only by day: the night video has its own moon */}
-      {fixed.map((f, i) =>
-        f.wide ? <svg key={i} viewBox="0 0 1440 80" fill="none" className="absolute left-1/2 top-0 w-[max(100%,1100px)] -translate-x-1/2 overflow-visible" dangerouslySetInnerHTML={{ __html: f.svg }} />
-          : <svg key={i} width="1" height="1" fill="none" className={`festival-fixed ${f.hang ? "festival-hang" : f.spark ? "festival-spark" : "light-only"}`} style={{ left: `${f.x! / 14.4}%`, top: f.hang ? 0 : `${(f.y! / 7.89).toFixed(1)}%`, "--n": i } as React.CSSProperties}><g dangerouslySetInnerHTML={{ __html: f.svg }} /></svg>
-      )}
-      {sky.map(([bit, x, y, size, turn, strength], i) => (
-        <span key={i} className={`festival-bit festival-${motion}`} style={{ "--x": x, "--y": y, "--n": i % 7, "--turn": `${turn}deg`, opacity: strength } as React.CSSProperties}>
-          <svg width="1" height="1" fill="none"><g transform={`scale(${size})`} dangerouslySetInnerHTML={{ __html: bits[bit].replace(/(id="|url\(#)/g, `$1${i}-`) }} /></svg>
-        </span>
-      ))}
+      {festival.fixed.map((f, i) => !f.wide && <svg key={i} width="1" height="1" fill="none" className={`festival-fixed ${f.hang ? "festival-hang" : f.spark ? "festival-spark" : "light-only"}`} style={{ left: `${f.x! / 14.4}%`, top: f.hang ? 0 : `${(f.y! / 7.89).toFixed(1)}%`, "--n": i } as React.CSSProperties}><g dangerouslySetInnerHTML={{ __html: f.svg }} /></svg>)}
+      <Pieces festival={festival} />
+    </div>
+  );
+}
+
+/** Hangs from the bar at the top while you scroll. Only for festivals with a garland, flags or lights. */
+export function FestivalStrings({ festival }: { festival: Festival }) {
+  return festival.fixed.some((f) => f.wide) ? <div aria-hidden className={`${layer} top-0 h-[100px]`} style={festival.icon.colours}><Strings festival={festival} /></div> : null;
+}
+
+/** The rest of the homepage: the same pieces keep moving behind the text and pictures, and the drawing stands on the footer. */
+export function FestivalPage({ festival, children }: { festival: Festival | null; children: React.ReactNode }) {
+  if (!festival) return children;
+  return (
+    <div className="relative">
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="sticky top-0 h-[100svh]"><div className={`${layer} inset-y-0 opacity-75`} style={festival.icon.colours}><Pieces festival={festival} /></div></div>
+      </div>
+      <div className="relative">
+        {children}
+        <FestivalIcon icon={festival.end} className="relative mx-auto w-[240px] md:w-[300px]" />
+      </div>
     </div>
   );
 }

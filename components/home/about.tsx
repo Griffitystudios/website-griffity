@@ -8,9 +8,17 @@ const ridge =
     .map(Number);
 const peaks = [[165, 142], [390, 86], [612, 30], [838, 114], [1050, 60], [1268, 0]];
 
+// More mountains on both sides, for screens wider than the drawing
+const numbersOf = (text: string) => text.split(" ").map(Number);
+const wide = [
+  ...numbersOf("-720 205 -684 172 -650 180 -606 120 -580 128 -548 88 -516 96 -486 150 -452 158 -410 205 -380 214 -342 176 -318 180 -282 128 -252 134 -226 108 -196 116 -160 172 -128 180 -92 226 -52 240 -24 232"),
+  ...ridge,
+  ...numbersOf("1472 196 1504 214 1540 178 1566 184 1602 126 1630 132 1662 92 1690 100 1724 152 1756 160 1796 212 1828 220 1866 180 1892 186 1930 136 1962 142 1990 118 2022 126 2056 178 2090 188 2126 226 2160 236"),
+];
+
 const line = (top: number, scale: number) => {
   let d = "";
-  for (let i = 0; i < ridge.length; i += 2) d += `${i ? "L" : "M"}${ridge[i]} ${Math.round(top + ridge[i + 1] * scale)}`;
+  for (let i = 0; i < wide.length; i += 2) d += `${i ? "L" : "M"}${wide[i]} ${Math.round(top + wide[i + 1] * scale)}`;
   return d;
 };
 const main = line(176, 1);
@@ -24,14 +32,14 @@ function Ridge({ numbers, from, to, id, className }: { numbers: Numbers; from: n
   const height = 500 - top;
   return (
     <InView className={`relative ${className}`}>
-      <svg viewBox={`${x} ${top} ${width} ${height}`} className="draw block h-auto w-full text-gold" aria-hidden>
+      <svg viewBox={`${x} ${top} ${width} ${height}`} className={`draw block h-auto w-full text-gold ${width === 1440 ? "draw-wide overflow-visible" : ""}`} aria-hidden>
         <defs>
           <linearGradient id={`${id}-light`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#dba039" stopOpacity=".2" /><stop offset="1" stopColor="#dba039" stopOpacity="0" /></linearGradient>
           <linearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stopColor="#fff" /><stop offset="1" stopColor="#000" /></linearGradient>
           <radialGradient id={`${id}-glow`}><stop stopColor="#dba039" stopOpacity=".75" /><stop offset="1" stopColor="#dba039" stopOpacity="0" /></radialGradient>
-          <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="500"><rect width="1440" height="500" fill={`url(#${id}-fade)`} /></mask>
+          <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" x="-720" y="0" width="2880" height="500"><rect x="-720" width="2880" height="500" fill={`url(#${id}-fade)`} /></mask>
         </defs>
-        <path d={`${main}V500H0Z`} fill={`url(#${id}-light)`} />
+        <path d={`${main}V500H-720Z`} fill={`url(#${id}-light)`} />
         <g fill="none" stroke="currentColor" mask={`url(#${id}-mask)`} vectorEffect="non-scaling-stroke">
           {contours.map((d, i) => <path key={d} d={d} strokeOpacity={0.3 - i * 0.045} vectorEffect="non-scaling-stroke" />)}
         </g>

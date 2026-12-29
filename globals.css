@@ -149,11 +149,15 @@ html {
   transform: translateY(28px);
 }
 .anim .draw {
-  clip-path: inset(-20% 0 -20% 0);
+  clip-path: inset(-20% var(--beyond, 0px));
   transition: clip-path 2s cubic-bezier(0.45, 0.05, 0.35, 1);
 }
 .anim[data-in="no"] .draw {
-  clip-path: inset(-20% 100% -20% 0);
+  clip-path: inset(-20% calc(100% - var(--beyond, 0px)) -20% var(--beyond, 0px));
+}
+/* On screens over 1920px the drawing goes on past its own edges */
+.draw-wide {
+  --beyond: min(0px, (1920px - 100vw) / 2);
 }
 
 /* A thin line that draws itself across the top (or the bottom of a list) */
@@ -225,7 +229,7 @@ html {
     clip-path: inset(-20% 100% -20% 0);
   }
   to {
-    clip-path: inset(-20% 0 -20% 0);
+    clip-path: inset(-20% var(--beyond, 0px));
   }
 }
 /* A photo that settles into place */

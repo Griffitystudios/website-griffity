@@ -27,7 +27,7 @@ type File = {
 const drawings = files as unknown as { digits: Record<"latin" | "nepali", [string, number][]>; festivals: Record<FestivalKey, File> };
 
 export type Icon = { name: string; colours: Record<string, string>; parts: Part[]; burst: string[]; fly: number[][]; calm: boolean };
-export type Festival = { key: FestivalKey; icon: Icon; bits: string[]; sky: number[][]; motion: string; fixed: File["fixed"] };
+export type Festival = { key: FestivalKey; icon: Icon; /** The same drawing once more, for the end of the page */ end: Icon; bits: string[]; sky: number[][]; motion: string; fixed: File["fixed"] };
 
 /** Gradients need their own names when two drawings are on one page */
 const own = (svg: string, name: string) => svg.replace(/(id="|url\(#|href="#)/g, `$1${name}-`);
@@ -51,7 +51,7 @@ export function iconOf(key: FestivalKey, place = "i"): Icon {
 }
 export function festivalOf(key: FestivalKey): Festival {
   const { bits, sky, motion, fixed } = drawings.festivals[key];
-  return { key, icon: iconOf(key, "h"), bits: bits.map((b, i) => own(b, `b${i}`)), sky, motion, fixed: fixed.map((f, i) => ({ ...f, svg: own(f.svg, `f${i}`) })) };
+  return { key, icon: iconOf(key, "h"), end: iconOf(key, "e"), bits: bits.map((b, i) => own(b, `b${i}`)), sky, motion, fixed: fixed.map((f, i) => ({ ...f, svg: own(f.svg, `f${i}`) })) };
 }
 
 /** The festival of today. A problem here must never stop the homepage. */

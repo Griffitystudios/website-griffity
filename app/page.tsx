@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FestivalPage, FestivalStrings } from "@/components/festivals/sky";
 import About from "@/components/home/about";
 import Clients from "@/components/home/clients";
 import Faqs from "@/components/home/faqs";
@@ -85,7 +86,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const Page = async () => {
   const [home, awards, services, projects, clients, testimonials, faqs, company] = await Promise.all([getHome(), getAwards(), getServices(), getProjects(), getClients(), getTestimonials(), getFaqs(), getCompany()]);
-  const festival = festivalNow();
+  const now = festivalNow();
+  const festival = now && festivalOf(now.key);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -136,18 +138,20 @@ const Page = async () => {
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(websiteJsonLd)} />
       <Loader />
-      <Header />
+      <Header hanging={festival && <FestivalStrings festival={festival} />} />
       <main className="overflow-x-clip">
-        <Hero night={home.night} day={home.day} awards={awards} link={company.techBehemoths} festival={festival && festivalOf(festival.key)} />
-        <About {...home.about} />
-        <Services title={home.services} services={services} />
-        <FilmStrips strips={home.film} />
-        <Portfolio title={home.portfolio} works={projects.filter((p) => p.home)} />
-        <Clients {...clients} />
-        <Testimonials title={home.testimonials} list={testimonials} />
-        <Insights />
-        <Faqs {...home.faqs} faqs={faqs} />
-        <Consultation label="08-GET IN TOUCH" {...home.consultation} />
+        <Hero night={home.night} day={home.day} awards={awards} link={company.techBehemoths} festival={festival} />
+        <FestivalPage festival={festival}>
+          <About {...home.about} />
+          <Services title={home.services} services={services} />
+          <FilmStrips strips={home.film} />
+          <Portfolio title={home.portfolio} works={projects.filter((p) => p.home)} />
+          <Clients {...clients} />
+          <Testimonials title={home.testimonials} list={testimonials} />
+          <Insights />
+          <Faqs {...home.faqs} faqs={faqs} />
+          <Consultation label="08-GET IN TOUCH" {...home.consultation} />
+        </FestivalPage>
       </main>
       <Footer />
     </>

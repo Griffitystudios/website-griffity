@@ -22,9 +22,11 @@ type Props = {
   /** Icon colour at the top of the page: text colour, white over a photo, or navy over a bright colour */
   icons?: "ink" | "white" | "navy";
   logo?: "gold" | "navy" | "white";
+  /** Festival flags or lights under the bar that slides in */
+  hanging?: React.ReactNode;
 };
 
-export default function Header({ icons = "ink", logo = "gold" }: Props) {
+export default function Header({ icons = "ink", logo = "gold", hanging }: Props) {
   const contact = useCompany();
   const { menu, socials } = contact;
   const socialLinks = [["Instagram", socials.instagram], ["TikTok", socials.tiktok], ["LinkedIn", socials.linkedin], ["WhatsApp", socials.whatsapp]].filter(([, href]) => href);
@@ -90,6 +92,7 @@ export default function Header({ icons = "ink", logo = "gold" }: Props) {
             <button type="button" onClick={openMenu} aria-label="Open menu" className="-m-3 p-3"><MenuIcon /></button>
           </div>
         </div>
+        {hanging && <div className={`pointer-events-none absolute inset-x-0 top-full transition-opacity duration-300 ${scrolled ? "opacity-100" : "opacity-0"}`}>{hanging}</div>}
       </div>
 
       {/* Full-screen menu */}
