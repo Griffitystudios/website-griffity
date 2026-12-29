@@ -21,7 +21,7 @@ export default function Festivals({ now, soon, today, started, change, check, en
   return (
     <div className="mx-auto max-w-[1100px]">
       <h1 className={pageTitle}>Festivals</h1>
-      <p className="mt-1.5 max-w-[680px] text-soft">Small drawings on the homepage and over the check-in box. Automatic turns each one on and off by itself, in Nepal time. Touch a drawing to see it move.</p>
+      <p className="mt-1.5 max-w-[680px] text-soft">Small drawings on every page of the website and over the check-in box. Automatic turns each one on and off by itself, in Nepal time. Touch a drawing to see it move.</p>
       <section aria-label="Now" className={`${box} mt-6 px-5 py-4 md:px-7`}>
         <p className="text-[17px] font-semibold">{now ? `${now.name} is on now` : "Nothing is on today"}</p>
         <p className="mt-0.5 text-[14px] text-soft">{now && `${now.manual ? "Turned on by hand" : "Automatic"}${now.to ? `, until ${day(now.to)}` : ", until you turn it off"}. `}{soon && `Next: ${soon.name}, from ${day(soon.from)}.`}</p>

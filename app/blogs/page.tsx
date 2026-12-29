@@ -3,7 +3,7 @@ import Link from "next/link";
 import ArticleList from "@/components/insights/list";
 import Cover from "@/components/site/cover";
 import Footer from "@/components/site/footer";
-import Header from "@/components/site/header";
+import { SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { ArrowUpRight } from "@/components/site/icons";
 import { topics } from "@/lib/cms/schema";
 import { getArticles, getInsightsPage, isoDate, showDate } from "@/lib/content";
@@ -130,7 +130,8 @@ export default async function BlogPage() {
         dangerouslySetInnerHTML={jsonLdHtml(jsonLd)}
       />
 
-      <Header />
+      <SiteHeader />
+      <SiteFestival>
       <main>
         <div className="wrap pb-9 pt-[100px] md:pb-14 md:pt-[124px] xl:pb-[76px] xl:pt-[148px]">
           <div className="flex justify-between"><p className="eyebrow">[BLOGS]</p><p className="hidden text-[16px] text-soft md:block xl:text-[19px]">{intro}</p></div>
@@ -153,6 +154,7 @@ export default async function BlogPage() {
         )}
         <ArticleList topics={topics.filter((t) => rest.some((a) => a.topic === t))} rows={rest.map((a) => ({ slug: a.slug, title: a.title, topic: a.topic, date: showDate(a.publishedAt), covers: a.covers, drawn: a.drawn }))} />
       </main>
+      </SiteFestival>
       <Footer />
     </div>
   );

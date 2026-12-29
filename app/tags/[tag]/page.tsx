@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ArticleList from "@/components/insights/list";
 import Footer from "@/components/site/footer";
-import Header from "@/components/site/header";
+import { SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { getArticles, showDate } from "@/lib/content";
 
 const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
@@ -58,7 +58,8 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
 
   return (
     <div className="menu-grid">
-      <Header />
+      <SiteHeader />
+      <SiteFestival>
       <main>
         <div className="wrap pb-9 pt-[112px] md:pb-14 md:pt-[160px]">
           <p className="eyebrow">[TOPIC]</p>
@@ -67,6 +68,7 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
         </div>
         <ArticleList rows={taggedArticles.map((a) => ({ slug: a.slug, title: a.title, topic: a.topic, date: showDate(a.publishedAt), covers: a.covers, drawn: a.drawn }))} />
       </main>
+      </SiteFestival>
       <Footer />
     </div>
   );

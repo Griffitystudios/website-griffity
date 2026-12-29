@@ -1,7 +1,7 @@
 import { ready } from "@/content/site";
 import { getPolicy } from "@/lib/content";
 import Footer from "./footer";
-import Header from "./header";
+import { SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { ChevronDown } from "./icons";
 
 const id = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
@@ -15,7 +15,8 @@ export default async function LegalPage({ first, gold, policy }: { first: string
   );
   return (
     <>
-      <Header />
+      <SiteHeader />
+      <SiteFestival calm>
       <main className="wrap pb-16 pt-[112px] md:pb-[120px] md:pt-[164px] xl:pt-[190px]">
         <p className="eyebrow">[LEGAL]</p>
         <h1 className="mt-2 text-[52px] font-bold leading-[1.02] tracking-[-0.03em] md:text-[84px] xl:text-[110px]">{first}<br /><span className="text-gold">{gold}</span></h1>
@@ -39,6 +40,7 @@ export default async function LegalPage({ first, gold, policy }: { first: string
           </div>
         </div>
       </main>
+      </SiteFestival>
       <Footer />
     </>
   );

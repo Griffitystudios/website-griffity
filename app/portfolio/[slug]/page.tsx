@@ -5,7 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import Made from "@/components/portfolio/made";
 import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
-import Header from "@/components/site/header";
+import { FestivalOver, SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { ArrowUpRight } from "@/components/site/icons";
 import { Count, InView } from "@/components/site/in-view";
 import { ready } from "@/content/site";
@@ -51,13 +51,15 @@ export default async function ProjectPage({ params }: Props) {
 
   return (
     <div className="menu-grid">
-      <Header />
+      <SiteHeader />
+      <SiteFestival>
       <main className="overflow-x-clip">
         {/* The project's own picture fills the first screen, softened by the page colour */}
         <header className="relative flex min-h-[min(100svh,880px)] flex-col justify-end overflow-hidden">
           <Image src={p.pics.top} alt="" fill priority sizes="100vw" placeholder={p.pics.top.blurDataURL ? "blur" : "empty"} className="backdrop object-cover" style={{ objectPosition: p.drawn ? "72% 50%" : p.focus }} />
           <div aria-hidden className={`absolute inset-0 ${p.artwork ? "bg-page/[.92]" : p.drawn ? "bg-gradient-to-b from-page/40 via-page/60 to-page" : "photo-veil"}`} />
           <div aria-hidden className="absolute inset-x-0 bottom-0 h-[32%] bg-gradient-to-t from-page to-transparent" />
+          <FestivalOver />
           <div className="wrap relative pb-8 pt-[130px] md:pb-14 md:pt-[160px] xl:pb-[72px]">
             <p className="eyebrow arrive">[{p.type}]</p>
             <h1 className={`arrive mt-3 font-bold leading-[.98] tracking-[-0.04em] md:mt-5 ${long ? "text-[min(11.5vw,46px)] md:text-[80px]" : "text-[min(14.4vw,62px)] md:text-[104px]"} xl:text-[clamp(84px,min(8.4vw,15svh),120px)]`} style={{ "--d": "120ms" } as React.CSSProperties}>{p.lines[0] && <>{p.lines[0]}<br /></>}<span className="text-gold">{p.lines[1]}</span></h1>
@@ -145,6 +147,7 @@ export default async function ProjectPage({ params }: Props) {
         </div>
         <Consultation />
       </main>
+      </SiteFestival>
       <Footer />
     </div>
   );

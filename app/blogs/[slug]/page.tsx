@@ -4,7 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import Share from "@/components/insights/share";
 import Cover from "@/components/site/cover";
 import Footer from "@/components/site/footer";
-import Header from "@/components/site/header";
+import { SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { prepare } from "@/lib/article-html";
 import { getArticle, getArticles, isoDate, movedTo, showDate } from "@/lib/content";
 import { jsonLdHtml } from "@/lib/json-ld";
@@ -185,7 +185,8 @@ const ArticlePage = async ({ params }: PageProps) => {
         dangerouslySetInnerHTML={jsonLdHtml(breadcrumbJsonLd)}
       />
 
-      <Header />
+      <SiteHeader />
+      <SiteFestival calm>
       <main>
         <header className="wrap grid gap-7 pt-[112px] md:grid-cols-[1fr_44%] md:items-end md:gap-10 md:pt-[150px] xl:grid-cols-[1fr_540px] xl:gap-16 xl:pt-[180px]">
           {/* Covers often have words on them, so each keeps its own shape instead of being cropped. */}
@@ -236,6 +237,7 @@ const ArticlePage = async ({ params }: PageProps) => {
           <Link href="/" className="btn-line">BACK TO HOME</Link>
         </div>
       </main>
+      </SiteFestival>
       <Footer />
     </div>
   );

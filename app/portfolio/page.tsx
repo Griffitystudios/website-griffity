@@ -5,7 +5,7 @@ import HowWeWork from "@/components/portfolio/how-we-work";
 import Works from "@/components/portfolio/works";
 import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
-import Header from "@/components/site/header";
+import { SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { ArrowUpRight } from "@/components/site/icons";
 import { ready } from "@/content/site";
 import { projectGroups } from "@/lib/cms/schema";
@@ -29,7 +29,8 @@ export default async function PortfolioPage() {
   const lead = projects[0];
   return (
     <div className="menu-grid">
-      <Header />
+      <SiteHeader />
+      <SiteFestival>
       <main className="overflow-x-clip">
         <div className="wrap pb-7 pt-[100px] md:pb-9 md:pt-[124px] xl:pb-12 xl:pt-[148px]">
           <div className="flex justify-between"><p className="eyebrow">[OUR WORKS]</p><p className="hidden text-[16px] text-soft md:block xl:text-[19px]">{intro}</p></div>
@@ -52,6 +53,7 @@ export default async function PortfolioPage() {
         {steps.length > 0 && <HowWeWork title={stepsTitle} steps={steps} />}
         <Consultation />
       </main>
+      </SiteFestival>
       <Footer />
     </div>
   );

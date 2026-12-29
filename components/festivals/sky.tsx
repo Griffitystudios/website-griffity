@@ -33,14 +33,26 @@ export function FestivalStrings({ festival }: { festival: Festival }) {
   return festival.fixed.some((f) => f.wide) ? <div aria-hidden className={`${layer} top-0 h-[100px]`} style={festival.icon.colours}><Strings festival={festival} /></div> : null;
 }
 
+/** The moving pieces behind a page. They stay on the screen while it scrolls. */
+export function FestivalBack({ festival, calm }: { festival: Festival; calm?: boolean }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      <div className="sticky top-0 h-[100svh]"><div className={`${layer} inset-y-0 ${calm ? "opacity-40" : "opacity-75"}`} style={festival.icon.colours}><Pieces festival={festival} /></div></div>
+    </div>
+  );
+}
+
+/** The moving pieces over the picture at the top of a page. With `dark` the garland comes with it, in its night colours. */
+export function FestivalTop({ festival, dark }: { festival: Festival; dark?: boolean }) {
+  return <div aria-hidden className={`${layer} inset-y-0 ${dark ? "festival-night" : ""}`} style={festival.icon.colours}>{dark && <Strings festival={festival} />}<Pieces festival={festival} /></div>;
+}
+
 /** The rest of the homepage: the same pieces keep moving behind the text and pictures, and the drawing stands on the footer. */
 export function FestivalPage({ festival, children }: { festival: Festival | null; children: React.ReactNode }) {
   if (!festival) return children;
   return (
     <div className="relative">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="sticky top-0 h-[100svh]"><div className={`${layer} inset-y-0 opacity-75`} style={festival.icon.colours}><Pieces festival={festival} /></div></div>
-      </div>
+      <FestivalBack festival={festival} />
       <div className="relative">
         {children}
         <FestivalIcon icon={festival.end} className="relative mx-auto w-[240px] md:w-[300px]" />

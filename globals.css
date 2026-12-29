@@ -613,7 +613,7 @@ select:active {
   --f5: var(--d5);
   --f6: var(--d6);
 }
-:root[data-theme="light"] .festival {
+:root[data-theme="light"] .festival:not(.festival-night) {
   --f0: var(--l0);
   --f1: var(--l1);
   --f2: var(--l2);

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Jobs from "@/components/careers/jobs";
 import Footer from "@/components/site/footer";
-import Header from "@/components/site/header";
+import { FestivalOver, SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { InView } from "@/components/site/in-view";
 import ScrollCue from "@/components/site/scroll-cue";
 import { getCareersPage, getCompany, getJobs } from "@/lib/content";
@@ -75,12 +75,14 @@ const Page = async () => {
   const [page, jobs, contact] = await Promise.all([getCareersPage(), getJobs(), getCompany()]);
   return (
     <>
-      <Header icons="white" />
+      <SiteHeader icons="white" />
+      <SiteFestival photo>
       <main>
         <section className="relative flex h-[100svh] min-h-[600px] flex-col items-center overflow-hidden bg-navy text-center text-white">
           {page.heroImage && <Image src={page.heroImage} alt="The Griffity team" fill priority sizes="100vw" placeholder={page.heroImage.blurDataURL ? "blur" : "empty"} className="settle hidden object-cover md:block" />}
           {page.heroImagePhone && <Image src={page.heroImagePhone} alt="The Griffity team" fill priority sizes="100vw" placeholder={page.heroImagePhone.blurDataURL ? "blur" : "empty"} className="settle object-cover md:hidden" />}
           <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(4,32,47,.6),rgba(4,32,47,.2)_20%,rgba(4,32,47,.25)_40%,rgba(4,32,47,.72)_65%,rgba(4,32,47,.92))]" />
+          <FestivalOver dark />
           <h1 className="relative mt-auto text-[42px] font-medium leading-[1.05] tracking-[-0.02em] md:text-[76px] xl:text-[96px]">
             <span className="arrive block" style={{ "--d": "200ms" } as React.CSSProperties}>{page.heroTitle}</span>
             <span style={{ "--d": "600ms" } as React.CSSProperties} className={`${fortune.className} write -mt-1 block whitespace-nowrap px-4 text-[88px] font-normal leading-[.95] tracking-normal text-gold md:text-[190px] xl:text-[270px]`}>{page.heroScript}</span>
@@ -124,6 +126,7 @@ const Page = async () => {
           </div></div></InView>
         </section>
       </main>
+      </SiteFestival>
       <Footer />
     </>
   );

@@ -5,7 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import ApplyForm from "@/components/careers/apply-form";
 import { ArrowRight } from "@/components/site/icons";
 import Footer from "@/components/site/footer";
-import Header from "@/components/site/header";
+import { SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { getCareersPage, getCompany, getJobs, movedTo } from "@/lib/content";
 
 type Props = { params: Promise<{ id: string }> };
@@ -32,7 +32,8 @@ export default async function ApplyPage({ params }: Props) {
   }
   return (
     <>
-      <Header />
+      <SiteHeader />
+      <SiteFestival calm>
       <main className="xl:bg-[linear-gradient(to_right,rgb(var(--card))_50%,transparent_50%)]">
         <div className="mx-auto max-w-[1440px] xl:grid xl:grid-cols-[600px_1fr] xl:bg-page">
           <section className="flex flex-col bg-card px-6 pb-8 pt-[112px] md:px-12 md:pb-11 md:pt-[150px] xl:pl-[66px] xl:pr-[50px] xl:pt-[190px]">
@@ -49,6 +50,7 @@ export default async function ApplyPage({ params }: Props) {
           </section>
         </div>
       </main>
+      </SiteFestival>
       <Footer />
     </>
   );
