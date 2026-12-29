@@ -197,6 +197,54 @@ html {
   transform: scale(1.25);
 }
 
+/* The same opening for pictures that touch each other, without round corners */
+.anim .wipe.flat {
+  clip-path: inset(0);
+}
+.anim[data-in="no"] .wipe.flat {
+  clip-path: inset(100% 0 0 0);
+}
+
+/* First screen of a page: starts by itself, so nothing flashes before it moves */
+.arrive {
+  animation: arrive 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(32px);
+  }
+}
+/* Handwriting that writes itself from left to right */
+.write {
+  animation: write 1.5s cubic-bezier(0.5, 0.1, 0.3, 1) var(--d, 0ms) backwards;
+}
+@keyframes write {
+  from {
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-20% 0 -20% 0);
+  }
+}
+/* A photo that settles into place */
+.settle,
+.backdrop {
+  animation: settle 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+@keyframes settle {
+  from {
+    scale: 1.1;
+  }
+}
+/* Page colour over a project photo */
+.photo-veil {
+  background: rgb(var(--page) / 0.82);
+}
+:root[data-theme="light"] .photo-veil {
+  background: rgb(var(--page) / 0.87);
+}
+
 /* Chat bubbles */
 .pop {
   animation: pop 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) var(--d, 0ms) backwards;
@@ -247,7 +295,9 @@ html {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .anim * {
+  .anim *,
+  .arrive,
+  .write {
     animation-delay: 0ms !important;
     transition-delay: 0ms !important;
   }

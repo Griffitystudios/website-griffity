@@ -7,7 +7,7 @@ import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import { ArrowUpRight } from "@/components/site/icons";
 import { Count, InView } from "@/components/site/in-view";
-import { isTest, ready } from "@/content/site";
+import { ready } from "@/content/site";
 import { getProjects, movedTo } from "@/lib/content";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -52,27 +52,26 @@ export default async function ProjectPage({ params }: Props) {
     <div className="menu-grid">
       <Header />
       <main className="overflow-x-clip">
-        <header className="wrap grid gap-8 pt-[112px] md:grid-cols-[1fr_44%] md:gap-9 md:pt-[140px] xl:gap-12 xl:pt-[150px]">
-          <div className={`relative h-[360px] overflow-hidden rounded-[16px] md:order-2 md:h-[520px] md:rounded-[22px] xl:h-[clamp(520px,72svh,720px)] ${p.artwork ? "bg-white" : "bg-card"}`}>
-            <Image src={p.image} alt={p.name} fill priority placeholder={p.image.blurDataURL ? "blur" : "empty"} sizes="(min-width: 768px) 45vw, 100vw" className={p.artwork ? "object-contain p-6 xl:p-10" : "object-cover"} style={{ objectPosition: p.focus }} />
-          </div>
-          <div className="flex flex-col justify-end">
-            <p className="eyebrow">[{p.type}]</p>
-            <h1 className={`mt-2 font-bold leading-[1] tracking-[-0.04em] md:mt-5 ${long ? "text-[min(11.5vw,46px)] md:text-[46px] xl:text-[clamp(64px,5.4vw,92px)]" : "text-[min(14.4vw,62px)] md:text-[61px] xl:text-[clamp(92px,7.3vw,108px)]"}`}>{p.lines[0] && <>{p.lines[0]}<br /></>}<span className="text-gold">{p.lines[1]}</span></h1>
-            {ready(p.summary) && <p className="mt-4 max-w-[440px] text-[16px] leading-[1.55] md:mt-6 xl:text-[19px]">{p.summary}</p>}
+        {/* The project's own picture fills the first screen, softened by the page colour */}
+        <header className="relative flex min-h-[100svh] flex-col justify-end overflow-hidden">
+          <Image src={p.image} alt="" fill priority sizes="100vw" placeholder={p.image.blurDataURL ? "blur" : "empty"} className="backdrop object-cover" style={{ objectPosition: p.focus }} />
+          <div aria-hidden className={`absolute inset-0 ${p.artwork ? "bg-page/[.92]" : "photo-veil"}`} />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 h-[32%] bg-gradient-to-t from-page to-transparent" />
+          <div className="wrap relative pb-10 pt-[130px] md:pb-14 md:pt-[160px] xl:pb-[72px]">
+            <p className="eyebrow arrive flex items-center gap-3 md:gap-4"><span aria-hidden className="h-[2px] w-8 bg-gold md:w-[72px]" />[{p.type}]</p>
+            <h1 className={`arrive mt-3 font-bold leading-[.98] tracking-[-0.04em] md:mt-5 ${long ? "text-[min(11.5vw,46px)] md:text-[80px]" : "text-[min(14.4vw,62px)] md:text-[104px]"} xl:text-[clamp(84px,min(9.2vw,15svh),132px)]`} style={{ "--d": "120ms" } as React.CSSProperties}>{p.lines[0] && <>{p.lines[0]}<br /></>}<span className="text-gold">{p.lines[1]}</span></h1>
+            {ready(p.summary) && <p className="arrive mt-4 max-w-[680px] text-[17px] leading-[1.5] md:mt-6 md:text-[20px] xl:text-[24px]" style={{ "--d": "240ms" } as React.CSSProperties}>{p.summary}</p>}
+            {facts.length > 0 && (
+              <dl className="arrive mt-9 grid grid-cols-2 gap-x-5 gap-y-5 border-t border-line pt-6 md:mt-14 md:auto-cols-fr md:grid-flow-col md:grid-cols-none md:gap-9 md:pt-8 xl:mt-[72px]" style={{ "--d": "360ms" } as React.CSSProperties}>
+                {facts.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[14px] font-semibold text-label">{k}</dt><dd className="mt-1 whitespace-pre-line text-[15px] font-medium leading-[1.5] md:text-[17px] xl:text-[19px]">{v}</dd></div>)}
+              </dl>
+            )}
           </div>
         </header>
 
         <section className={`${row} pt-11 md:pt-20 xl:pt-[120px]`}>
-          <aside>
-            <dl className="grid grid-cols-2 gap-5 md:sticky md:top-[120px] md:block md:space-y-5">
-              {facts.map(([k, v]) => <div key={k} className={k === "CLIENT" || k === "SERVICES" ? "max-md:col-span-2" : ""}><dt className="text-[14px] font-semibold text-label">{k}</dt><dd className="mt-1 whitespace-pre-line text-[16px] font-medium leading-[1.55] xl:text-[17px]">{v}</dd></div>)}
-              {ready(p.website) && (
-                <div className="max-md:col-span-2"><dt className="sr-only">Website</dt><dd>
-                  <a href={p.website.startsWith("http") ? p.website : undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[17px] font-medium text-label hover:text-gold xl:text-[18px]">Visit website <ArrowUpRight className="h-5 w-5" /></a>
-                </dd></div>
-              )}
-            </dl>
+          <aside className={ready(p.website) ? "" : "max-md:hidden"}>
+            {ready(p.website) && <a href={p.website.startsWith("http") ? p.website : undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[17px] font-medium text-label hover:text-gold md:sticky md:top-[120px] xl:text-[18px]">Visit website <ArrowUpRight className="h-5 w-5" /></a>}
           </aside>
           <div className="min-w-0">
             {ready(p.brief) ? <p className="text-[24px] font-light leading-[1.38] tracking-[-0.015em] md:text-[28px] xl:text-[42px]">{p.brief}</p> : <p className="text-[24px] font-light leading-[1.38] text-soft md:text-[28px] xl:text-[42px]">The full story of this project is coming soon.</p>}
@@ -87,14 +86,16 @@ export default async function ProjectPage({ params }: Props) {
           </div>
         </section>
 
-        {(p.artwork || p.pictures.length > 0 || isTest) && (
-          <div className="wrap mt-12 grid grid-cols-2 gap-3 md:mt-20 md:gap-7 xl:mt-[120px] xl:gap-12">
-            {p.artwork && <div className="relative col-span-2 aspect-[1.6] overflow-hidden rounded-[10px] bg-white xl:aspect-[2]"><Image src={p.image} alt="" fill sizes="(min-width: 1440px) 1308px, 100vw" className="object-cover" /></div>}
-            {p.pictures.length > 0
-              ? p.pictures.map((picture, i) => <div key={picture.src} className={`relative overflow-hidden rounded-[10px] bg-card ${p.pictures.length % 2 && i === p.pictures.length - 1 ? "col-span-2 aspect-[2]" : "aspect-[1.3]"}`}><Image src={picture} alt="" fill sizes="(min-width: 768px) 46vw, 50vw" placeholder={picture.blurDataURL ? "blur" : "empty"} className="object-cover" /></div>)
-              : isTest && [1, 2].map((n) => <div key={n} className="flex aspect-[1.3] items-center justify-center rounded-[10px] bg-card text-[14px] text-soft md:text-[16px]">[Project picture]</div>)}
-          </div>
-        )}
+        {/* The main picture in full, then the others. Nothing is shown for pictures that are not there. */}
+        <div className="wrap mt-12 grid grid-cols-2 gap-3 md:mt-20 md:gap-7 xl:mt-[120px] xl:gap-12">
+          <InView amount={0.15} className="col-span-2">
+            <div className={`wipe relative aspect-[1.6] overflow-hidden rounded-[20px] xl:aspect-[1.9] ${p.artwork ? "bg-white" : "bg-card"}`}><Image src={p.image} alt={p.name} fill sizes="(min-width: 1440px) 1308px, 100vw" placeholder={p.image.blurDataURL ? "blur" : "empty"} className="object-cover" style={{ objectPosition: p.focus }} /></div>
+          </InView>
+          {p.pictures.map((picture, i) => {
+            const alone = p.pictures.length % 2 === 1 && i === p.pictures.length - 1;
+            return <InView key={picture.src} amount={0.15} className={alone ? "col-span-2" : ""}><div className={`wipe relative overflow-hidden rounded-[20px] bg-card ${alone ? "aspect-[2]" : "aspect-[1.3]"}`} style={{ "--d": `${(i % 2) * 120}ms` } as React.CSSProperties}><Image src={picture} alt="" fill sizes="(min-width: 768px) 46vw, 50vw" placeholder={picture.blurDataURL ? "blur" : "empty"} className="object-cover" /></div></InView>;
+          })}
+        </div>
 
         {(ready(p.result) || results.length > 0) && (
           <section className={`${row} pt-14 md:pt-20 xl:pt-[130px]`}>

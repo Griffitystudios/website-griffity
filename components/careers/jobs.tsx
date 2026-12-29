@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Job } from "@/lib/content";
+import { InView } from "@/components/site/in-view";
 import { ArrowRight, ChevronDown } from "@/components/site/icons";
 
 export default function Jobs({ jobs }: { jobs: Job[] }) {
@@ -30,12 +31,12 @@ export default function Jobs({ jobs }: { jobs: Job[] }) {
         ].filter(([, items]) => items.length) as [string, string[]][];
         const button = "inline-flex flex-1 items-center justify-center gap-2.5 rounded-[17px] px-3 py-[15px] text-[15px] font-semibold leading-normal md:flex-none md:px-[30px] md:text-[17px]";
         return (
-          <li key={job.id} id={job.id} className="border-t border-line">
-            <div className="wrap py-9 md:py-14 xl:py-[76px]">
-              <p className="flex flex-wrap gap-x-7 text-[15px] md:text-[18px]"><span className="font-semibold text-label">{job.type}</span><span className="font-medium text-soft">{job.location}</span></p>
+          <li key={job.id} id={job.id}>
+            <InView amount={0.2}><div className="line-in"><div className="wrap py-9 md:py-14 xl:py-[76px]">
+              <p className="rise flex flex-wrap gap-x-7 text-[15px] md:text-[18px]"><span className="font-semibold text-label">{job.type}</span><span className="font-medium text-soft">{job.location}</span></p>
               <div className="mt-5 flex flex-col gap-4 md:mt-9 md:gap-6 xl:flex-row xl:items-end xl:justify-between">
-                <h3 className="max-w-[720px] text-[62px] font-bold leading-[0.92] tracking-[-0.045em] md:text-[112px] xl:text-[140px]">{job.title}</h3>
-                <div className="xl:w-[470px]">
+                <h3 style={{ "--d": "120ms" } as React.CSSProperties} className="rise max-w-[720px] text-[62px] font-bold leading-[0.92] tracking-[-0.045em] md:text-[112px] xl:text-[140px]">{job.title}</h3>
+                <div style={{ "--d": "260ms" } as React.CSSProperties} className="rise xl:w-[470px]">
                   <p className="text-[17px] font-medium leading-[1.45] md:text-[21px]">{job.description}</p>
                   <div className="mt-5 flex gap-2.5 md:mt-6 md:gap-3.5">
                     <Link href={`/careers/apply/${job.id}`} className={`${button} bg-gold text-navy hover:bg-[#e8b04a]`}>APPLY NOW <ArrowRight /></Link>
@@ -59,7 +60,7 @@ export default function Jobs({ jobs }: { jobs: Job[] }) {
                   </div>
                 </div>
               </div>
-            </div>
+            </div></div></InView>
           </li>
         );
       })}
