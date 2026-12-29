@@ -17,6 +17,8 @@ import { address } from "@/lib/office/address";
 import { cancelInvoice, makeBill, makeInvoice, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type VendorInput } from "@/lib/office/money";
 import { addCheck, addComment, askClient, giveProject, leaveProject, moveTask, removeComment, removeFile, removeMilestone, removeProject, removeTask, saveMilestone, saveProject, saveTask, setCheck, shareProjectFile, taskMore, type MilestoneInput, type ProjectInput, type TaskInput } from "@/lib/office/projects";
 import { markSeen } from "@/lib/office/notices";
+import { answerMeeting, removeMeeting, saveMeeting, writeDecided, type MeetingInput } from "@/lib/office/calendar";
+import { forget, syncSoon } from "@/lib/office/google";
 import { saveRecord, removeRecord } from "@/lib/office/records";
 import { savePortalLogin, setPortalActive } from "@/lib/office/portal";
 import { getDepartments, saveDepartment, saveHours, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
@@ -587,7 +589,7 @@ export async function saveProjectRecord(id: number | null, input: ProjectInput) 
   return safely(async () => saveProject(await mustBeAllowed(null), id === null ? null : Number(id), input));
 }
 export async function dropProject(id: number) {
-  return safely(async () => removeProject(await mustBeAllowed("work", 3), Number(id)));
+  return safely(async () => { removeProject(await mustBeAllowed("work", 3), Number(id)); syncSoon(); });
 }
 export async function handProject(id: number, input: { lead?: number; add?: number; out?: number }) {
   return safely(async () => {
@@ -600,14 +602,16 @@ export async function saveTaskRecord(id: number | null, input: TaskInput) {
   return safely(async () => {
     const user = await mustBeAllowed(null);
     limit(`task:${user.id}`, 300, 60);
-    return saveTask(user, id === null ? null : Number(id), input);
+    const saved = saveTask(user, id === null ? null : Number(id), input);
+    syncSoon();
+    return saved;
   });
 }
 export async function moveTaskTo(id: number, state: string) {
-  return safely(async () => moveTask(await mustBeAllowed(null), Number(id), String(state)));
+  return safely(async () => { moveTask(await mustBeAllowed(null), Number(id), String(state)); syncSoon(); });
 }
 export async function dropTask(id: number) {
-  return safely(async () => removeTask(await mustBeAllowed(null), Number(id)));
+  return safely(async () => { removeTask(await mustBeAllowed(null), Number(id)); syncSoon(); });
 }
 export async function openTaskMore(id: number) {
   return safely(async () => taskMore(await mustBeAllowed(null), Number(id)));
@@ -645,4 +649,28 @@ export async function dropProjectFile(id: number) {
 }
 export async function readNotice(id: number | null) {
   return safely(async () => { markSeen((await mustBeAllowed(null)).id, id === null ? null : Number(id)); });
+}
+
+// ----- Calendar -----
+
+export async function saveMeetingRecord(id: number | null, input: MeetingInput) {
+  return safely(async () => {
+    const user = await mustBeAllowed(null);
+    limit(`meeting:${user.id}`, 100, 60);
+    const saved = saveMeeting(user, id === null ? null : Number(id), input);
+    syncSoon();
+    return saved;
+  });
+}
+export async function dropMeeting(id: number) {
+  return safely(async () => { removeMeeting(await mustBeAllowed(null), Number(id)); syncSoon(); });
+}
+export async function answerInvitation(id: number, yes: boolean) {
+  return safely(async () => { answerMeeting(await mustBeAllowed(null), Number(id), yes === true); syncSoon(); });
+}
+export async function saveDecided(id: number, text: string) {
+  return safely(async () => writeDecided(await mustBeAllowed(null), Number(id), String(text ?? "")));
+}
+export async function disconnectGoogle() {
+  return safely(async () => forget((await mustBeAllowed(null)).id));
 }

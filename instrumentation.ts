@@ -7,5 +7,7 @@ export async function register() {
     await firstImport();
     updateOldDatabase();
     startBackups();
+    const { syncEveryone } = await import("./lib/office/google");
+    setInterval(() => syncEveryone().catch((error) => console.error("Google Calendar:", error)), 60 * 60_000).unref();
   }
 }
