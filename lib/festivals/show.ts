@@ -45,6 +45,9 @@ function numbers(key: FestivalKey, year: string, fill: string): Part[] {
   });
 }
 
+/** The year in a drawing and its wish: 2028, 2085, or how old Griffity is */
+const yearOf = (key: FestivalKey) => yearFor(key, today(), getSetting("festivals").started);
+
 /** The number on the anniversary cake moves with the cake */
 function onCake(age: string) {
   const glyphs = [...age].map((n) => drawings.digits.latin[Number(n)]);
@@ -54,13 +57,13 @@ function onCake(age: string) {
 
 export function iconOf(key: FestivalKey, place = "i"): Icon {
   const file = drawings.festivals[key], name = `${place}-${key}`;
-  const year = yearFor(key, today(), getSetting("festivals").started);
+  const year = yearOf(key);
   const parts = file.parts.flatMap((p): Part[] => (p.digits ? numbers(key, year, p.digits) : [{ ...(p as Part), svg: `<g transform="translate(33 73) scale(1.3)">${own(p.svg!, name).replace("{number}", onCake(key === "anniversary" ? year : ""))}</g>` }]));
   return { name: nameOf(key), colours: Object.fromEntries(file.vars.flatMap(([dark, light], i) => [[`--d${i}`, dark], [`--l${i}`, light]])), parts, burst: file.burst, fly: file.fly, calm: key === "buddha" };
 }
 export function festivalOf(key: FestivalKey, name?: string): Festival {
   const { bits, sky, motion, fixed } = drawings.festivals[key];
-  return { key, wish: wishFor(key, name), icon: iconOf(key, "h"), end: iconOf(key, "e"), bits: bits.map((b, i) => own(b, `b${i}`)), sky, motion, fixed: fixed.map((f, i) => ({ ...f, svg: own(f.svg, `f${i}`) })) };
+  return { key, wish: wishFor(key, name, yearOf(key)), icon: iconOf(key, "h"), end: iconOf(key, "e"), bits: bits.map((b, i) => own(b, `b${i}`)), sky, motion, fixed: fixed.map((f, i) => ({ ...f, svg: own(f.svg, `f${i}`) })) };
 }
 
 /** The festival of today. A problem here must never stop the homepage. */

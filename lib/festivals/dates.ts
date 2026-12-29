@@ -105,5 +105,5 @@ export function yearFor(key: FestivalKey, today: string, started: number) {
 }
 
 const wishes: Partial<Record<FestivalKey, string>> = { christmas: "Merry Christmas", eid: "Eid Mubarak", women: "Happy Women's Day", anniversary: "Happy Anniversary, Griffity" };
-/** Stands on the homepage in place of "Scroll to explore". The name says which Lhosar it is. */
-export const wishFor = (key: FestivalKey, name: string = nameOf(key)) => wishes[key] ?? `Happy ${name}`;
+/** Stands on the homepage in place of "Scroll to explore". The name says which Lhosar it is, the year is for the two new years. */
+export const wishFor = (key: FestivalKey, name: string = nameOf(key), year = "") => (key === "newyear" || key === "baisakh" ? `Happy New Year ${year}` : (wishes[key] ?? `Happy ${name}`));
