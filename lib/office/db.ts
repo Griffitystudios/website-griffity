@@ -37,6 +37,35 @@ CREATE TABLE IF NOT EXISTS pay_slips (user_id INTEGER NOT NULL, month TEXT NOT N
 CREATE TABLE IF NOT EXISTS advances (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, day TEXT NOT NULL, amount INTEGER NOT NULL, monthly INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', by TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS advance_payments (advance_id INTEGER NOT NULL REFERENCES advances(id), month TEXT NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY (advance_id, month));
 `);
+  // Projects: people, tasks, milestones, files, comments and history
+  open.exec(`
+CREATE TABLE IF NOT EXISTS project_members (project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, user_id INTEGER NOT NULL, PRIMARY KEY (project_id, user_id));
+CREATE TABLE IF NOT EXISTS milestones (id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, title TEXT NOT NULL, about TEXT NOT NULL DEFAULT '', due TEXT NOT NULL DEFAULT '', shared INTEGER NOT NULL DEFAULT 1, done INTEGER NOT NULL DEFAULT 0, answer TEXT NOT NULL DEFAULT '', answer_note TEXT NOT NULL DEFAULT '', answer_by TEXT, answer_at INTEGER, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY, project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE, milestone_id INTEGER REFERENCES milestones(id) ON DELETE SET NULL, title TEXT NOT NULL, about TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'todo', priority INTEGER NOT NULL DEFAULT 2, due TEXT NOT NULL DEFAULT '', assignee_id INTEGER, shared INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL, updated_at INTEGER NOT NULL, done_at INTEGER);
+CREATE INDEX IF NOT EXISTS tasks_project ON tasks (project_id);
+CREATE INDEX IF NOT EXISTS tasks_assignee ON tasks (assignee_id, state);
+CREATE TABLE IF NOT EXISTS task_checks (id INTEGER PRIMARY KEY, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, text TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS comments (id INTEGER PRIMARY KEY, project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE, task_id INTEGER REFERENCES tasks(id) ON DELETE CASCADE, text TEXT NOT NULL, shared INTEGER NOT NULL DEFAULT 0, client INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL, by_id INTEGER, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS comments_project ON comments (project_id);
+CREATE TABLE IF NOT EXISTS project_files (id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, task_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL, file_id TEXT NOT NULL UNIQUE REFERENCES files(id), shared INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, text TEXT NOT NULL, shared INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS notices (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, text TEXT NOT NULL, href TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS notices_user ON notices (user_id, seen);
+CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, title TEXT NOT NULL, day TEXT NOT NULL, start TEXT NOT NULL DEFAULT '', finish TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '', about TEXT NOT NULL DEFAULT '', decided TEXT NOT NULL DEFAULT '', project_id INTEGER REFERENCES projects(id) ON DELETE SET NULL, department_id INTEGER, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS event_people (event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, user_id INTEGER NOT NULL, answer TEXT NOT NULL DEFAULT '', PRIMARY KEY (event_id, user_id));
+CREATE TABLE IF NOT EXISTS google_links (user_id INTEGER PRIMARY KEY, email TEXT NOT NULL DEFAULT '', token TEXT NOT NULL, calendar TEXT NOT NULL DEFAULT '', problem TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, synced_at INTEGER);
+CREATE TABLE IF NOT EXISTS google_items (user_id INTEGER NOT NULL REFERENCES google_links(user_id) ON DELETE CASCADE, key TEXT NOT NULL, google_id TEXT NOT NULL, mark TEXT NOT NULL, PRIMARY KEY (user_id, key));
+CREATE TABLE IF NOT EXISTS phones (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, credential TEXT NOT NULL UNIQUE, public_key TEXT NOT NULL, counter INTEGER NOT NULL DEFAULT 0, name TEXT NOT NULL, device TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'waiting', answered_by TEXT, at INTEGER NOT NULL, used_at INTEGER);
+CREATE TABLE IF NOT EXISTS scans (id TEXT PRIMARY KEY, kind TEXT NOT NULL, user_id INTEGER, until INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS machines (serial TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'waiting', seen_at INTEGER NOT NULL, address TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS machine_people (pin TEXT PRIMARY KEY, user_id INTEGER NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS punches (serial TEXT NOT NULL, pin TEXT NOT NULL, day TEXT NOT NULL, time TEXT NOT NULL, PRIMARY KEY (serial, pin, day, time));
+`);
+  addColumn(open, "projects", "lead_id", "INTEGER");
+  addColumn(open, "projects", "about", "TEXT NOT NULL DEFAULT ''"); // what the client reads
+  addColumn(open, "projects", "shared", "INTEGER NOT NULL DEFAULT 1");
+  addColumn(open, "attendance", "how", "TEXT NOT NULL DEFAULT ''"); // door, home, machine, or empty for the plain button
+  addColumn(open, "attendance", "note", "TEXT NOT NULL DEFAULT ''");
   addColumn(open, "staff", "left_on", "TEXT NOT NULL DEFAULT ''");
   addColumn(open, "departments", "head_id", "INTEGER");
   // Kept on every start, so databases from earlier versions get the newer kinds of paper too
@@ -56,5 +85,14 @@ INSERT OR IGNORE INTO leave_kinds (name, paid, home) VALUES ('Sick leave', 1, 0)
 PRAGMA user_version = 2;`);
     // Days before today were not counted, so nobody is absent on them
     open.prepare("INSERT OR IGNORE INTO settings (key, data, updated_at, updated_by) VALUES ('hours', ?, ?, 'Start')").run(JSON.stringify({ since: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kathmandu" }) }), Date.now());
+  }
+  if (user_version < 3) {
+    // Meetings moved from the list of records to the calendar
+    for (const r of open.prepare("SELECT * FROM records WHERE kind = 'meeting'").all() as { title: string; data: string; department_id: number | null; by: string; by_id: number; at: number }[]) {
+      const d = JSON.parse(r.data) as Record<string, string>;
+      const time = /^([01]?\d|2[0-3]):[0-5]\d$/.test(d.time ?? "") ? d.time.padStart(5, "0") : "";
+      open.prepare("INSERT INTO events (title, day, start, place, about, decided, department_id, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(r.title, d.date, time, [d.place, time ? "" : d.time].filter(Boolean).join(", "), d.who ? `Who came: ${d.who}` : "", d.notes ?? "", r.department_id, r.by, r.by_id, r.at);
+    }
+    open.exec("DELETE FROM records WHERE kind = 'meeting'; PRAGMA user_version = 3;");
   }
 });

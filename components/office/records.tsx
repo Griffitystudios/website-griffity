@@ -57,7 +57,6 @@ function RecordForm({ kind, level, row, onDone, cancel }: { kind: string; level:
 function summary(kind: string, row: RecordView) {
   return [
     row.department ?? "Everyone",
-    kind === "meeting" && row.data.date && day(row.data.date),
     kind === "asset" && row.data.status,
     kind === "asset" && row.data.assigned && `with ${row.data.assigned}`,
     kind === "announcement" && row.data.pinned === "Yes" && "Pinned",
@@ -100,7 +99,6 @@ export function RecordList({ kind, rows, level, hasDepartment }: { kind: string;
                     <p className="mt-0.5 text-[13px] text-soft">{summary(kind, row)}</p>
                     {kind === "announcement" && <p className="mt-2 whitespace-pre-line text-[15px]">{row.data.body}</p>}
                     {kind === "sop" && row.data.body && <p className="mt-2 whitespace-pre-line text-[15px]">{row.data.body}</p>}
-                    {kind === "meeting" && row.data.notes && <p className="mt-2 whitespace-pre-line text-[15px]">{row.data.notes}</p>}
                   </div>
                   <div className="flex gap-5 text-[14px]">
                     {(level >= 2 || row.departmentId !== null) && <button type="button" onClick={() => { setEditing(row.id); setAdding(false); }} className="text-label hover:underline">Edit</button>}

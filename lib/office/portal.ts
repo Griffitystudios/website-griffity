@@ -28,7 +28,7 @@ export async function savePortalLogin(user: User, clientId: number, email: strin
   if (!existing && !password) throw new Problem("Write a password of at least 10 characters.");
   const hash = password ? await hashPassword(password) : null;
   if (existing) {
-    run("UPDATE portal_accounts SET email = ?, password = COALESCE(?, password), active = 1 WHERE id = ?", address, hash, existing.id);
+    run("UPDATE portal_accounts SET email = ?, password = COALESCE(?, password) WHERE id = ?", address, hash, existing.id);
     if (hash) run("DELETE FROM portal_sessions WHERE account_id = ?", existing.id);
     log(user.name, `Changed the client portal login for ${client.name}${hash ? " and its password" : ""}`);
   } else {

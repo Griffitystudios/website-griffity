@@ -287,13 +287,14 @@ export const extraFields = (fields: Field[]) => fields.flatMap((f) => (f.focus ?
 
 type Section = { key: string; label: string; group: "Office" | "Website"; levels?: readonly [string, string, string, string] };
 export const sections = [
+  { key: "overview", label: "Company numbers", group: "Office", levels: ["No access", "See company numbers and payroll totals", "See company numbers and payroll totals", "See company numbers and payroll totals"] },
   { key: "team", label: "Attendance and leave", group: "Office", levels: ["No access", "Their own", "See everyone's", "Also approve leave and correct times"] },
   { key: "payroll", label: "Payroll", group: "Office", levels: ["Only their own payslips", "See everyone's salary", "Also prepare payroll", "Also approve and mark as paid"] },
   { key: "references", label: "Reference numbers", group: "Office", levels: ["No access", "For their own department", "For every department", "Also cancel, and add old numbers"] },
   { key: "letters", label: "Letters and contracts", group: "Office", levels: ["No access", "Make letters for their own department", "See every department's letters", "Also cancel any letter"] },
-  { key: "work", label: "Clients and projects", group: "Office", levels: ["No access", "See and change their own department", "See and change every department", "Also remove clients and projects"] },
-  { key: "money", label: "Invoices, bills and vendors", group: "Office", levels: ["No access", "Make and see their own department's", "See every department and record payments", "Also cancel invoices and remove vendors"] },
-  { key: "records", label: "Assets, announcements, meetings and procedures", group: "Office", levels: ["No access", "See and add for their own department", "See and change every department", "Also remove"] },
+  { key: "work", label: "Clients and projects", group: "Office", levels: ["Only projects and tasks they are in", "Clients and projects of their own department", "Clients and projects of every department", "Also remove clients and projects"] },
+  { key: "money", label: "Invoices, bills and vendors", group: "Office", levels: ["No access", "Make and see their own department's", "Make for any client, see all, record payments", "Also cancel invoices and remove vendors"] },
+  { key: "records", label: "Assets, announcements and procedures", group: "Office", levels: ["No access", "See and add for their own department", "See and change every department", "Also remove"] },
   { key: "downloads", label: "Downloads", group: "Office", levels: ["No access", "Can download", "Can also add and change files", "Can also delete files"] },
   { key: "articles", label: "Articles", group: "Website" },
   { key: "projects", label: "Portfolio", group: "Website" },
@@ -325,11 +326,12 @@ export type Level = 0 | 1 | 2 | 3;
 export type Permissions = Partial<Record<SectionKey, Level>>;
 
 /** What everyone who works here needs */
-export const officeStart: Permissions = { team: 1, references: 1, downloads: 1 };
+export const officeStart: Permissions = { team: 1, references: 1, downloads: 1, work: 1, records: 1 };
 const every = (level: Level) => Object.fromEntries(sections.map((s) => [s.key, level])) as Permissions;
 export const startRoles: { name: string; about: string; admin?: boolean; permissions: Permissions }[] = [
-  { name: "Admin", about: "Everything, including people and roles.", admin: true, permissions: every(3) },
-  { name: "Editor", about: "Publishes everything on the website, but cannot manage people.", permissions: { ...every(3), policies: 1, company: 2, ...officeStart } },
+  { name: "Super admin", about: "Everything, including people, roles and settings.", admin: true, permissions: every(3) },
+  { name: "Owner", about: "Partners of the company. Sees everything and makes invoices for any client, but cannot change people, roles or settings.", permissions: { ...every(3), payroll: 0 } },
+  { name: "Editor", about: "Publishes everything on the website, but cannot manage people.", permissions: { ...Object.fromEntries(sections.filter((s) => s.group === "Website").map((s) => [s.key, 3])), policies: 1, company: 2, ...officeStart } },
   { name: "HR", about: "Attendance and leave of everyone, jobs and the careers page.", permissions: { jobs: 3, careers: 2, media: 1, ...officeStart, team: 3 } },
   { name: "Staff", about: "Writes drafts. An editor or admin publishes them.", permissions: { articles: 1, projects: 1, testimonials: 1, media: 1, ...officeStart } },
 ];

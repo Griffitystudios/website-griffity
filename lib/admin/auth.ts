@@ -94,6 +94,9 @@ export const currentUser = cache(async (): Promise<User | null> => {
   return { id: row.id, name: row.name, email: row.email, role: row.role, admin: row.admin === 1, permissions: JSON.parse(row.permissions), department: row.department_id, codeOn: row.code_on === 1, mustSetCode: row.code_on !== 1 && getSetting("security").codeForAll };
 });
 
+/** The first super admin. Nobody else can change, turn off or remove this account, or make another super admin. */
+export const mainAdmin = () => one<{ id: number | null }>("SELECT MIN(u.id) AS id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.admin = 1 AND u.active = 1")?.id ?? null;
+
 export const levelOf = (user: User, section: SectionKey): Level => (user.admin ? 3 : (user.permissions[section] ?? 0));
 
 /** Can use at least one part of the website section */

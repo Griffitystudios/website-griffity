@@ -49,12 +49,12 @@ export default function Roles({ roles }: { roles: Role[] }) {
                 <div key={s.key}>{sections[i - 1]?.group !== s.group && <p className="pb-1 pt-4 text-[12.5px] font-semibold text-label">{s.group}</p>}
                 <label className="flex items-center justify-between gap-4 py-2 text-[14px]"><span>{s.label}</span>
                   <select value={form.permissions[s.key] ?? 0} onChange={(e) => setForm({ ...form, permissions: { ...form.permissions, [s.key]: Number(e.target.value) as Level } })} className={`${input} w-[200px] shrink-0 py-1.5 text-[14px]`}>
-                    {levels.filter((l) => s.key !== "media" || l.value !== 2).map((l) => <option key={l.value} value={l.value}>{levelLabel(s.key, l.value)}</option>)}
+                    {levels.filter((l) => l.value === 0 || levelLabel(s.key, l.value) !== levelLabel(s.key, (l.value - 1) as Level)).map((l) => <option key={l.value} value={l.value}>{levelLabel(s.key, l.value)}</option>)}
                   </select>
                 </label></div>
               ))}
             </div>
-            <p className="text-[13px] text-soft">Only admins can manage people, roles and settings.</p>
+            <p className="text-[13px] text-soft">Only a super admin can manage people, roles and settings.</p>
             {error && <Message bad text={error} />}
             <div className="flex gap-2.5"><button disabled={busy} className={gold}>{busy ? "Saving…" : "Save role"}</button>{form.id !== null && <button type="button" disabled={busy} onClick={() => confirm(`Remove the role ${form.name}?`) && done(() => removeRole(form.id!))} className={danger}>Remove</button>}</div>
           </form>

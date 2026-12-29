@@ -65,7 +65,7 @@ const nextConfig: NextConfig = {
     return [
       {
         // Uploads and company files set their own, stricter rules
-        source: "/((?!media/|share/|office/files/).*)",
+        source: "/((?!media/|share/|office/files/|office/project-file/|portal/file/).*)",
         headers: [
           ...(isTestSite ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
           {

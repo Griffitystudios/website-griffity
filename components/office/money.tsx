@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { dropBill, dropVendor, newBill, newInvoice, payBillRecord, payInvoice, saveVendorRecord, stopInvoice } from "@/app/office/actions";
+import { dropPayment, dropBill, dropVendor, newBill, newInvoice, payBillRecord, payInvoice, saveVendorRecord, stopInvoice } from "@/app/office/actions";
 import { box, call, danger, gold, input, Message, pageTitle } from "@/components/admin/ui";
 import { money } from "./time";
 import { day } from "./references";
@@ -42,10 +42,10 @@ export function InvoiceList({ invoices, clients, hasDepartment, level }: { invoi
     <div className="mx-auto max-w-[1100px]">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><h1 className={pageTitle}>Invoices</h1><p className="mt-1.5 max-w-[560px] text-soft">Invoices to clients. Each one gets its reference number. VAT is added when it is on in Settings.</p></div>
-        {hasDepartment && clients.length > 0 && <button type="button" onClick={() => setAdding(!adding)} className={gold}>{adding ? "Close" : "New invoice"}</button>}
+        {clients.length > 0 && <button type="button" onClick={() => setAdding(!adding)} className={gold}>{adding ? "Close" : "New invoice"}</button>}
       </div>
-      {!hasDepartment && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>You are not in a department yet. Ask an admin to choose one for you under People.</p>}
-      {hasDepartment && clients.length === 0 && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>No clients in your department yet. Add one under Clients first.</p>}
+      {!hasDepartment && level < 2 && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>You are not in a department yet. Ask an admin to choose one for you under People.</p>}
+      {(hasDepartment || level >= 2) && clients.length === 0 && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>No clients yet. Add one under Clients first.</p>}
       {adding && (
         <form onSubmit={submit} className={`${box} mb-8 grid gap-5 p-5 md:grid-cols-2 md:p-7`}>
           <Field text="Client"><select value={client} onChange={(e) => setClient(e.target.value)} className={input}>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
@@ -101,6 +101,15 @@ export function InvoiceDetail({ invoice: i, lines, payments, level }: { invoice:
     if (!r.ok) return setError(r.error);
     router.refresh();
   };
+  const undo = async (id: number) => {
+    const why = prompt("Why is this payment removed? The reason is kept in the activity.");
+    if (!why) return;
+    setBusy(true); setError("");
+    const r = await call(() => dropPayment(id, why));
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    router.refresh();
+  };
   const cancel = async () => {
     setBusy(true); setError("");
     const r = await call(() => stopInvoice(i.id, reason));
@@ -130,11 +139,11 @@ export function InvoiceDetail({ invoice: i, lines, payments, level }: { invoice:
       </div>
       <h2 className="mb-3 text-[18px] font-semibold">Payments received</h2>
       {payments.length ? (
-        <ul className={`${box} mb-6 divide-y divide-ink/10`}>{payments.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-[14px]"><span>{day(p.paidOn)} · {p.method}{p.note && ` · ${p.note}`}</span><span className="tabular-nums">{Rs(p.amount)}</span></li>)}</ul>
+        <ul className={`${box} mb-6 divide-y divide-ink/10`}>{payments.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-[14px]"><span>{day(p.paidOn)} · {p.method}{p.note && ` · ${p.note}`}</span><span className="flex gap-4"><span className="tabular-nums">{Rs(p.amount)}</span>{level >= 3 && <button type="button" disabled={busy} onClick={() => undo(p.id)} className="text-soft hover:text-red-500">Remove</button>}</span></li>)}</ul>
       ) : <p className="mb-6 text-soft">Nothing received yet.</p>}
       {i.cancelled !== null ? <p className="text-[14px] text-soft">Cancelled: {i.cancelled}</p> : (
         <>
-          {balance > 0 && level >= 1 && (
+          {balance > 0 && level >= 2 && (
             <form onSubmit={pay} className={`${box} mb-6 grid gap-4 p-5 md:grid-cols-4 md:p-6`}>
               <Field text="Amount (Rs)"><input inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} className={input} /></Field>
               <Field text="Date received"><input type="date" required value={paidOn} onChange={(e) => setPaidOn(e.target.value)} className={input} /></Field>
@@ -223,14 +232,14 @@ export function BillList({ bills, vendors, hasDepartment, level }: { bills: Bill
                 </div>
                 {balance > 0 && level >= 2 && (paying === b.id ? (
                   <div className="mt-3 flex flex-wrap items-end gap-2.5">
-                    <input inputMode="decimal" aria-label="Amount paid" value={pay.amount || String(balance / 100)} onChange={(e) => setPay({ ...pay, amount: e.target.value })} className={`${input} !w-36 py-2 text-[14px]`} />
+                    <input inputMode="decimal" aria-label="Amount paid" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value })} className={`${input} !w-36 py-2 text-[14px]`} />
                     <input type="date" aria-label="Date paid" value={pay.paidOn} onChange={(e) => setPay({ ...pay, paidOn: e.target.value })} className={`${input} !w-auto py-2 text-[14px]`} />
                     <select aria-label="How paid" value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value })} className={`${input} !w-auto py-2 text-[14px]`}>{methods.map((m) => <option key={m}>{m}</option>)}</select>
                     <button type="button" disabled={busy} onClick={() => paid(b.id)} className={gold}>Record payment</button>
                     <button type="button" onClick={() => setPaying(null)} className="text-[14px] text-soft underline underline-offset-4">Close</button>
                   </div>
                 ) : (
-                  <button type="button" onClick={() => { setPaying(b.id); setPay({ amount: "", paidOn: today(), method: "Bank transfer", note: "" }); setError(""); }} className="mt-2 text-[13px] text-soft underline underline-offset-4 hover:text-label">Record a payment</button>
+                  <button type="button" onClick={() => { setPaying(b.id); setPay({ amount: String(balance / 100), paidOn: today(), method: "Bank transfer", note: "" }); setError(""); }} className="mt-2 text-[13px] text-soft underline underline-offset-4 hover:text-label">Record a payment</button>
                 ))}
                 {level >= 3 && b.paid === 0 && <button type="button" onClick={() => remove(b.id)} className="mt-2 ml-4 text-[13px] text-soft underline underline-offset-4 hover:text-red-500">Remove</button>}
               </li>

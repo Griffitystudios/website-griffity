@@ -2,6 +2,8 @@ import Sidebar, { type Group } from "@/components/admin/sidebar";
 import { levelOf, requireUser, usesWebsite } from "@/lib/admin/auth";
 import { all } from "@/lib/cms/db";
 import { collections, pages } from "@/lib/cms/schema";
+import { unseen } from "@/lib/office/notices";
+import { myTasks } from "@/lib/office/projects";
 import { powers, waitingLeaves } from "@/lib/office/team";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -10,8 +12,15 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const pagesWaiting = new Set(all<{ key: string }>("SELECT key FROM pages WHERE review = 1").map((r) => r.key));
   const page = (group: string) => pages.filter((p) => p.group === group && levelOf(user, p.section)).map((p) => ({ href: `/office/website/pages/${p.key}`, label: p.label, icon: p.key === "home" ? ("start" as const) : p.group === "Policies" ? ("policy" as const) : p.group === "Company" ? ("company" as const) : ("page" as const), count: levelOf(user, p.section) >= 2 && pagesWaiting.has(p.key) ? 1 : undefined }));
   const groups: Group[] = [
-    { title: "", links: [{ href: "/office", label: "Start", icon: "home" }] },
-    { title: "Office", links: [
+    { title: "", links: [
+      { href: "/office", label: "Start", icon: "home" },
+      { href: "/office/notices", label: "Notifications", icon: "notices", count: unseen(user.id) || undefined },
+      { href: "/office/calendar", label: "Calendar", icon: "calendar" },
+      { href: "/office/tasks", label: "Tasks", icon: "tasks", count: myTasks(user).length || undefined },
+      { href: "/office/projects", label: "Projects", icon: "work" },
+      ...(levelOf(user, "work") ? [{ href: "/office/clients", label: "Clients", icon: "customers" as const }] : []),
+    ] },
+    { title: "Time and pay", links: levelOf(user, "team") || levelOf(user, "payroll") ? [
       ...(levelOf(user, "team") ? [
         { href: "/office/attendance", label: "Attendance", icon: "attendance" as const },
         { href: "/office/leave", label: "Leave", icon: "leave" as const, count: waitingLeaves(user) || undefined },
@@ -20,13 +29,14 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         ...(powers(user).rules ? [{ href: "/office/rules", label: "Work rules", icon: "rules" as const }] : []),
       ] : []),
       ...(levelOf(user, "payroll") ? [{ href: "/office/payroll", label: "Payroll", icon: "payroll" as const }] : []),
+    ] : [] },
+    { title: "Money", links: levelOf(user, "money") ? [{ href: "/office/invoices", label: "Invoices", icon: "invoices" }, { href: "/office/bills", label: "Bills", icon: "bills" }, { href: "/office/vendors", label: "Vendors", icon: "vendors" }] : [] },
+    { title: "Papers and company", links: [
       ...(levelOf(user, "references") ? [{ href: "/office/references", label: "Reference numbers", icon: "references" as const }] : []),
-      ...(levelOf(user, "letters") ? [{ href: "/office/letters", label: "Letters and contracts", icon: "references" as const }] : []),
-      ...(levelOf(user, "work") ? [{ href: "/office/clients", label: "Clients", icon: "references" as const }, { href: "/office/projects", label: "Projects", icon: "references" as const }] : []),
-      ...(levelOf(user, "money") ? [{ href: "/office/invoices", label: "Invoices", icon: "references" as const }, { href: "/office/bills", label: "Bills", icon: "references" as const }, { href: "/office/vendors", label: "Vendors", icon: "references" as const }] : []),
-      ...(levelOf(user, "records") ? [{ href: "/office/announcements", label: "Announcements", icon: "references" as const }, { href: "/office/assets", label: "Assets", icon: "references" as const }, { href: "/office/meetings", label: "Meetings", icon: "references" as const }, { href: "/office/sops", label: "Procedures", icon: "references" as const }] : []),
-      ...((levelOf(user, "money") >= 2 || levelOf(user, "work") >= 1 || levelOf(user, "letters") >= 1 || levelOf(user, "payroll") >= 2) ? [{ href: "/office/reports", label: "Reports", icon: "references" as const }] : []),
+      ...(levelOf(user, "letters") ? [{ href: "/office/letters", label: "Letters and contracts", icon: "letters" as const }] : []),
       ...(levelOf(user, "downloads") ? [{ href: "/office/downloads", label: "Downloads", icon: "downloads" as const }] : []),
+      ...(levelOf(user, "records") ? [{ href: "/office/announcements", label: "Announcements", icon: "announcements" as const }, { href: "/office/assets", label: "Assets", icon: "assets" as const }, { href: "/office/sops", label: "Procedures", icon: "sops" as const }] : []),
+      ...((levelOf(user, "overview") || levelOf(user, "money") >= 2 || levelOf(user, "work") >= 1 || levelOf(user, "letters") >= 1 || levelOf(user, "payroll") >= 2) ? [{ href: "/office/reports", label: "Reports", icon: "reports" as const }] : []),
     ] },
     { title: "Website", links: [
       ...collections.filter((c) => levelOf(user, c.key as "articles")).map((c) => ({ href: `/office/website/${c.key}`, label: c.label, icon: c.key as "articles", count: levelOf(user, c.key as "articles") >= 2 ? waiting[c.key] : undefined })),

@@ -10,5 +10,5 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const found = getInvoice(user, Number(id));
   if (!found) notFound();
-  return <InvoiceDetail invoice={found.invoice} lines={found.lines} payments={found.payments} level={levelOf(user, "money")} />;
+  return <InvoiceDetail key={found.invoice.paid} invoice={found.invoice} lines={found.lines} payments={found.payments} level={levelOf(user, "money")} />;
 }

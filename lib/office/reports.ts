@@ -41,7 +41,7 @@ export function lettersByKind(user: User, year: string) {
 }
 
 export function payrollByMonth(user: User, year: string) {
-  if (levelOf(user, "payroll") < 2) return null;
+  if (levelOf(user, "payroll") < 2 && levelOf(user, "overview") < 1) return null;
   const rows = all<{ month: string; slips: string }>("SELECT m.month, p.final AS slips FROM pay_months m JOIN pay_slips p ON p.month = m.month WHERE m.state = 'paid' AND substr(m.month, 1, 4) = ? AND p.final IS NOT NULL", year);
   const byMonth = new Map<string, { month: string; people: number; net: number; cost: number }>();
   for (const r of rows) {

@@ -26,9 +26,10 @@ const mayUse = (user: User, department: number) => levelOf(user, "references") >
 /** GS-BS-DOC-2027-01: company, department, kind of paper, year, count */
 const write = (company: string, department: string, type: string, year: number, count: number) => [company, department, type, year, String(count).padStart(2, "0")].join("-");
 
-function place(user: User, input: Pick<ReferenceInput, "department" | "type" | "date">) {
+/** `trusted`: the caller already checked the department, for example for an invoice */
+function place(user: User, input: Pick<ReferenceInput, "department" | "type" | "date">, trusted = false) {
   const department = one<{ id: number; name: string; code: string }>("SELECT id, name, code FROM departments WHERE id = ? AND active = 1", Number(input.department));
-  if (!department || !mayUse(user, department.id)) throw new Problem("Choose your department.");
+  if (!department || !(trusted || mayUse(user, department.id))) throw new Problem("Choose your department.");
   const type = one<{ code: string; name: string }>("SELECT code, name FROM reference_types WHERE code = ? AND active = 1", String(input.type));
   if (!type) throw new Problem("Choose the kind of paper.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || Number.isNaN(Date.parse(input.date))) throw new Problem("Choose a date.");
@@ -44,7 +45,7 @@ export function previewReference(user: User, input: Pick<ReferenceInput, "depart
   return write(getSetting("paper").code, department.code, type.code, year, nextCount(department.id, type.code, year));
 }
 
-export function makeReference(user: User, input: ReferenceInput): Reference {
+export function makeReference(user: User, input: ReferenceInput, trusted = false): Reference {
   const info = details(input);
   const old = input.count ? Number(input.count) : null;
   if (old !== null) {
@@ -53,7 +54,7 @@ export function makeReference(user: User, input: ReferenceInput): Reference {
   }
   // One transaction, so two people pressing the button together never get the same number
   const id = together(() => {
-    const { department, type, year } = place(user, input);
+    const { department, type, year } = place(user, input, trusted);
     const count = old ?? nextCount(department.id, type.code, year);
     const number = write(getSetting("paper").code, department.code, type.code, year, count);
     if (one("SELECT id FROM reference_numbers WHERE number = ? OR (department_id = ? AND type = ? AND year = ? AND count = ?)", number, department.id, type.code, year, count)) throw new Problem(`${number} is already in the register.`);

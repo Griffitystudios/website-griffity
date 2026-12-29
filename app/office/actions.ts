@@ -3,7 +3,7 @@
 import { draftMode } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { endOtherSessions, endSession, forgetTries, currentUser, hashPassword, levelOf, limit, linkOwner, mustBeAllowed, passwordLink, samePassword, startSession, usesWebsite, visitor, waitingUser, type User } from "@/lib/admin/auth";
+import { endOtherSessions, endSession, forgetTries, currentUser, hashPassword, levelOf, limit, linkOwner, mainAdmin, mustBeAllowed, passwordLink, samePassword, startSession, usesWebsite, visitor, waitingUser, type User } from "@/lib/admin/auth";
 import { Problem } from "@/lib/cms/clean";
 import { all, log, one, run, together } from "@/lib/cms/db";
 import { listMedia, removeMedia, type Media } from "@/lib/cms/media";
@@ -12,8 +12,11 @@ import { checkCode, newSecret, qrPicture, turnOff, turnOn } from "@/lib/admin/ph
 import { deleteDownload, saveDownload, shareDownload, type DownloadInput } from "@/lib/office/downloads";
 import { cancelReference, changeReference, makeReference, previewReference, type ReferenceInput } from "@/lib/office/references";
 import { cancelLetter, makeLetter, type LetterInput } from "@/lib/office/letters";
-import { removeClient, removeProject, saveClient, saveProject, type ClientInput, type ProjectInput } from "@/lib/office/work";
-import { cancelInvoice, makeBill, makeInvoice, payBill, receivePayment, removeBill, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type VendorInput } from "@/lib/office/money";
+import { removeClient, saveClient, type ClientInput } from "@/lib/office/work";
+import { address } from "@/lib/office/address";
+import { cancelInvoice, makeBill, makeInvoice, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type VendorInput } from "@/lib/office/money";
+import { addCheck, addComment, askClient, giveProject, leaveProject, moveTask, removeComment, removeFile, removeMilestone, removeProject, removeTask, saveMilestone, saveProject, saveTask, setCheck, shareProjectFile, taskMore, type MilestoneInput, type ProjectInput, type TaskInput } from "@/lib/office/projects";
+import { markSeen } from "@/lib/office/notices";
 import { saveRecord, removeRecord } from "@/lib/office/records";
 import { savePortalLogin, setPortalActive } from "@/lib/office/portal";
 import { getDepartments, saveDepartment, saveHours, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
@@ -238,11 +241,20 @@ export async function deleteMedia(url: string) {
 // ----- People and roles. Admins only. -----
 
 const departmentOf = (value: unknown) => (getDepartments().some((d) => d.id === Number(value)) ? Number(value) : null);
-const address = () => process.env.SITE_URL?.replace(/\/$/, "") || (process.env.NODE_ENV !== "production" ? "http://localhost:3000" : process.env.NEXT_PUBLIC_SITE_ENV === "test" ? "https://test.griffitystudios.com" : "https://www.griffitystudios.com");
 
 /** There must always be someone who can manage people. */
 function keepOneAdmin() {
   if (!one("SELECT u.id FROM users u JOIN roles r ON r.id = u.role_id WHERE r.admin = 1 AND u.active = 1")) throw new Problem("At least one active admin is needed.");
+}
+/** The main super admin is only changed by themselves. */
+function notMain(id: number, by: User) {
+  if (id === mainAdmin() && id !== by.id) throw new Problem("This is the main super admin. Only they can change this account.");
+}
+function mayGive(role: number, by: User, id = -1) {
+  const found = one<{ id: number; name: string; admin: number }>("SELECT id, name, admin FROM roles WHERE id = ?", role);
+  if (!found) throw new Problem("Choose a role.");
+  if (found.admin && by.id !== mainAdmin() && one<{ role_id: number }>("SELECT role_id FROM users WHERE id = ?", id)?.role_id !== found.id) throw new Problem("Only the main super admin can make someone else a super admin.");
+  return found;
 }
 async function sendLink(to: { id: number; name: string; email: string }, by: User, isNew: boolean) {
   const link = address() + passwordLink(to.id);
@@ -265,8 +277,7 @@ export async function addPerson(input: { name: string; email: string; role: numb
     const admin = await mustBeAllowed("admin");
     const person = { name: freeName(word(input.name, "The name"), -1), email: email(input.email) };
     if (one("SELECT id FROM users WHERE email = ?", person.email)) throw new Problem("Someone already uses this email.");
-    const role = one<{ id: number; name: string }>("SELECT id, name FROM roles WHERE id = ?", Number(input.role));
-    if (!role) throw new Problem("Choose a role.");
+    const role = mayGive(Number(input.role), admin);
     const id = Number(run("INSERT INTO users (name, email, role_id, department_id, created_at) VALUES (?, ?, ?, ?, ?)", person.name, person.email, role.id, departmentOf(input.department), Date.now()).lastInsertRowid);
     log(admin.name, `Invited ${person.name} as ${role.name}`);
     return sendLink({ id, ...person }, admin, true);
@@ -278,7 +289,8 @@ export async function changePerson(id: number, input: { name: string; email: str
     const person = { name: freeName(word(input.name, "The name"), id), email: email(input.email) };
     if (id === admin.id && !input.active) throw new Problem("You cannot turn off your own account.");
     if (one("SELECT id FROM users WHERE email = ? AND id <> ?", person.email, id)) throw new Problem("Someone already uses this email.");
-    if (!one("SELECT id FROM roles WHERE id = ?", Number(input.role))) throw new Problem("Choose a role.");
+    notMain(id, admin);
+    mayGive(Number(input.role), admin, id);
     together(() => {
       run("UPDATE users SET name = ?, email = ?, role_id = ?, department_id = ?, active = ? WHERE id = ?", person.name, person.email, Number(input.role), departmentOf(input.department), input.active ? 1 : 0, id);
       keepOneAdmin();
@@ -295,6 +307,7 @@ export async function newPasswordLink(id: number) {
     const admin = await mustBeAllowed("admin");
     const person = one<{ id: number; name: string; email: string; password: string | null }>("SELECT id, name, email, password FROM users WHERE id = ? AND active = 1", id);
     if (!person) throw new Problem("Turn the account on first.");
+    notMain(id, admin);
     log(admin.name, `Made a password link for ${person.name}`);
     return sendLink(person, admin, !person.password);
   });
@@ -305,6 +318,7 @@ export async function removePhoneCode(id: number) {
     const admin = await mustBeAllowed("admin");
     const person = one<{ name: string }>("SELECT name FROM users WHERE id = ?", id);
     if (!person) return;
+    notMain(id, admin);
     turnOff(id);
     run("DELETE FROM sessions WHERE user_id = ? AND ? <> ?", id, id, admin.id);
     log(admin.name, `Turned off the phone code of ${person.name}`);
@@ -314,6 +328,7 @@ export async function removePerson(id: number) {
   return safely(async () => {
     const admin = await mustBeAllowed("admin");
     if (id === admin.id) throw new Problem("You cannot remove yourself.");
+    notMain(id, admin);
     if (hasRecords(id)) throw new Problem("This person has attendance, leave or reference numbers. Untick “Can sign in” instead, so those records stay.");
     together(() => {
       const person = one<{ name: string }>("SELECT name FROM users WHERE id = ?", id);
@@ -333,7 +348,7 @@ export async function saveRole(id: number | null, input: { name: string; about: 
     const permissions = JSON.stringify(Object.fromEntries(sections.map((s) => [s.key, [0, 1, 2, 3].includes(Number(input.permissions?.[s.key])) ? Number(input.permissions[s.key]) : 0])));
     if (one("SELECT id FROM roles WHERE name = ? AND id <> ?", name, id ?? -1)) throw new Problem("There is already a role with this name.");
     if (id === null) run("INSERT INTO roles (name, about, permissions) VALUES (?, ?, ?)", name, about, permissions);
-    else if (one<{ admin: number }>("SELECT admin FROM roles WHERE id = ?", id)?.admin) throw new Problem("The Admin role always has everything and cannot be changed.");
+    else if (one<{ admin: number }>("SELECT admin FROM roles WHERE id = ?", id)?.admin) throw new Problem("The super admin role always has everything and cannot be changed.");
     else run("UPDATE roles SET name = ?, about = ?, permissions = ? WHERE id = ?", name, about, permissions, id);
     log(admin.name, `Saved the role ${name}`);
   });
@@ -343,7 +358,7 @@ export async function removeRole(id: number) {
     const admin = await mustBeAllowed("admin");
     const role = one<{ name: string; admin: number }>("SELECT name, admin FROM roles WHERE id = ?", id);
     if (!role) return;
-    if (role.admin) throw new Problem("The Admin role cannot be removed.");
+    if (role.admin) throw new Problem("The super admin role cannot be removed.");
     const people = all<{ name: string }>("SELECT name FROM users WHERE role_id = ?", id);
     if (people.length) throw new Problem(`Give these people another role first: ${people.map((p) => p.name).join(", ")}.`);
     run("DELETE FROM roles WHERE id = ?", id);
@@ -405,13 +420,6 @@ export async function saveClientRecord(id: number | null, input: ClientInput) {
 export async function dropClient(id: number) {
   return safely(async () => { removeClient(await mustBeAllowed("work", 3), Number(id)); return true; });
 }
-export async function saveProjectRecord(id: number | null, input: ProjectInput) {
-  return safely(async () => saveProject(await mustBeAllowed("work"), id === null ? null : Number(id), input));
-}
-export async function dropProject(id: number) {
-  return safely(async () => { removeProject(await mustBeAllowed("work", 3), Number(id)); return true; });
-}
-
 // ----- Invoices, bills and vendors -----
 
 export async function newInvoice(input: InvoiceInput) {
@@ -419,6 +427,9 @@ export async function newInvoice(input: InvoiceInput) {
 }
 export async function payInvoice(id: number, input: PaymentInput) {
   return safely(async () => { receivePayment(await mustBeAllowed("money"), Number(id), input); return true; });
+}
+export async function dropPayment(id: number, reason: string) {
+  return safely(async () => { removePayment(await mustBeAllowed("money", 3), Number(id), String(reason ?? "")); return true; });
 }
 export async function stopInvoice(id: number, reason: string) {
   return safely(async () => { cancelInvoice(await mustBeAllowed("money"), Number(id), reason); return true; });
@@ -552,7 +563,7 @@ export async function setPayRules(input: PayRules) {
   return safely(async () => savePayRules(input, (await payUser(3)).name));
 }
 
-// ----- Assets, announcements, meetings and procedures. The module checks each person's level. -----
+// ----- Assets, announcements and procedures. The module checks each person's level. -----
 
 export async function saveRecordItem(kind: string, id: number | null, input: { title: string; data: Record<string, unknown> }) {
   return safely(async () => saveRecord(await mustBeAllowed("records", 1), kind, id === null || id === undefined ? null : Number(id), input));
@@ -568,4 +579,70 @@ export async function savePortalAccount(clientId: number, email: string, passwor
 }
 export async function setPortalAccountActive(clientId: number, active: boolean) {
   return safely(async () => setPortalActive(await mustBeAllowed("work", 2), Number(clientId), Boolean(active)));
+}
+
+// ----- Projects and tasks. The module checks that the person is in the project. -----
+
+export async function saveProjectRecord(id: number | null, input: ProjectInput) {
+  return safely(async () => saveProject(await mustBeAllowed(null), id === null ? null : Number(id), input));
+}
+export async function dropProject(id: number) {
+  return safely(async () => removeProject(await mustBeAllowed("work", 3), Number(id)));
+}
+export async function handProject(id: number, input: { lead?: number; add?: number; out?: number }) {
+  return safely(async () => {
+    const user = await mustBeAllowed(null);
+    if (input.out !== undefined) return leaveProject(user, Number(id), Number(input.out));
+    giveProject(user, Number(id), input);
+  });
+}
+export async function saveTaskRecord(id: number | null, input: TaskInput) {
+  return safely(async () => {
+    const user = await mustBeAllowed(null);
+    limit(`task:${user.id}`, 300, 60);
+    return saveTask(user, id === null ? null : Number(id), input);
+  });
+}
+export async function moveTaskTo(id: number, state: string) {
+  return safely(async () => moveTask(await mustBeAllowed(null), Number(id), String(state)));
+}
+export async function dropTask(id: number) {
+  return safely(async () => removeTask(await mustBeAllowed(null), Number(id)));
+}
+export async function openTaskMore(id: number) {
+  return safely(async () => taskMore(await mustBeAllowed(null), Number(id)));
+}
+export async function addStep(task: number, text: string) {
+  return safely(async () => addCheck(await mustBeAllowed(null), Number(task), text));
+}
+export async function setStep(id: number, done: boolean | null) {
+  return safely(async () => setCheck(await mustBeAllowed(null), Number(id), done === null ? null : done === true));
+}
+export async function saveMilestoneRecord(project: number, id: number | null, input: MilestoneInput) {
+  return safely(async () => saveMilestone(await mustBeAllowed(null), Number(project), id === null ? null : Number(id), input));
+}
+export async function dropMilestone(project: number, id: number) {
+  return safely(async () => removeMilestone(await mustBeAllowed(null), Number(project), Number(id)));
+}
+export async function askApproval(project: number, id: number) {
+  return safely(async () => askClient(await mustBeAllowed(null), Number(project), Number(id)));
+}
+export async function sendComment(target: { project?: number; task?: number }, input: { text: string; shared: boolean }) {
+  return safely(async () => {
+    const user = await mustBeAllowed(null);
+    limit(`comment:${user.id}`, 200, 60);
+    addComment(user, { project: target.project && Number(target.project), task: target.task && Number(target.task) }, { text: input.text, shared: input.shared === true });
+  });
+}
+export async function dropComment(id: number) {
+  return safely(async () => removeComment(await mustBeAllowed(null), Number(id)));
+}
+export async function shareWithClient(file: number, on: boolean) {
+  return safely(async () => shareProjectFile(await mustBeAllowed(null), Number(file), on === true));
+}
+export async function dropProjectFile(id: number) {
+  return safely(async () => removeFile(await mustBeAllowed(null), Number(id)));
+}
+export async function readNotice(id: number | null) {
+  return safely(async () => { markSeen((await mustBeAllowed(null)).id, id === null ? null : Number(id)); });
 }

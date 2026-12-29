@@ -383,7 +383,7 @@ export function saveStaff(user: User, id: number, input: StaffInput) {
 }
 
 /** People with records are turned off, never deleted, so attendance and the register keep their owner. */
-export const hasRecords = (id: number) => Boolean(one("SELECT 1 FROM attendance WHERE user_id = ? UNION SELECT 1 FROM leaves WHERE user_id = ? UNION SELECT 1 FROM reference_numbers WHERE by_id = ? UNION SELECT 1 FROM salaries WHERE user_id = ? UNION SELECT 1 FROM advances WHERE user_id = ? LIMIT 1", id, id, id, id, id));
+export const hasRecords = (id: number) => Boolean(one("SELECT 1 FROM attendance WHERE user_id = ? UNION SELECT 1 FROM leaves WHERE user_id = ? UNION SELECT 1 FROM reference_numbers WHERE by_id = ? UNION SELECT 1 FROM salaries WHERE user_id = ? UNION SELECT 1 FROM advances WHERE user_id = ? UNION SELECT 1 FROM tasks WHERE assignee_id = ? UNION SELECT 1 FROM tasks WHERE by_id = ? UNION SELECT 1 FROM projects WHERE by_id = ? OR lead_id = ? UNION SELECT 1 FROM events WHERE by_id = ? LIMIT 1", id, id, id, id, id, id, id, id, id, id));
 export function forgetStaff(id: number) {
   run("DELETE FROM staff WHERE user_id = ?", id);
   run("DELETE FROM leave_days WHERE user_id = ?", id);

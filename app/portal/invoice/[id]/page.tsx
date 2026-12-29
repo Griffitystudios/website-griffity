@@ -25,7 +25,7 @@ export default async function PortalInvoicePaper({ params }: { params: Promise<{
   return (
     <div className="paper-screen">
       <div className="paper-tools"><Print /></div>
-      <main className="paper">
+      <div className="paper">
         <header className="flex items-start justify-between"><Wordmark className="text-[14.5pt] leading-none" /><p className="text-right text-[7.5pt] leading-[1.7] text-[#5d676d]"><b className="font-medium text-[#051e2c]">{paper.name}</b><br />{paper.address}{paper.pan && <><br />PAN / VAT {paper.pan}</>}</p></header>
         <div className="mt-[34pt] flex items-start justify-between gap-[20pt]">
           <h1 className="text-[30pt] font-bold leading-[1.1] tracking-[-0.02em]">{title}</h1>
@@ -46,7 +46,7 @@ export default async function PortalInvoicePaper({ params }: { params: Promise<{
         <p className="mt-[16pt] text-[9.5pt] text-[#5d676d]">In words: {inWords(inv.total)}</p>
         <p className="mt-[16pt] text-[9.5pt] text-[#5d676d]">Please pay by bank transfer to {paper.bank || "the bank account below"}{paper.account && `, account ${paper.account}`}{paper.accountName && `, in the name of ${paper.accountName}`}.</p>
         <PaperFooter />
-      </main>
+      </div>
     </div>
   );
 }

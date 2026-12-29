@@ -5,7 +5,6 @@ import { log } from "@/lib/cms/db";
 import { all, one, run, together } from "./db";
 import { paisa } from "./payroll";
 import { makeReference, today } from "./references";
-import { getClient } from "./work";
 import { getSetting, vatOn } from "./settings";
 
 // Money is kept in paisa (whole numbers). VAT is 13% in Nepal.
@@ -42,9 +41,8 @@ export type InvoiceInput = { client: number; date: string; due?: string; lines: 
 
 export function makeInvoice(user: User, input: InvoiceInput): { id: number; number: string } {
   if (levelOf(user, "money") < 1) throw new Problem("Your role does not allow this.");
-  const client = getClient(user, Number(input.client));
-  if (!client) throw new Problem("Choose a client.");
-  if (client.departmentId !== user.department) throw new Problem("Make invoices for clients in your own department.");
+  const client = one<{ id: number; name: string; departmentId: number }>("SELECT id, name, department_id AS departmentId FROM clients WHERE id = ?", Number(input.client));
+  if (!client || !mine(user, client.departmentId)) throw new Problem(client ? "Make invoices for clients in your own department." : "Choose a client.");
   const date = day(input.date, "Invoice date", true);
   const due = day(input.due, "Due date");
   if (due && due < date) throw new Problem("The due date is before the invoice date.");
@@ -62,7 +60,7 @@ export function makeInvoice(user: User, input: InvoiceInput): { id: number; numb
   const on = vatOn(date);
   const vat = on ? Math.round(subtotal * VAT_RATE) : 0;
   const total = subtotal + vat;
-  const made = makeReference(user, { department: client.departmentId, type: "INV", date, title: `${on ? "Tax invoice" : "Invoice"} for ${client.name}`.slice(0, 200), recipient: client.name, note: "" });
+  const made = makeReference(user, { department: client.departmentId, type: "INV", date, title: `${on ? "Tax invoice" : "Invoice"} for ${client.name}`.slice(0, 200), recipient: client.name, note: "" }, true);
   run("INSERT INTO invoices (reference_id, client_id, due, lines, subtotal, vat, total, vat_on, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", made.id, client.id, due, JSON.stringify(lines), subtotal, vat, total, on ? 1 : 0, user.name, user.id, Date.now());
   return { id: made.id, number: made.number };
 }
@@ -113,27 +111,40 @@ function recordPayment(user: User, direction: "in" | "out", target: { invoice?: 
       if (!found) throw new Problem("This invoice was not found.");
       if (found.invoice.cancelled !== null) throw new Problem("This invoice is cancelled.");
       const balance = found.invoice.total - found.invoice.paid;
-      if (amount > balance) throw new Problem(`The balance is only ${balance / 100}. Write a smaller amount.`);
+      if (amount > balance) throw new Problem(`The balance is only ${(balance / 100).toLocaleString("en-IN")}. Write a smaller amount.`);
       run("INSERT INTO payments (direction, invoice_ref, amount, paid_on, method, note, by, by_id, at) VALUES ('in', ?, ?, ?, ?, ?, ?, ?, ?)", target.invoice!, amount, paidOn, method, note, user.name, user.id, Date.now());
       log(user.name, `Received ${amount / 100} for ${found.invoice.number}`);
     } else {
       const bill = getBill(user, target.bill!);
       if (!bill) throw new Problem("This bill was not found.");
       const balance = bill.amount - bill.paid;
-      if (amount > balance) throw new Problem(`The balance is only ${balance / 100}. Write a smaller amount.`);
+      if (amount > balance) throw new Problem(`The balance is only ${(balance / 100).toLocaleString("en-IN")}. Write a smaller amount.`);
       run("INSERT INTO payments (direction, bill_id, amount, paid_on, method, note, by, by_id, at) VALUES ('out', ?, ?, ?, ?, ?, ?, ?, ?)", target.bill!, amount, paidOn, method, note, user.name, user.id, Date.now());
       log(user.name, `Paid ${amount / 100} for the bill from ${bill.vendor}`);
     }
   });
 }
 export const receivePayment = (user: User, invoice: number, input: PaymentInput) => {
-  if (levelOf(user, "money") < 1) throw new Problem("Your role does not allow this.");
+  if (levelOf(user, "money") < 2) throw new Problem("Only people who record payments can do this.");
   recordPayment(user, "in", { invoice }, input);
 };
 export const payBill = (user: User, bill: number, input: PaymentInput) => {
   if (levelOf(user, "money") < 2) throw new Problem("Only people who record payments can pay bills.");
   recordPayment(user, "out", { bill }, input);
 };
+
+/** For a payment that was typed in by mistake. The reason stays in the activity. */
+export function removePayment(user: User, id: number, reason: string) {
+  if (levelOf(user, "money") < 3) throw new Problem("Your role does not allow this.");
+  const why = text(reason, "Reason", 200);
+  if (!why) throw new Problem("Write why the payment is removed.");
+  const found = one<{ amount: number; invoice_ref: number | null; bill_id: number | null }>("SELECT amount, invoice_ref, bill_id FROM payments WHERE id = ?", id);
+  if (!found) throw new Problem("This payment was not found.");
+  const of = found.invoice_ref ? getInvoice(user, found.invoice_ref)?.invoice.number : getBill(user, found.bill_id!)?.vendor;
+  if (!of) throw new Problem("This payment was not found.");
+  run("DELETE FROM payments WHERE id = ?", id);
+  log(user.name, `Removed a payment of ${found.amount / 100} for ${of}: ${why}`);
+}
 
 // ----- Vendors -----
 
@@ -164,7 +175,9 @@ export function saveVendor(user: User, id: number | null, input: VendorInput): n
 export function removeVendor(user: User, id: number) {
   if (levelOf(user, "money") < 3) throw new Problem("Your role does not allow this.");
   if (one("SELECT 1 FROM bills WHERE vendor_id = ? LIMIT 1", id)) throw new Problem("This vendor has bills, so it stays on record.");
+  const gone = one<{ name: string }>("SELECT name FROM vendors WHERE id = ?", id);
   run("DELETE FROM vendors WHERE id = ?", id);
+  if (gone) log(user.name, `Removed the vendor ${gone.name}`);
 }
 
 // ----- Bills from vendors -----
@@ -196,8 +209,10 @@ export function makeBill(user: User, input: BillInput): number {
 }
 export function removeBill(user: User, id: number) {
   if (levelOf(user, "money") < 3) throw new Problem("Your role does not allow this.");
-  if (!getBill(user, id)) throw new Problem("This bill was not found.");
+  const bill = getBill(user, id);
+  if (!bill) throw new Problem("This bill was not found.");
   if (one("SELECT 1 FROM payments WHERE bill_id = ? LIMIT 1", id)) throw new Problem("This bill has payments, so it stays on record.");
   run("DELETE FROM bills WHERE id = ?", id);
+  log(user.name, `Removed the bill from ${bill.vendor}`);
 }
 export { methods as paymentMethods };

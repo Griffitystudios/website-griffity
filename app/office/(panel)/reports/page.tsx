@@ -26,7 +26,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const canMoney = levelOf(user, "money") >= 1;
   const canWork = levelOf(user, "work") >= 1;
   const canLetters = levelOf(user, "letters") >= 1;
-  const canPay = levelOf(user, "payroll") >= 2;
+  const canPay = levelOf(user, "payroll") >= 2 || levelOf(user, "overview") >= 1;
   if (!canMoney && !canWork && !canLetters && !canPay) redirect("/office");
   const { year: asked } = await searchParams;
   const current = new Date().getFullYear();

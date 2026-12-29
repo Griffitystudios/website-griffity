@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { portalSignOut } from "@/app/portal/actions";
 import { box, pageTitle, plain } from "@/components/admin/styles";
 import { money } from "@/components/office/time";
+import { percent } from "@/lib/office/project-words";
 import { portalAccount } from "@/lib/portal/auth";
 import { portalInvoices, portalProjects } from "@/lib/portal/data";
 
@@ -27,7 +28,7 @@ export default async function PortalHome() {
         <h2 className="mb-3 text-[18px] font-semibold">Your projects</h2>
         {projects.length ? (
           <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>
-            {projects.map((p, i) => <li key={i} className="grid gap-1 px-5 py-3.5 md:grid-cols-[minmax(0,1fr)_160px_160px] md:items-center"><span className="font-medium">{p.name}</span><span className="text-[14px] text-soft">{p.status}</span><span className="text-[14px] text-soft">{p.due ? `Due ${dayOf(p.due)}` : ""}</span></li>)}
+            {projects.map((p) => <li key={p.id}><Link href={`/portal/project/${p.id}`} className="group grid gap-x-6 gap-y-2 px-5 py-4 md:grid-cols-[minmax(0,1fr)_170px_150px] md:items-center"><span><span className="block font-medium group-hover:text-label [overflow-wrap:anywhere]">{p.name}</span>{p.waiting > 0 && <span className="text-[13.5px] font-medium text-label">Waiting for your answer</span>}</span><span className="text-[13.5px] text-soft"><span className="mb-1.5 block h-1.5 overflow-hidden rounded-full bg-ink/10"><span className="block h-full rounded-full bg-gold" style={{ width: `${percent(p.done, p.tasks)}%` }} /></span>{percent(p.done, p.tasks)}% done</span><span className="text-[14px] text-soft">{p.status}{p.due && <span className="block text-[13px]">Planned for {dayOf(p.due)}</span>}</span></Link></li>)}
           </ul>
         ) : <p className={`${box} px-5 py-8 text-center text-soft`}>No projects yet.</p>}
       </section>
