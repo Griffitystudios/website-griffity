@@ -27,7 +27,7 @@ export default async function ListPage({ params }: Props) {
       </div>
       <ItemList
         key={section} collection={section} canOrder={c.order === "manual" && levelOf(user, section as SectionKey) >= 2}
-        start={items.map((i) => ({ id: i.id, title: str(i.draft[c.title]), subtitle: c.subtitle ? str(i.draft[c.subtitle]) : "", image: c.image ? str(i.draft[c.image]) : "", state: stateOf(i), review: i.review, at: i.updatedAt, by: i.updatedBy, ...(c.order === "date" && i.draft.date ? { date: showDate(str(i.draft.date)), later: str(i.draft.date) > today } : {}) }))}
+        start={items.map((i) => ({ id: i.id, title: str(i.draft[c.title]), subtitle: c.subtitle ? str(i.draft[c.subtitle]) : "", image: c.image ? str(i.draft[c.image]) : "", state: stateOf(i), review: i.review, at: i.updatedAt, by: i.updatedBy, ...(c.order === "date" && i.draft.date ? { date: showDate(str(i.draft.date)), later: str(i.draft.date) > today } : {}), ...(c.fields.some((f) => f.name === "home") ? { home: (i.live ?? i.draft).home === true } : {}) }))}
       />
     </div>
   );

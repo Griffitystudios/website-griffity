@@ -30,7 +30,7 @@ import { savePortalLogin, setPortalActive } from "@/lib/office/portal";
 import { getDepartments, saveDepartment, saveHours, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
 import { addAdvance, approveMonth, festivalBonus, payMonth, payUser, removeAdvance, removeSalary, reopenMonth, saveSalary, saveSlip, type SalaryInput, type SlipForm } from "@/lib/office/payroll";
 import { askLeave, checkIn, checkOut, correctDay, decideLeave, forgetStaff, hasRecords, previewLeave, removeHoliday, saveHoliday, saveKind, saveStaff, takeBackLeave, undoCheckOut, type LeaveInput, type StaffInput } from "@/lib/office/team";
-import { deleteItem, getVersion, hideItem, orderItems, saveItem, savePage, type Item, type Mode, type PageRow } from "@/lib/cms/store";
+import { deleteItem, getVersion, hideItem, orderItems, saveItem, savePage, setOnHome, type Item, type Mode, type PageRow } from "@/lib/cms/store";
 import { emailAddress, escapeHtml, sendFormMail } from "@/lib/form-security";
 
 // Every action checks who is asking before it does anything.
@@ -209,6 +209,9 @@ export async function deleteContent(collection: string, id: number) {
 }
 export async function orderContent(collection: string, ids: number[]) {
   return safely(async () => orderItems(collection, ids.map(Number).slice(0, 2000), (await mustBeAllowed(key(collection), 2)).name));
+}
+export async function onHomepage(collection: string, id: number, on: boolean) {
+  return safely(async () => setOnHome(key(collection), id, on === true, (await mustBeAllowed(key(collection), 2)).name));
 }
 export async function savePageContent(page: string, data: unknown, wanted: Mode, seen: number): Promise<Result<PageRow>> {
   return safely(async () => {

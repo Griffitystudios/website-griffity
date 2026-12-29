@@ -97,6 +97,18 @@ export function deleteItem(key: string, id: number, by: string) {
     log(by, `Deleted the ${c.one} “${item.draft[c.title]}”`);
   });
 }
+/** Puts one on the homepage or takes it off, from the list. Other changes that are not published yet stay unpublished. */
+export function setOnHome(key: string, id: number, on: boolean, by: string) {
+  const c = getCollection(key);
+  if (!c?.fields.some((f) => f.name === "home")) throw new Problem("This is never on the homepage.");
+  together(() => {
+    const item = getItem(key, id);
+    if (!item) throw new Problem("This was deleted by someone else.");
+    const change = (data: Data | null) => data && JSON.stringify({ ...data, home: on });
+    run("UPDATE items SET draft = ?, live = ?, updated_at = ?, updated_by = ? WHERE id = ?", change(item.draft), change(item.live), Date.now(), by, id);
+    log(by, `${on ? "Put" : "Took"} the ${c.one} “${item.draft[c.title]}” ${on ? "on" : "off"} the homepage`);
+  });
+}
 export function orderItems(key: string, ids: number[], by: string) {
   const c = getCollection(key)!;
   together(() => {

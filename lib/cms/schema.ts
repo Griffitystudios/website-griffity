@@ -72,7 +72,7 @@ export const collections: Collection[] = [
     ],
   },
   {
-    key: "projects", label: "Portfolio", one: "project", about: "The first one is the big one at the top of the portfolio page.",
+    key: "projects", label: "Portfolio", one: "project", about: "The first one is the big one at the top of the portfolio page. The homepage shows only the ones with Homepage turned on, in this same order.",
     title: "name", subtitle: "type", image: "image", path: "/portfolio/", order: "manual",
     fields: [
       { name: "name", label: "Project name", type: "text", required: true, max: 80 },
