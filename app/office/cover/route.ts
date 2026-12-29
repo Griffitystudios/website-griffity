@@ -1,6 +1,7 @@
 import { currentUser, levelOf } from "@/lib/admin/auth";
 import { clean, Problem } from "@/lib/cms/clean";
 import { getCollection, isShown } from "@/lib/cms/schema";
+import { articleColours } from "@/lib/covers/article";
 import { coloursOf } from "@/lib/covers/pictures";
 import { lookOf } from "@/lib/covers/project";
 import { picture } from "@/lib/covers/render";
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
     const spec = specOf(c.key, Number(id) || 0, d);
     if (!spec) return no(400, "Nothing to draw.");
     const pictures = await Promise.all(sizes[c.key].map(async ([shape, width]) => `data:image/${shape === "share" ? "jpeg" : "webp"};base64,${(await picture(spec, shape, width)).toString("base64")}`));
-    if (spec.kind === "article") return Response.json({ pictures, words: shortWords(spec.data.title) });
+    if (spec.kind === "article") return Response.json({ pictures, words: shortWords(spec.data.title), colours: articleColours });
     const used = lookOf(spec.data);
     const missing = used === spec.data.look ? "" : { "Full project": "Add at least two parts with pictures under “What we made”.", Logo: "Add the logo.", AI: "Add a screenshot, or a question and its answer." }[spec.data.look as string] ?? "Add a picture under “Pictures inside the cover”.";
     return Response.json({ pictures, note: missing && `${missing} Until then the ${used.toLowerCase()} is shown.`, colours: spec.data.logo ? await coloursOf(spec.data.logo).catch(() => []) : [] });

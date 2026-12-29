@@ -85,7 +85,7 @@ Office → Festivals. For everyone who may publish the homepage (Roles → "Home
 
 Website → Articles, or Website → Portfolio. "Automatic" draws the picture, "My own picture" uses a file. The preview in the form is the same drawing as on the website.
 
-- **Articles**: made from the title and the topic. Each of the nine topics has its own colours and drawing. The small card uses the words before ":" or "?", or your own words. A photo can take the place of the drawing. All older articles use this; their old picture is still stored under "My own picture".
+- **Articles**: made from the title and the topic. Each of the nine topics has its own colours and drawing. The colour follows the topic and can be changed under "Colour". The small card uses the words before ":" or "?", or your own words. A photo can take the place of the drawing. All older articles use this; their old picture is still stored under "My own picture".
 - **Projects**: ten looks, in the client's colour. The colour comes from the logo and can be changed. When something is missing, the logo or the name shows until it is there. Projects from before keep their own picture.
 - A 3D render needs a see-through background (PNG) to stand on the round base. Otherwise it gets a frame.
 - **What we made** gives each part (website, app, print and so on) its own place on the project page. "Full project" arranges the same pictures on the cover.

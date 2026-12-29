@@ -12,6 +12,8 @@ const EDITION = 1;
 const s = (v: unknown) => (typeof v === "string" ? v : "");
 const list = <T = string>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
 
+const hexOf = (v: unknown) => (/^#[0-9a-f]{6}$/i.test(s(v)) ? s(v).toLowerCase() : "");
+
 /** "The 90 Minutes — Branding, Website & Marketing" becomes "The 90 Minutes". The type already says the rest. */
 export const shortName = (name: string) => name.split(/\s+[—–|]\s+|\s+-\s+|:\s+/)[0] || name;
 
@@ -28,14 +30,13 @@ export type Spec = { kind: "article"; data: ArticleSpec } | { kind: "project"; d
 /** What to draw for this article or project, or nothing when it has its own picture */
 export function specOf(collection: string, id: number, d: Data): Spec | null {
   if (current(d, "cover") !== AUTO) return null;
-  if (collection === "articles") return { kind: "article", data: { title: cleanTitle(s(d.title)) || "Your title", topic: s(d.topic) || "News", words: s(d.words) || shortWords(s(d.title)), photo: s(d.photo), turn: id % 3 } };
+  if (collection === "articles") return { kind: "article", data: { title: cleanTitle(s(d.title)) || "Your title", topic: s(d.topic) || "News", words: s(d.words) || shortWords(s(d.title)), photo: s(d.photo), turn: id % 3, colour: hexOf(d.colour) } };
   if (collection !== "projects") return null;
   const look = current(d, "look");
   const pieces = list<Data>(d.made).map((m) => ({ kind: s(m.kind), pictures: [s(m.picture), s(m.second)].filter(Boolean) })).filter((m) => m.kind && (m.pictures.length || m.kind === "Logo"));
   if (look === "Full project" && s(d.logo) && !pieces.some((p) => p.kind === "Logo")) pieces.unshift({ kind: "Logo", pictures: [] });
-  const colour = s(d.colour).toLowerCase();
   return { kind: "project", data: {
-    name: shortName(s(d.name)) || "Project name", type: s(d.type), look, logo: s(d.logo), colour: /^#[0-9a-f]{6}$/.test(colour) ? colour : "", pictures: look === "Full project" ? [] : list(d.shots).slice(0, 3),
+    name: shortName(s(d.name)) || "Project name", type: s(d.type), look, logo: s(d.logo), colour: hexOf(d.colour), pictures: look === "Full project" ? [] : list(d.shots).slice(0, 3),
     question: look === "AI" ? s(d.question) : "", answer: look === "AI" ? s(d.answer) : "", pieces: look === "Full project" ? pieces : [], fallback: s(d.image),
   } };
 }

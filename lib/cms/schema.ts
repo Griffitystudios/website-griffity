@@ -90,6 +90,7 @@ export const collections: Collection[] = [
       { name: "tags", label: "Tags", type: "list", item: "tag", limit: 20 },
       { name: "cover", label: "Where the picture comes from", type: "pills", options: [AUTO, OWN], section: "Cover picture" },
       { name: "preview", label: "How it looks", type: "cover", when: { cover: [AUTO] }, help: "Made from the title and the topic. It changes by itself when you change them." },
+      { name: "colour", label: "Colour", type: "colour", when: { cover: [AUTO] }, help: "Follows the topic by itself. Or choose one of these, or press + for any other colour. The letters stay readable." },
       { name: "words", label: "Words on the website card", type: "text", half: true, max: 38, when: { cover: [AUTO] }, help: "Filled in by itself from the title. Write something only if you want other words." },
       { name: "photo", label: "Photo", type: "image", half: true, when: { cover: [AUTO] }, help: "Optional. It takes the place of the drawing." },
       { name: "image", label: "Your picture", type: "image", required: true, when: { cover: [OWN] } },
