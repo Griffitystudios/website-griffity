@@ -88,7 +88,7 @@ html {
   background: url("/images/awards/laurel-dark.webp") center / contain no-repeat;
 }
 :root[data-theme="light"] .award {
-  background-image: url("/images/awards/laurel-light.webp");
+  background-image: url("/images/awards/laurel-day.webp");
 }
 .award-text {
   position: absolute;
@@ -584,7 +584,7 @@ select:active {
   color: #8a5b10;
 }
 .paper .award {
-  background-image: url("/images/awards/laurel-light.webp") !important;
+  background-image: url("/images/awards/laurel-day.webp") !important;
 }
 @page {
   size: A4;

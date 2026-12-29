@@ -148,12 +148,13 @@ export const collections: Collection[] = [
   },
   {
     key: "services", label: "Services", one: "service", about: "The list on the homepage and in the footer.",
-    title: "name", subtitle: "text", shownOn: "/#services", order: "manual",
+    title: "name", subtitle: "text", image: "photo", shownOn: "/#services", order: "manual",
     fields: [
       { name: "name", label: "Name", type: "text", required: true, half: true, max: 40 },
       { name: "short", label: "Short name for the footer", type: "text", half: true, max: 20, help: "Optional." },
       { name: "text", label: "One line about it", type: "textarea", required: true, max: 160 },
       { name: "items", label: "What it includes", type: "list", item: "service", limit: 12 },
+      { name: "photo", label: "Photo", type: "image", help: "Shown when this service is open. Wide pictures work best." },
     ],
   },
   {

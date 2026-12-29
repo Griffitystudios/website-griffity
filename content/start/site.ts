@@ -50,29 +50,40 @@ export const numbers = [
 export const services = [
   {
     name: "WEB & APP",
+    photo: "/images/works/wardrobe.jpg",
     text: "Sites and apps built end-to-end, seamless across devices.",
     items: ["WEBSITE DEVELOPMENT", "WEB APP DEVELOPMENT", "MOBILE APP DEVELOPMENT", "SOFTWARE DEVELOPMENT", "CLOUD & DEV OPS", "SUPPORT & MAINTENANCE"],
   },
   {
     name: "ART & DESIGN",
+    photo: "/images/works/magazine.jpg",
     text: "Marks, systems and artwork that make a brand easy to recognise.",
     items: ["LOGO DESIGN", "UI/UX DESIGN", "BRANDING CONSULTATIONS", "REBRANDING STRATEGY", "BRAND GUIDELINES", "ILLUSTRATION & ARTWORK"],
   },
   {
     name: "MARKETING",
+    photo: "/images/works/socials.jpg",
     text: "Campaigns and content that keep people coming back.",
     items: ["MARKETING CAMPAIGNS", "SOCIAL MEDIA MANAGEMENT", "INFLUENCER MARKETING", "CONTENT CREATION", "SEO & PERFORMANCE", "DIGITAL ADVERTISING"],
   },
   {
     name: "PRODUCTION",
+    photo: "/images/works/ghutghut.jpg",
     text: "Photo and film, from the first script to the final cut.",
     items: ["PHOTOGRAPHY", "VIDEO PRODUCTION", "SCRIPTWRITING", "POST PRODUCTION", "MOTION GRAPHICS"],
   },
   {
     name: "3D MODELING",
+    photo: "/images/works/mystique.jpg",
     short: "3D",
     text: "Products and spaces you can see before they exist.",
     items: ["PROTOTYPING", "AR/VR", "ARCHITECTURE", "3D RENDERING"],
+  },
+  {
+    name: "AI SOLUTIONS",
+    short: "AI",
+    text: "AI that takes care of repeated work, so people can focus on what matters.",
+    items: ["AI chatbots", "AI agents", "Workflow automation", "AI integration"],
   },
 ];
 

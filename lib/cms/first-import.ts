@@ -98,15 +98,26 @@ const pageData: Record<string, Data> = {
 /** Changes to databases made by an earlier version of the panel. */
 export function updateOldDatabase() {
   const { user_version: version } = one<{ user_version: number }>("PRAGMA user_version")!;
-  if (version < 1 || version >= 4) return;
+  if (version < 1 || version >= 5) return;
   together(() => {
     // The first hero videos had a slow camera zoom. Until the real ones are uploaded, the still pictures show instead
     const page = one<{ draft: string; live: string }>("SELECT draft, live FROM pages WHERE key = 'home'");
-    if (page) {
+    if (page && version < 4) {
       const still = (json: string) => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(json)).map(([k, v]) => [k, typeof v === "string" && /^\/video\/hero-(night|day)(-phone)?\.mp4$/.test(v) ? "" : v])));
       run("UPDATE pages SET draft = ?, live = ? WHERE key = 'home'", still(page.draft), still(page.live));
     }
 
+    // Services got a photo each, and AI was added to the list
+    for (const { id, slug, draft, live } of all<{ id: number; slug: string; draft: string; live: string | null }>("SELECT id, slug, draft, live FROM items WHERE collection = 'services'")) {
+      const photo = services.find((x) => slugify(x.name) === slug)?.photo;
+      const add = (json: string) => { const d = JSON.parse(json); return JSON.stringify({ ...d, photo: d.photo || photo || "" }); };
+      run("UPDATE items SET draft = ?, live = ? WHERE id = ?", add(draft), live && add(live), id);
+    }
+    const ai = services.find((x) => x.name === "AI SOLUTIONS")!;
+    const slug = slugify(ai.name);
+    const json = JSON.stringify(clean({ ...ai }, getCollection("services")!.fields, true));
+    const now = Date.now();
+    run("INSERT OR IGNORE INTO items (collection, slug, position, draft, live, live_slug, created_at, updated_at, updated_by, published_at) SELECT 'services', ?, COALESCE(MAX(position), -1) + 1, ?, ?, ?, ?, ?, 'Update', ? FROM items WHERE collection = 'services'", slug, json, json, slug, now, now, now);
     // Everyone could already sign in; now they can also use the new office parts
     if (version < 3) for (const role of all<{ id: number; name: string; about: string; permissions: string }>("SELECT id, name, about, permissions FROM roles WHERE admin = 0")) {
       const has = JSON.parse(role.permissions);
@@ -114,7 +125,7 @@ export function updateOldDatabase() {
       const added = version < 2 ? officeStart : { team: 1 };
       run("UPDATE roles SET permissions = ?, about = ? WHERE id = ?", JSON.stringify({ ...added, ...(isHr && { team: 3 }), ...has }), isHr && role.about === "Jobs and the careers page." ? startRoles.find((r) => r.name === "HR")!.about : role.about, role.id);
     }
-    db().exec("PRAGMA user_version = 4");
+    db().exec("PRAGMA user_version = 5");
   });
 }
 
@@ -153,7 +164,7 @@ export async function firstImport() {
       const json = JSON.stringify(clean(data, getPage(key)!.fields, true));
       run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
     }
-    db().exec("PRAGMA user_version = 4");
+    db().exec("PRAGMA user_version = 5");
   });
   console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
 }

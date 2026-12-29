@@ -124,8 +124,10 @@ export const getClients = cache(async () => {
 
 export const getAwards = cache(async () => (await entries("awards")).slice(0, 3).map(({ data: d }) => ({ lines: s(d.name).toUpperCase().split(" ").filter(Boolean), year: s(d.year) })));
 
-export type Service = { name: string; short: string; text: string; items: string[] };
-export const getServices = cache(async (): Promise<Service[]> => (await entries("services")).map(({ data: d }) => ({ name: s(d.name).toUpperCase(), short: s(d.short).toUpperCase(), text: s(d.text), items: list(d.items).map((i) => i.toUpperCase()) })));
+export type Service = { name: string; short: string; text: string; items: string[]; photo?: Img };
+/** Older entries were typed in capitals. "UI/UX DESIGN" becomes "UI/UX design"; anything typed normally stays as it is. */
+const calm = (t: string) => (t !== t.toUpperCase() ? t : t.charAt(0) + t.slice(1).toLowerCase()).replace(/\b(ui\/ux|ar\/vr|seo|crm|cms|api|ai|3d)\b/gi, (w) => w.toUpperCase());
+export const getServices = cache(async (): Promise<Service[]> => (await entries("services")).map(({ data: d }) => ({ name: s(d.name).toUpperCase(), short: s(d.short).toUpperCase(), text: s(d.text), items: list(d.items).map(calm), photo: img(d.photo) })));
 
 export type Faqs = { topic: string; items: { q: string; a: string }[] }[];
 export const getFaqs = cache(async (): Promise<Faqs> => {

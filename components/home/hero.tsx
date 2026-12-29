@@ -31,6 +31,8 @@ export default function Hero({ night, day, awards, link }: Props) {
     <section aria-label="Griffity Studios" className="relative h-[100svh] min-h-[600px] overflow-hidden">
       <Scene files={night} playing={theme === "dark"} className="dark-only" />
       <Scene files={day} playing={theme === "light"} className="light-only" />
+      {/* Soft edge into the page below */}
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-[26%] bg-[linear-gradient(to_top,rgb(var(--page)),rgb(var(--page)/.74)_22%,rgb(var(--page)/.32)_52%,rgb(var(--page)/.08)_78%,transparent)]" />
 
       <h1 className="sr-only">Griffity Studios: branding, design and web development in Nepal</h1>
       <a href={link || undefined} target="_blank" rel="noopener noreferrer" className={`absolute inset-x-0 top-[33%] flex justify-center gap-1.5 px-2 text-ink md:top-[31%] md:gap-4 ${bellefair.className}`}>

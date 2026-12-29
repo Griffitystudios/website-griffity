@@ -38,11 +38,11 @@ export default async function Footer() {
           <ul className="mt-10 hidden justify-between text-[15px] font-semibold text-label md:flex xl:hidden">
             {services.map((s) => <li key={s.name}>{s.name}</li>)}
           </ul>
-          <div className="mt-10 hidden justify-between text-[16px] leading-[1.75] xl:flex">
+          <div className="mt-10 hidden justify-between gap-5 text-[15px] leading-[1.75] xl:flex">
             {services.map((s) => (
               <div key={s.name}>
                 <p className="font-semibold text-label">{s.short || s.name}</p>
-                <ul>{s.items.map((i) => <li key={i}>{i}</li>)}</ul>
+                <ul className="uppercase">{s.items.map((i) => <li key={i}>{i}</li>)}</ul>
               </div>
             ))}
           </div>
