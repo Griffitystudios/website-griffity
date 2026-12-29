@@ -12,6 +12,7 @@ import { EntryLine } from "@/components/office/calendar";
 import { money, monthName } from "@/components/office/time";
 import { entries, sortEntries } from "@/lib/office/calendar";
 import { googleEntries } from "@/lib/office/google";
+import { finishedToday, homeToday, myPhone, strict } from "@/lib/office/door";
 import { listProjects, myTasks } from "@/lib/office/projects";
 import { moneyByMonth, outstanding } from "@/lib/office/reports";
 
@@ -47,7 +48,7 @@ export default async function StartPage() {
     <div className="mx-auto max-w-[1100px]">
       <h1 className={pageTitle}>Hi {user.name.split(" ")[0]}</h1>
       <p className="mt-1.5 text-soft">You are signed in as {user.role}.{website && " Nothing changes on the website until it is published."}</p>
-      {keepsAttendance(user) && <div className="mt-6"><CheckIn today={now().day} row={row ? { came: row.came, went: row.went, place: row.place } : null} /></div>}
+      {keepsAttendance(user) && <div className="mt-6"><CheckIn today={now().day} row={row ? { came: row.came, went: row.went, place: row.place } : null} door={strict() ? { phone: await myPhone(user), home: homeToday(user), finished: finishedToday(user) } : null} /></div>}
       {waiting > 0 && <Link href="/office/leave" className={`${box} mt-3 block px-5 py-4 transition-colors hover:border-gold`}><b className="font-semibold text-label">{waiting}</b> leave {waiting === 1 ? "request is" : "requests are"} waiting for an answer</Link>}
       {owner && (
         <section aria-label="The company" className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">

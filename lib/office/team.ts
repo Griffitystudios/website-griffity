@@ -52,21 +52,22 @@ function led(user: User, id: number) {
 
 // ----- Check in and check out -----
 
-type Row = { user_id: number; day: string; came: string; went: string | null; place: string; changed: string | null };
+type Row = { user_id: number; day: string; came: string; went: string | null; place: string; changed: string | null; how: string; note: string };
 export const todayOf = (user: User) => one<Row>("SELECT * FROM attendance WHERE user_id = ? AND day = ?", user.id, now().day);
 export const keepsAttendance = (user: User) => level(user) > 0 && (one<{ checks_in: number }>("SELECT checks_in FROM staff WHERE user_id = ?", user.id)?.checks_in ?? 1) === 1;
 
-export function checkIn(user: User, place: string) {
+/** `how` is door, home or machine when it was proven, and empty for the plain button */
+export function checkIn(user: User, place: string, how = "") {
   if (!keepsAttendance(user)) throw new Problem("You do not need to check in.");
   if (place !== "office" && place !== "home") throw new Problem("Choose office or home.");
   const { day, time } = now();
   const away = one<{ name: string }>("SELECT k.name FROM leaves l JOIN leave_kinds k ON k.id = l.kind_id WHERE l.user_id = ? AND l.state = 'approved' AND l.half = 0 AND k.home = 0 AND ? BETWEEN l.first AND l.last", user.id, day);
   if (away) throw new Problem(`You have ${away.name.toLowerCase()} today. Take the leave back first if you are working.`);
-  if (!run("INSERT OR IGNORE INTO attendance (user_id, day, came, place) VALUES (?, ?, ?, ?)", user.id, day, time, place).changes) throw new Problem("You already checked in today.");
+  if (!run("INSERT OR IGNORE INTO attendance (user_id, day, came, place, how) VALUES (?, ?, ?, ?, ?)", user.id, day, time, place, how).changes) throw new Problem("You already checked in today.");
 }
-export function checkOut(user: User) {
+export function checkOut(user: User, note = "") {
   const { day, time } = now();
-  if (!run("UPDATE attendance SET went = ? WHERE user_id = ? AND day = ? AND went IS NULL", time, user.id, day).changes) throw new Problem("You are not checked in.");
+  if (!run("UPDATE attendance SET went = ?, note = ? WHERE user_id = ? AND day = ? AND went IS NULL", time, note, user.id, day).changes) throw new Problem("You are not checked in.");
 }
 /** For someone who pressed Check out too early */
 export function undoCheckOut(user: User) {
@@ -90,13 +91,13 @@ export function correctDay(user: User, id: number, day: string, input: { came: s
   }
   if (!time.test(input.came) || (input.went && !time.test(input.went))) throw new Problem("Write the times like 10:00.");
   if (input.went && input.went <= input.came) throw new Problem("They cannot leave before they came.");
-  run("INSERT INTO attendance (user_id, day, came, went, place, changed) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET came = excluded.came, went = excluded.went, place = excluded.place, changed = excluded.changed", id, day, input.came, input.went || null, input.place === "home" ? "home" : "office", `${user.name}: ${reason}`);
+  run("INSERT INTO attendance (user_id, day, came, went, place, changed) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user_id, day) DO UPDATE SET came = excluded.came, went = excluded.went, place = excluded.place, changed = excluded.changed, how = ''", id, day, input.came, input.went || null, input.place === "home" ? "home" : "office", `${user.name}: ${reason}`);
   log(user.name, `Corrected the attendance of ${member.name} on ${day}: ${reason}`);
 }
 
 // ----- A month of attendance -----
 
-export type DayRow = { day: string; state: "present" | "leave" | "absent" | "off" | "holiday" | "none"; came: string | null; went: string | null; home: boolean; late: boolean; worked: number; note: string; changed: string | null };
+export type DayRow = { day: string; state: "present" | "leave" | "absent" | "off" | "holiday" | "none"; came: string | null; went: string | null; home: boolean; late: boolean; worked: number; note: string; changed: string | null; /** What they wrote when they checked out at home */ did: string };
 export type Total = { present: number; home: number; late: number; leave: number; unpaid: number; absent: number; open: number; worked: number };
 export type MonthOf = { id: number; name: string; department: string; canCorrect: boolean; days: DayRow[]; total: Total };
 
@@ -136,9 +137,9 @@ function month(members: Member[], ym: string, leads: (m: Member) => boolean): Mo
         if (row.place === "home") total.home += 1;
         if (late) total.late += 1;
         if (open) total.open += 1;
-        return { day, state: "present", came: row.came, went: row.went, home: row.place === "home", late, worked, changed: row.changed, note: [kind, row.place === "home" && works && !here.some((l) => l.home) ? "not asked before" : "", open ? "No check-out" : "", !works ? (holidays.get(day) ?? "Day off") : ""].filter(Boolean).join(" · ") };
+        return { day, state: "present", came: row.came, went: row.went, home: row.place === "home", late, worked, changed: row.changed, did: leads(m) || row.user_id === m.id ? row.note : "", note: [kind, row.place === "home" && works && !here.some((l) => l.home) ? "not asked before" : "", open ? "No check-out" : "", !works ? (holidays.get(day) ?? "Day off") : ""].filter(Boolean).join(" · ") };
       }
-      const empty = { day, came: null, went: null, home: false, late: false, worked: 0, changed: null };
+      const empty = { day, came: null, went: null, home: false, late: false, worked: 0, changed: null, did: "" };
       if (leave && !leave.half) return { ...empty, state: "leave", note: kind };
       if (holidays.has(day)) return { ...empty, state: "holiday", note: holidays.get(day)! };
       if (!works) return { ...empty, state: "off", note: "" };
@@ -387,5 +388,7 @@ export const hasRecords = (id: number) => Boolean(one("SELECT 1 FROM attendance 
 export function forgetStaff(id: number) {
   run("DELETE FROM staff WHERE user_id = ?", id);
   run("DELETE FROM leave_days WHERE user_id = ?", id);
+  run("DELETE FROM phones WHERE user_id = ?", id);
+  run("DELETE FROM machine_people WHERE user_id = ?", id);
   run("UPDATE departments SET head_id = NULL WHERE head_id = ?", id);
 }

@@ -11,11 +11,14 @@ export type Hours = { start: string; end: string; weekdays: number[]; late: numb
 /** Rates change with the budget every year, so they are settings. Income limits are rupees a year; the last one has no limit. */
 export type PayRules = { year: string; slabs: { upTo: number | null; rate: number }[]; ssfStaff: number; ssfCompany: number; ssfMost: number; overtime: number; payday: number; signer: string };
 export type Security = { codeForAll: boolean };
+/** Attendance with the code at the door and everyone's own phone. `key` makes the codes, `pair` is the hash of a link that works once, `screen` the hash of the paired screen. */
+export type Door = { on: boolean; wifi: boolean; networks: { address: string; name: string }[]; key: string; pair: string; pairUntil: number; screen: string };
 
 const first = {
   paper: { name: "Griffity Studios Pvt. Ltd.", code: "GS", address: "Mahalaxmisthan, Lalitpur, Nepal", phones: "+977 9861292675, +977 9810967545", email: "info@griffitystudios.com", website: "griffitystudios.com", pan: "", bank: "", accountName: "", account: "" } as Paper,
   vat: { on: false, start: "" } as Vat,
   security: { codeForAll: false } as Security,
+  door: { on: false, wifi: false, networks: [], key: "", pair: "", pairUntil: 0, screen: "" } as Door,
   hours: { start: "10:00", end: "17:00", weekdays: [1, 2, 3, 4, 5], late: 15, since: "" } as Hours,
   pay: {
     year: "2083/84",
@@ -43,6 +46,8 @@ export const shortCode = (value: unknown, label: string) => {
   if (!/^[A-Za-z0-9]{1,8}$/.test(code)) throw new Problem(`“${label}” needs 1 to 8 letters or numbers, without spaces.`);
   return code;
 };
+
+export const saveDoor = (door: Door, by: string) => store("door", door, by);
 
 export function savePaper(input: Paper, by: string) {
   const paper: Paper = {

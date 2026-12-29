@@ -1,6 +1,6 @@
 "use server";
 
-import { draftMode } from "next/headers";
+import { draftMode, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { endOtherSessions, endSession, forgetTries, currentUser, hashPassword, levelOf, limit, linkOwner, mainAdmin, mustBeAllowed, passwordLink, samePassword, startSession, usesWebsite, visitor, waitingUser, type User } from "@/lib/admin/auth";
@@ -19,6 +19,9 @@ import { addCheck, addComment, askClient, giveProject, leaveProject, moveTask, r
 import { markSeen } from "@/lib/office/notices";
 import { answerMeeting, removeMeeting, saveMeeting, writeDecided, type MeetingInput } from "@/lib/office/calendar";
 import { forget, syncSoon } from "@/lib/office/google";
+import { approvePhone, finishPhone, finishScan, homeDone, newPairLink, pairScreen, removePhone, setDoor, startHome, startPhone, strict, type Step } from "@/lib/office/door";
+import { answerMachine, savePins } from "@/lib/office/machine";
+import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { saveRecord, removeRecord } from "@/lib/office/records";
 import { savePortalLogin, setPortalActive } from "@/lib/office/portal";
 import { getDepartments, saveDepartment, saveHours, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
@@ -466,14 +469,53 @@ export async function removeDownload(id: number) {
 
 // ----- Attendance and leave -----
 
+/** With the door code turned on, the buttons without proof are closed on the server too */
+const plainButtons = () => { if (strict()) throw new Problem("Use your phone and the code at the door."); };
+export async function pairDoor(link: string) {
+  return safely(async () => { limit(`pair:${await visitor()}`, 20, 15); await pairScreen(String(link)); });
+}
+export async function makeDoorLink() {
+  return safely(async () => newPairLink((await mustBeAllowed("team", 3)).name));
+}
+export async function changeDoor(input: { on: boolean; wifi: boolean; addHere?: string; remove?: string }) {
+  return safely(async () => setDoor(input, (await mustBeAllowed("team", 3)).name));
+}
+export async function askPhone() {
+  return safely(async () => { const user = await mustBeAllowed("team"); limit(`phone:${user.id}`, 20, 60); return startPhone(user); });
+}
+export async function sendPhone(ticket: string, response: RegistrationResponseJSON) {
+  return safely(async () => finishPhone(await mustBeAllowed("team"), String(ticket), response, (await headers()).get("user-agent") ?? ""));
+}
+export async function answerPhone(id: number, digits: string) {
+  return safely(async () => { const user = await mustBeAllowed("team"); limit(`digits:${user.id}:${Number(id)}`, 10, 60); approvePhone(user, Number(id), String(digits)); });
+}
+export async function dropPhone(id: number) {
+  return safely(async () => removePhone(await mustBeAllowed("team"), Number(id)));
+}
+export async function beginHome(note: string) {
+  return safely(async () => { const user = await mustBeAllowed("team"); limit(`home:${user.id}`, 40, 60); return startHome(user, note); });
+}
+export async function homeFinished(ticket: string) {
+  return safely(async () => homeDone(await mustBeAllowed("team"), ticket));
+}
+export async function sendScan(ticket: string, response: AuthenticationResponseJSON, step: Step) {
+  return safely(async () => finishScan(await mustBeAllowed("team"), String(ticket), response, step));
+}
+export async function answerClock(serial: string, yes: boolean) {
+  return safely(async () => answerMachine(String(serial), yes === true, (await mustBeAllowed("team", 3)).name));
+}
+export async function setPins(pins: Record<number, string>) {
+  return safely(async () => savePins(pins, (await mustBeAllowed("team", 3)).name));
+}
+
 export async function comeIn(place: "office" | "home") {
-  return safely(async () => checkIn(await mustBeAllowed("team"), place));
+  return safely(async () => { plainButtons(); checkIn(await mustBeAllowed("team"), place); });
 }
 export async function goOut() {
-  return safely(async () => checkOut(await mustBeAllowed("team")));
+  return safely(async () => { plainButtons(); checkOut(await mustBeAllowed("team")); });
 }
 export async function stillHere() {
-  return safely(async () => undoCheckOut(await mustBeAllowed("team")));
+  return safely(async () => { plainButtons(); undoCheckOut(await mustBeAllowed("team")); });
 }
 export async function fixDay(person: number, day: string, input: { came: string; went: string; place: string; reason: string }) {
   return safely(async () => correctDay(await mustBeAllowed("team"), Number(person), day, input));

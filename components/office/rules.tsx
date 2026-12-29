@@ -70,6 +70,6 @@ function Holidays({ list, today }: { list: Holiday[]; today: string }) {
   );
 }
 
-export default function Rules({ hours, kinds, holidays, today }: { hours: Hours; kinds: Kind[]; holidays: Holiday[]; today: string }) {
-  return <div className="mx-auto max-w-[760px]"><h1 className={pageTitle}>Work rules</h1><p className="mb-6 mt-1.5 text-soft">For attendance and leave of the whole company.</p><OfficeHours first={hours} /><Kinds list={kinds} /><Holidays list={holidays} today={today} /></div>;
+export default function Rules({ hours, kinds, holidays, today, children }: { hours: Hours; kinds: Kind[]; holidays: Holiday[]; today: string; children?: React.ReactNode }) {
+  return <div className="mx-auto max-w-[760px]"><h1 className={pageTitle}>Work rules</h1><p className="mb-6 mt-1.5 text-soft">For attendance and leave of the whole company.</p><OfficeHours first={hours} />{children}<Kinds list={kinds} /><Holidays list={holidays} today={today} /></div>;
 }

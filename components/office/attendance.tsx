@@ -41,6 +41,7 @@ export function DayList({ of, today, onPick }: { of: MonthOf; today: string; onP
               <span className={`h-2 w-2 shrink-0 rounded-full ${dot[d.state]}`} aria-hidden />
               {d.came ? <span className="tabular-nums">{clock(d.came)}{d.went ? ` to ${clock(d.went)}` : ""}</span> : <span className={d.state === "absent" ? "text-red-500" : d.state === "off" ? "text-soft" : ""}>{d.state === "leave" ? d.note : d.state === "holiday" ? d.note : names[d.state] || (d.day === today ? "Not in yet" : "Not counted")}</span>}
               <span className="text-[13px] text-soft">{[d.home && "home", d.late && "late", d.came || d.state === "absent" || d.state === "none" ? d.note : ""].filter(Boolean).join(" · ")}</span>
+              {d.did && <span className="basis-full whitespace-pre-line pl-[18px] text-[13px] text-soft">{d.did}</span>}
               {d.changed && <span className="basis-full pl-[18px] text-[12.5px] text-soft">Corrected by {d.changed}</span>}
             </span>
             {d.went && <span className="shrink-0 text-[13px] tabular-nums text-soft">{length(d.worked)}</span>}

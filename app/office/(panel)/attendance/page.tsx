@@ -4,6 +4,7 @@ import { MonthPicker, MyMonth, TeamMonth } from "@/components/office/attendance"
 import CheckIn from "@/components/office/check-in";
 import { clock } from "@/components/office/time";
 import { requireUser } from "@/lib/admin/auth";
+import { finishedToday, homeToday, myPhone, strict } from "@/lib/office/door";
 import { goodMonth, keepsAttendance, myMonth, now, powers, teamMonth, todayOf, whoIsHere } from "@/lib/office/team";
 
 export const metadata = { title: "Attendance" };
@@ -23,7 +24,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   return (
     <div className="mx-auto max-w-[1000px]">
       <h1 className={`${pageTitle} mb-6`}>Attendance</h1>
-      {keeps && <CheckIn today={today} row={row ? { came: row.came, went: row.went, place: row.place } : null} />}
+      {keeps && <CheckIn today={today} row={row ? { came: row.came, went: row.went, place: row.place } : null} door={strict() ? { phone: await myPhone(user), home: homeToday(user), finished: finishedToday(user) } : null} />}
       <div className="mb-4 mt-8 flex flex-wrap items-center justify-between gap-4">
         {others && keeps ? <nav aria-label="Whose attendance" className="flex gap-1"><Link href={`?m=${ym}`} scroll={false} aria-current={!team || undefined} className={tab(!team)}>Mine</Link><Link href={`?m=${ym}&show=team`} scroll={false} aria-current={team || undefined} className={tab(team)}>Team</Link></nav> : <span />}
         <div className="flex flex-wrap items-center gap-2.5"><MonthPicker ym={ym} latest={today.slice(0, 7)} query={team ? "&show=team" : ""} />{team && <a href={`/office/attendance.csv?m=${ym}`} download className={plain}>Excel file</a>}</div>
