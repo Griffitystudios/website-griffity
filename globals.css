@@ -87,8 +87,9 @@ html {
   aspect-ratio: 620 / 416;
   background: url("/images/awards/laurel-dark.webp") center / contain no-repeat;
 }
+/* The same laurel from Figma, without the black shadow that only works on a dark sky */
 :root[data-theme="light"] .award {
-  background-image: url("/images/awards/laurel-day.webp");
+  background-image: url("/images/awards/laurel-clear.svg");
 }
 .award-text {
   position: absolute;
@@ -634,7 +635,7 @@ select:active {
   color: #8a5b10;
 }
 .paper .award {
-  background-image: url("/images/awards/laurel-day.webp") !important;
+  background-image: url("/images/awards/laurel-clear.svg") !important;
 }
 @page {
   size: A4;

@@ -13,7 +13,8 @@ export default function Services({ title, services }: { title: Title; services: 
   const list = useRef<HTMLUListElement>(null);
   const show = (i: number) => {
     setOpen(i);
-    // On phones, closing the one above can push the new one off the top of the screen
+    // Only phones need this: closing the one above can push the new one off the top of the screen
+    if (matchMedia("(min-width: 768px)").matches) return;
     setTimeout(() => {
       const top = list.current?.children[i]?.getBoundingClientRect().top ?? 100;
       if (top < 90) scrollBy({ top: top - 100, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
