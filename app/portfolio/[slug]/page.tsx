@@ -53,25 +53,27 @@ export default async function ProjectPage({ params }: Props) {
       <Header />
       <main className="overflow-x-clip">
         {/* The project's own picture fills the first screen, softened by the page colour */}
-        <header className="relative flex min-h-[100svh] flex-col justify-end overflow-hidden">
+        <header className="relative flex min-h-[min(100svh,880px)] flex-col justify-end overflow-hidden">
           <Image src={p.image} alt="" fill priority sizes="100vw" placeholder={p.image.blurDataURL ? "blur" : "empty"} className="backdrop object-cover" style={{ objectPosition: p.focus }} />
           <div aria-hidden className={`absolute inset-0 ${p.artwork ? "bg-page/[.92]" : "photo-veil"}`} />
           <div aria-hidden className="absolute inset-x-0 bottom-0 h-[32%] bg-gradient-to-t from-page to-transparent" />
-          <div className="wrap relative pb-10 pt-[130px] md:pb-14 md:pt-[160px] xl:pb-[72px]">
-            <p className="eyebrow arrive flex items-center gap-3 md:gap-4"><span aria-hidden className="h-[2px] w-8 bg-gold md:w-[72px]" />[{p.type}]</p>
-            <h1 className={`arrive mt-3 font-bold leading-[.98] tracking-[-0.04em] md:mt-5 ${long ? "text-[min(11.5vw,46px)] md:text-[80px]" : "text-[min(14.4vw,62px)] md:text-[104px]"} xl:text-[clamp(84px,min(9.2vw,15svh),132px)]`} style={{ "--d": "120ms" } as React.CSSProperties}>{p.lines[0] && <>{p.lines[0]}<br /></>}<span className="text-gold">{p.lines[1]}</span></h1>
-            {ready(p.summary) && <p className="arrive mt-4 max-w-[680px] text-[17px] leading-[1.5] md:mt-6 md:text-[20px] xl:text-[24px]" style={{ "--d": "240ms" } as React.CSSProperties}>{p.summary}</p>}
-            {facts.length > 0 && (
-              <dl className="arrive mt-9 grid grid-cols-2 gap-x-5 gap-y-5 border-t border-line pt-6 md:mt-14 md:auto-cols-fr md:grid-flow-col md:grid-cols-none md:gap-9 md:pt-8 xl:mt-[72px]" style={{ "--d": "360ms" } as React.CSSProperties}>
-                {facts.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[14px] font-semibold text-label">{k}</dt><dd className="mt-1 whitespace-pre-line text-[15px] font-medium leading-[1.5] md:text-[17px] xl:text-[19px]">{v}</dd></div>)}
-              </dl>
-            )}
+          <div className="wrap relative pb-8 pt-[130px] md:pb-14 md:pt-[160px] xl:pb-[72px]">
+            <p className="eyebrow arrive">[{p.type}]</p>
+            <h1 className={`arrive mt-3 font-bold leading-[.98] tracking-[-0.04em] md:mt-5 ${long ? "text-[min(11.5vw,46px)] md:text-[80px]" : "text-[min(14.4vw,62px)] md:text-[104px]"} xl:text-[clamp(84px,min(8.4vw,15svh),120px)]`} style={{ "--d": "120ms" } as React.CSSProperties}>{p.lines[0] && <>{p.lines[0]}<br /></>}<span className="text-gold">{p.lines[1]}</span></h1>
+            {ready(p.summary) && <p className="arrive mt-4 max-w-[440px] text-[16px] leading-[1.55] md:mt-6 md:text-[18px] xl:text-[19px]" style={{ "--d": "240ms" } as React.CSSProperties}>{p.summary}</p>}
           </div>
         </header>
 
         <section className={`${row} pt-11 md:pt-20 xl:pt-[120px]`}>
-          <aside className={ready(p.website) ? "" : "max-md:hidden"}>
-            {ready(p.website) && <a href={p.website.startsWith("http") ? p.website : undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[17px] font-medium text-label hover:text-gold md:sticky md:top-[120px] xl:text-[18px]">Visit website <ArrowUpRight className="h-5 w-5" /></a>}
+          <aside>
+            <dl className="grid grid-cols-2 gap-5 md:sticky md:top-[120px] md:block md:space-y-5">
+              {facts.map(([k, v]) => <div key={k} className={k === "CLIENT" || k === "SERVICES" ? "max-md:col-span-2" : ""}><dt className="text-[14px] font-semibold text-label">{k}</dt><dd className="mt-1 whitespace-pre-line text-[16px] font-medium leading-[1.55] xl:text-[17px]">{v}</dd></div>)}
+              {ready(p.website) && (
+                <div className="max-md:col-span-2"><dt className="sr-only">Website</dt><dd>
+                  <a href={p.website.startsWith("http") ? p.website : undefined} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[17px] font-medium text-label hover:text-gold xl:text-[18px]">Visit website <ArrowUpRight className="h-5 w-5" /></a>
+                </dd></div>
+              )}
+            </dl>
           </aside>
           <div className="min-w-0">
             {ready(p.brief) ? <p className="text-[24px] font-light leading-[1.38] tracking-[-0.015em] md:text-[28px] xl:text-[42px]">{p.brief}</p> : <p className="text-[24px] font-light leading-[1.38] text-soft md:text-[28px] xl:text-[42px]">The full story of this project is coming soon.</p>}
