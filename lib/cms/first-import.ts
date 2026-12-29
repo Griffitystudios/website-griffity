@@ -12,7 +12,7 @@ import { awards, contact, faqs, menu, middleClients, numbers, services, sideClie
 import { clean, slugify, type Data } from "./clean";
 import { all, db, one, run, together } from "./db";
 import { addWebsiteFiles } from "./media";
-import { collections, getCollection, getPage, officeStart, startRoles } from "./schema";
+import { AUTO, collections, getCollection, getPage, officeStart, OWN, startRoles } from "./schema";
 
 const isoDay = (value: string) => {
   const n = String(value).split(/[-/]/).map(Number);
@@ -38,7 +38,7 @@ async function articles() {
     const body = String(await remark().use(remarkGfm).use(html).process(content.trim())).replace(/^\s*<h1>([\s\S]*?)<\/h1>/, (all, text) => (same(title).includes(same(text)) || same(text).includes(same(title)) ? "" : all));
     list.push({
       slug: d.slug || old, old,
-      data: { title, body, image: d.imageUrl ? decodeURIComponent(d.imageUrl) : "", topic: topicOf(d.category ?? ""), category: d.category ?? "", date: isoDay(d.date), author: d.author || "Griffity Studios", tags: d.tags ?? [], seoDescription: d.description ?? "" },
+      data: { title, body, cover: AUTO, image: d.imageUrl ? decodeURIComponent(d.imageUrl) : "", topic: aboutAi({ title, topic: topicOf(d.category ?? "") }) ? "AI" : topicOf(d.category ?? ""), category: d.category ?? "", date: isoDay(d.date), author: d.author || "Griffity Studios", tags: d.tags ?? [], seoDescription: d.description ?? "" },
     });
   }
   return list.sort((a, b) => String(a.data.date).localeCompare(String(b.data.date)));
@@ -95,10 +95,13 @@ const pageData: Record<string, Data> = {
   company: { legalName: "Griffity Studios Pvt. Ltd.", ...contact, ...socials, techBehemoths, menu },
 };
 
+/** One article from before the topic "AI" existed */
+const aboutAi = (d: Data) => d.topic === "Tech" && /^How AI is Changing/i.test(String(d.title));
+
 /** Changes to databases made by an earlier version of the panel. */
 export function updateOldDatabase() {
   const { user_version: version } = one<{ user_version: number }>("PRAGMA user_version")!;
-  if (version < 1 || version >= 6) return;
+  if (version < 1 || version >= 7) return;
   together(() => {
     // The first hero videos had a slow camera zoom. Until the real ones are uploaded, the still pictures show instead
     const page = one<{ draft: string; live: string }>("SELECT draft, live FROM pages WHERE key = 'home'");
@@ -125,17 +128,24 @@ export function updateOldDatabase() {
       const added = version < 2 ? officeStart : { team: 1 };
       run("UPDATE roles SET permissions = ?, about = ? WHERE id = ?", JSON.stringify({ ...added, ...(isHr && { team: 3 }), ...has }), isHr && role.about === "Jobs and the careers page." ? startRoles.find((r) => r.name === "HR")!.about : role.about, role.id);
     }
-    // One super admin role, a role for the owners, and projects for everyone who works here
-    run("UPDATE roles SET name = 'Super admin', about = ? WHERE admin = 1 AND name = 'Admin'", startRoles[0].about);
-    const owner = startRoles.find((r) => r.name === "Owner")!;
-    run("INSERT OR IGNORE INTO roles (name, about, permissions) VALUES (?, ?, ?)", owner.name, owner.about, JSON.stringify(owner.permissions));
-    for (const role of all<{ id: number; name: string; permissions: string }>("SELECT id, name, permissions FROM roles WHERE name IN ('Staff', 'HR', 'Editor')")) {
-      const has = JSON.parse(role.permissions);
-      // A new panel once gave editors of the website salaries, invoices and letters by mistake
-      if (role.name === "Editor" && has.payroll === 3 && has.money === 3) Object.assign(has, { payroll: 0, money: 0, letters: 0, work: 1, records: 1 });
-      run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ ...has, work: has.work || 1, records: has.records || 1 }), role.id);
+    // Pictures that draw themselves. All articles start with them and keep their old picture stored; projects keep the picture they have
+    for (const { id, collection, draft, live } of all<{ id: number; collection: string; draft: string; live: string | null }>("SELECT id, collection, draft, live FROM items WHERE collection IN ('articles', 'projects')")) {
+      const change = (json: string) => { const d = JSON.parse(json); return JSON.stringify(collection === "articles" ? { ...d, cover: d.cover || AUTO, topic: aboutAi(d) ? "AI" : d.topic } : { ...d, cover: d.cover || (d.image ? OWN : AUTO), groups: d.groups ?? [d.group].filter(Boolean) }); };
+      run("UPDATE items SET draft = ?, live = ? WHERE id = ?", change(draft), live && change(live), id);
     }
-    db().exec("PRAGMA user_version = 6");
+    // One super admin role, a role for the owners, and projects for everyone who works here
+    if (version < 6) {
+      run("UPDATE roles SET name = 'Super admin', about = ? WHERE admin = 1 AND name = 'Admin'", startRoles[0].about);
+      const owner = startRoles.find((r) => r.name === "Owner")!;
+      run("INSERT OR IGNORE INTO roles (name, about, permissions) VALUES (?, ?, ?)", owner.name, owner.about, JSON.stringify(owner.permissions));
+      for (const role of all<{ id: number; name: string; permissions: string }>("SELECT id, name, permissions FROM roles WHERE name IN ('Staff', 'HR', 'Editor')")) {
+        const has = JSON.parse(role.permissions);
+        // A new panel once gave editors of the website salaries, invoices and letters by mistake
+        if (role.name === "Editor" && has.payroll === 3 && has.money === 3) Object.assign(has, { payroll: 0, money: 0, letters: 0, work: 1, records: 1 });
+        run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ ...has, work: has.work || 1, records: has.records || 1 }), role.id);
+      }
+    }
+    db().exec("PRAGMA user_version = 7");
   });
 }
 
@@ -160,7 +170,7 @@ export async function firstImport() {
       if (a.old !== a.slug) run("INSERT OR IGNORE INTO old_addresses (collection, slug, item_id) VALUES ('articles', ?, ?)", a.old, id);
     });
     const home = ["eureka-traders", "griffity-magazine", "aitc-international", "wardrobe-app", "mystique-kathmandu", "griffity-calendar-2024"];
-    projects.forEach((p, i) => add("projects", p.slug, { ...p, gold: p.lines[1], home: home.includes(p.slug), quote: p.quote?.text, quoteName: p.quote?.name, team: p.team?.map(([role, name]) => ({ role, name })), website: "" }, i));
+    projects.forEach((p, i) => add("projects", p.slug, { ...p, cover: OWN, groups: [p.group], gold: p.lines[1], home: home.includes(p.slug), quote: p.quote?.text, quoteName: p.quote?.name, team: p.team?.map(([role, name]) => ({ role, name })), website: "" }, i));
     jobs.forEach((j, i) => add("jobs", j.id, { ...j }, i));
     testimonials.forEach((t, i) => add("testimonials", `testimonial-${i + 1}`, { ...t }, i));
     // Same order as on the page: two at the sides, then one in the middle
@@ -174,7 +184,7 @@ export async function firstImport() {
       const json = JSON.stringify(clean(data, getPage(key)!.fields, true));
       run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
     }
-    db().exec("PRAGMA user_version = 6");
+    db().exec("PRAGMA user_version = 7");
   });
   console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
 }

@@ -25,7 +25,7 @@ export default async function EditPage({ params, searchParams }: Props) {
       back={{ href: `/office/website/${section}`, label: c.label }}
       done={(await searchParams).done}
       heading={c.one} fields={c.fields} start={start} level={levelOf(user, section as SectionKey)}
-      extra={{ canUpload: levelOf(user, "media") >= 1, articles: section === "projects" ? listItems("articles").map((a) => ({ slug: a.slug, title: String(a.draft.title) })) : [] }}
+      extra={{ canUpload: levelOf(user, "media") >= 1, articles: section === "projects" ? listItems("articles").map((a) => ({ slug: a.slug, title: String(a.draft.title) })) : [], cover: { collection: section, id: item?.id ?? 0 } }}
       versions={item ? listVersions(`item:${item.id}`) : []}
       state={item ? stateOf(item) : "draft"} review={item?.review ?? false} seen={item?.updatedAt ?? 0} by={item?.updatedBy ?? user.name}
       target={{ collection: section, id: item?.id ?? null, one: c.one, path: c.path, slug: item?.slug ?? "", titleField: c.title, mine: item?.updatedBy === user.name }}

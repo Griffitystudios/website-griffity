@@ -151,7 +151,7 @@ export default async function BlogPage() {
             </article>
           </Link>
         )}
-        <ArticleList topics={topics.filter((t) => rest.some((a) => a.topic === t))} rows={rest.map((a) => ({ slug: a.slug, title: a.title, topic: a.topic, date: showDate(a.publishedAt), imageUrl: a.imageUrl }))} />
+        <ArticleList topics={topics.filter((t) => rest.some((a) => a.topic === t))} rows={rest.map((a) => ({ slug: a.slug, title: a.title, topic: a.topic, date: showDate(a.publishedAt), covers: a.covers, drawn: a.drawn }))} />
       </main>
       <Footer />
     </div>

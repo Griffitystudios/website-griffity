@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import Cover from "@/components/site/cover";
+import type { ArticleItem } from "@/types";
 
-export type Row = { slug: string; title: string; topic: string; date: string; imageUrl?: string };
+export type Row = { slug: string; title: string; topic: string; date: string; covers?: ArticleItem["covers"]; drawn?: boolean };
 const STEP = 8;
 
 export default function ArticleList({ rows, topics }: { rows: Row[]; topics?: readonly string[] }) {
@@ -30,7 +31,7 @@ export default function ArticleList({ rows, topics }: { rows: Row[]; topics?: re
                   <p className="mb-1 text-[12px] font-semibold text-label md:text-[14px] xl:hidden">{r.topic.toUpperCase()}&nbsp; ·&nbsp; {r.date}</p>
                   <h3 className="text-[17px] font-medium leading-[1.22] tracking-[-0.02em] transition-colors group-hover:text-gold md:text-[26px] xl:text-[36px]">{r.title}</h3>
                 </div>
-                <Cover article={r} sizes="(min-width: 768px) 260px, 96px" className="h-[62px] w-[112px] shrink-0 rounded-[10px] transition-[width,height] duration-300 md:h-[112px] md:w-[200px] xl:h-[132px] xl:w-[240px] xl:group-hover:h-[160px] xl:group-hover:w-[290px]" />
+                <Cover article={r} shape="list" sizes="(min-width: 768px) 260px, 96px" className="h-[62px] w-[112px] shrink-0 rounded-[10px] transition-[width,height] duration-300 md:h-[112px] md:w-[200px] xl:h-[132px] xl:w-[240px] xl:group-hover:h-[160px] xl:group-hover:w-[290px]" />
               </article>
             </Link>
           </li>

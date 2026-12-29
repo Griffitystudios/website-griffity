@@ -29,7 +29,7 @@ const nextConfig: NextConfig = {
   // The database and uploads are data, not code
   outputFileTracingExcludes: { "/**": ["./data/**/*", "./public/**/*"] },
   // Reads its own files from disk, so it stays outside the bundle
-  serverExternalPackages: ["pdfkit"],
+  serverExternalPackages: ["pdfkit", "fontkit"],
   experimental: { serverActions: { bodySizeLimit: "3mb" } },
 
   /* SEO optimizations */

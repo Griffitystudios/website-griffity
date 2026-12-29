@@ -1,6 +1,6 @@
 import "server-only";
 import sanitizeHtml from "sanitize-html";
-import { extraFields, type Field } from "./schema";
+import { current, extraFields, isShown, type Field } from "./schema";
 
 export type Data = Record<string, unknown>;
 
@@ -44,6 +44,10 @@ export function clean(input: unknown, fields: Field[], strict: boolean): Data {
     if (list.length > (f.limit ?? 50)) throw new Problem(`“${f.label}” can have ${f.limit ?? 50} at most.`);
     switch (f.type) {
       case "switch": out[f.name] = f.on ? value !== false : value === true; break;
+      case "cover": continue; // only a preview, nothing to keep
+      case "pills": out[f.name] = f.options!.includes(current(from, f.name)) ? current(from, f.name) : ""; break;
+      case "choices": out[f.name] = f.options!.filter((o) => list.includes(o)); break;
+      case "colour": out[f.name] = /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value).toLowerCase() : ""; break;
       case "select": out[f.name] = f.options!.includes(String(value)) ? value : ""; break;
       case "richtext": {
         const html = words(value, 400_000, f.label);
@@ -78,7 +82,8 @@ export function clean(input: unknown, fields: Field[], strict: boolean): Data {
         out[f.name] = f.type === "text" ? text.replace(/\s+/g, " ") : text;
       }
     }
-    if (strict && f.required && !out[f.name]) throw new Problem(`“${f.label}” is empty. Fill it in to publish.`);
+    const empty = Array.isArray(out[f.name]) ? !(out[f.name] as unknown[]).length : !out[f.name];
+    if (strict && f.required && empty && isShown(f, { ...from, ...out })) throw new Problem(`“${f.label}” is empty. Fill it in to publish.`);
   }
   for (const name of extraFields(fields)) out[name] = /^\d{1,3}% \d{1,3}%$/.test(String(from[name])) ? from[name] : "";
   return out;

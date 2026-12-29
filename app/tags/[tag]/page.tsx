@@ -65,7 +65,7 @@ export default async function TagPage({ params }: { params: Promise<{ tag: strin
           <h1 className="title mt-2">{tagParam}</h1>
           <p className="mt-4 text-[16px] text-soft md:text-[19px]">{taggedArticles.length} {taggedArticles.length === 1 ? "article" : "articles"}</p>
         </div>
-        <ArticleList rows={taggedArticles.map((a) => ({ slug: a.slug, title: a.title, topic: a.topic, date: showDate(a.publishedAt), imageUrl: a.imageUrl }))} />
+        <ArticleList rows={taggedArticles.map((a) => ({ slug: a.slug, title: a.title, topic: a.topic, date: showDate(a.publishedAt), covers: a.covers, drawn: a.drawn }))} />
       </main>
       <Footer />
     </div>

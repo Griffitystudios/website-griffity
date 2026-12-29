@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import Made from "@/components/portfolio/made";
 import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${p.name} | Portfolio | Griffity Studios`;
   const description = !p.summary || p.summary.startsWith("[") ? `${p.name}: ${p.type.toLowerCase()} by Griffity Studios, Nepal.` : p.summary;
   const url = `https://www.griffitystudios.com/portfolio/${slug}`;
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "article", images: [p.image.src] } };
+  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "article", images: [{ url: p.pics.share.src, width: p.pics.share.width, height: p.pics.share.height }] }, twitter: { card: "summary_large_image", title, description, images: [p.pics.share.src] } };
 }
 
 const h2 = "text-[30px] font-bold leading-[1.1] tracking-[-0.02em] md:text-[38px] xl:text-[52px]";
@@ -40,7 +41,7 @@ export default async function ProjectPage({ params }: Props) {
   const next = projects[(at + 1) % projects.length];
   const facts = [
     ["CLIENT", p.client],
-    ["SERVICES", p.services.join("\n") || p.group],
+    ["SERVICES", p.services.join("\n") || p.groups.join("\n")],
     ["BUILT WITH", p.tech],
     ["YEAR", p.year],
   ].filter(([, value]) => ready(value)) as [string, string][];
@@ -54,8 +55,8 @@ export default async function ProjectPage({ params }: Props) {
       <main className="overflow-x-clip">
         {/* The project's own picture fills the first screen, softened by the page colour */}
         <header className="relative flex min-h-[min(100svh,880px)] flex-col justify-end overflow-hidden">
-          <Image src={p.image} alt="" fill priority sizes="100vw" placeholder={p.image.blurDataURL ? "blur" : "empty"} className="backdrop object-cover" style={{ objectPosition: p.focus }} />
-          <div aria-hidden className={`absolute inset-0 ${p.artwork ? "bg-page/[.92]" : "photo-veil"}`} />
+          <Image src={p.pics.top} alt="" fill priority sizes="100vw" placeholder={p.pics.top.blurDataURL ? "blur" : "empty"} className="backdrop object-cover" style={{ objectPosition: p.drawn ? "72% 50%" : p.focus }} />
+          <div aria-hidden className={`absolute inset-0 ${p.artwork ? "bg-page/[.92]" : p.drawn ? "bg-gradient-to-b from-page/40 via-page/60 to-page" : "photo-veil"}`} />
           <div aria-hidden className="absolute inset-x-0 bottom-0 h-[32%] bg-gradient-to-t from-page to-transparent" />
           <div className="wrap relative pb-8 pt-[130px] md:pb-14 md:pt-[160px] xl:pb-[72px]">
             <p className="eyebrow arrive">[{p.type}]</p>
@@ -88,10 +89,12 @@ export default async function ProjectPage({ params }: Props) {
           </div>
         </section>
 
+        {p.made.length > 0 && <Made name={p.short} parts={p.made} />}
+
         {/* The main picture in full (it can be turned off), then the others. Nothing is shown for pictures that are not there. */}
         {(p.mainBelow || p.pictures.length > 0) && <div className="wrap mt-12 grid grid-cols-2 gap-3 md:mt-20 md:gap-7 xl:mt-[120px] xl:gap-12">
           {p.mainBelow && <InView amount={0.15} className="col-span-2">
-            <div className={`wipe relative aspect-[1.6] overflow-hidden rounded-[20px] xl:aspect-[1.9] ${p.artwork ? "bg-white" : "bg-card"}`}><Image src={p.image} alt={p.name} fill sizes="(min-width: 1440px) 1308px, 100vw" placeholder={p.image.blurDataURL ? "blur" : "empty"} className={p.artwork ? "object-contain p-[4%]" : "object-cover"} style={p.artwork ? undefined : { objectPosition: p.focus }} /></div>
+            <div className={`wipe relative aspect-[1.6] overflow-hidden rounded-[20px] xl:aspect-[1.9] ${p.artwork ? "bg-white" : "bg-card"}`}><Image src={p.pics.page} alt={p.name} fill sizes="(min-width: 1440px) 1308px, 100vw" placeholder={p.pics.page.blurDataURL ? "blur" : "empty"} className={p.artwork ? "object-contain p-[4%]" : "object-cover"} style={p.artwork ? undefined : { objectPosition: p.focus }} /></div>
           </InView>}
           {p.pictures.map((picture, i) => {
             const alone = p.pictures.length % 2 === 1 && i === p.pictures.length - 1;

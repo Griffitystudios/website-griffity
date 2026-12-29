@@ -6,7 +6,6 @@ import Cover from "@/components/site/cover";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import { prepare } from "@/lib/article-html";
-import { img } from "@/lib/cms/media";
 import { getArticle, getArticles, isoDate, movedTo, showDate } from "@/lib/content";
 import { jsonLdHtml } from "@/lib/json-ld";
 
@@ -54,10 +53,9 @@ export async function generateMetadata({
       images: [
         {
           url: article.imageUrl || "/logos/og-cover.jpg",
-          width: 1200,
-          height: 630,
+          width: article.covers?.share.width ?? 1200,
+          height: article.covers?.share.height ?? 630,
           alt: article.title,
-          type: "image/jpeg",
         },
       ],
       locale: "en_US",
@@ -172,7 +170,7 @@ const ArticlePage = async ({ params }: PageProps) => {
   const at = all.findIndex((a) => a.slug === article.slug);
   const older = all[at + 1];
   const newer = all[at - 1];
-  const cover = img(article.imageUrl);
+  const cover = article.covers?.share;
   const ratio = cover ? cover.width / cover.height : 1.6;
   const { html, headings } = prepare(article.content, article.title);
 
@@ -191,7 +189,7 @@ const ArticlePage = async ({ params }: PageProps) => {
       <main>
         <header className="wrap grid gap-7 pt-[112px] md:grid-cols-[1fr_44%] md:items-end md:gap-10 md:pt-[150px] xl:grid-cols-[1fr_540px] xl:gap-16 xl:pt-[180px]">
           {/* Covers often have words on them, so each keeps its own shape instead of being cropped. */}
-          <div className="relative overflow-hidden rounded-[16px] md:order-2 md:rounded-[22px]" style={{ aspectRatio: ratio }}><Cover article={article} sizes="(min-width: 768px) 44vw, 100vw" priority className="h-full w-full" /></div>
+          <div className="relative overflow-hidden rounded-[16px] md:order-2 md:rounded-[22px]" style={{ aspectRatio: ratio }}><Cover article={article} shape="share" sizes="(min-width: 768px) 44vw, 100vw" priority className="h-full w-full" /></div>
           <div>
             <p className="eyebrow">[{article.topic.toUpperCase()}]</p>
             <h1 className={`mt-3 font-bold tracking-[-0.03em] md:mt-6 ${article.title.length > 58 ? "text-[33px] leading-[1.06] md:text-[38px] xl:text-[56px]" : "text-[43px] leading-[1.02] md:text-[54px] xl:text-[80px]"}`}>{article.title}</h1>

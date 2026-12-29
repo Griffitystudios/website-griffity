@@ -3,7 +3,9 @@
 
 export type FieldType =
   | "text" | "textarea" | "richtext" | "date" | "select" | "switch" | "url" | "email"
-  | "image" | "images" | "video" | "list" | "group" | "article";
+  | "image" | "images" | "video" | "list" | "group" | "article"
+  /** One or more buttons to choose from, a colour, and the picture that draws itself */
+  | "pills" | "choices" | "colour" | "cover";
 
 export type Field = {
   name: string;
@@ -28,6 +30,8 @@ export type Field = {
   half?: boolean;
   /** For "switch": on until someone turns it off, also for things made before the switch existed */
   on?: boolean;
+  /** Only shown, and only needed, when other fields have one of these values */
+  when?: Record<string, readonly string[]>;
 };
 
 export type Collection = {
@@ -54,8 +58,23 @@ const seo: Field[] = [
   { name: "seoDescription", label: "Text in Google", type: "textarea", max: 320, help: "Best under 155 letters." },
 ];
 
-export const topics = ["Tech", "Design", "Branding", "Marketing", "News"] as const;
-export const projectGroups = ["Web & app", "Art & design", "Production", "3D modeling"] as const;
+export const topics = ["Tech", "Design", "Branding", "Marketing", "AI", "Production", "3D", "Architecture", "News"] as const;
+export const projectGroups = ["Web & app", "Art & design", "Marketing", "Production", "3D modeling", "Architecture", "AI solutions"] as const;
+
+// Pictures for articles and projects are drawn by themselves, unless someone has a better one
+export const AUTO = "Automatic", OWN = "My own picture";
+export const coverLooks = ["Logo", "Website", "App", "Name", "Marketing", "Production", "3D", "Architecture", "AI", "Full project"] as const;
+export const madeKinds = ["Logo", "Website", "App", "System", "Social media", "Print", "Video", "3D", "Architecture", "AI", "Something else"] as const;
+
+/** The value of a field. Things made before the automatic pictures existed have no choice stored: they keep the picture they have. */
+export function current(data: Record<string, unknown>, name: string): string {
+  const value = data[name];
+  if (typeof value === "string" && value) return value;
+  if (name === "cover") return data.image ? OWN : AUTO;
+  if (name === "look") return data.logo ? "Logo" : "Name";
+  return "";
+}
+export const isShown = (f: Field, data: Record<string, unknown>) => !f.when || Object.entries(f.when).every(([name, values]) => values.includes(current(data, name)));
 
 export const collections: Collection[] = [
   {
@@ -64,12 +83,16 @@ export const collections: Collection[] = [
     fields: [
       { name: "title", label: "Title", type: "text", required: true, max: 200 },
       { name: "body", label: "Article", type: "richtext", required: true },
-      { name: "image", label: "Cover picture", type: "image", section: "Details" },
-      { name: "topic", label: "Topic", type: "select", options: topics, required: true, half: true },
+      { name: "topic", label: "Topic", type: "select", options: topics, required: true, half: true, section: "Details" },
       { name: "date", label: "Date", type: "date", required: true, half: true, help: "Pick a later date to publish it on that day." },
       { name: "author", label: "Written by", type: "text", required: true, half: true, max: 100 },
       { name: "category", label: "Category", type: "text", half: true, max: 80, help: "Optional. Added to the title in Google." },
       { name: "tags", label: "Tags", type: "list", item: "tag", limit: 20 },
+      { name: "cover", label: "Where the picture comes from", type: "pills", options: [AUTO, OWN], section: "Cover picture" },
+      { name: "preview", label: "How it looks", type: "cover", when: { cover: [AUTO] }, help: "Made from the title and the topic. It changes by itself when you change them." },
+      { name: "words", label: "Words on the website card", type: "text", half: true, max: 38, when: { cover: [AUTO] }, help: "Filled in by itself from the title. Write something only if you want other words." },
+      { name: "photo", label: "Photo", type: "image", half: true, when: { cover: [AUTO] }, help: "Optional. It takes the place of the drawing." },
+      { name: "image", label: "Your picture", type: "image", required: true, when: { cover: [OWN] } },
       { name: "seoDescription", label: "Text in Google", type: "textarea", section: "Google", max: 600, help: "Best under 155 letters. If empty, the first paragraph is used." },
     ],
   },
@@ -80,13 +103,28 @@ export const collections: Collection[] = [
       { name: "name", label: "Project name", type: "text", required: true, max: 80 },
       { name: "gold", label: "Last words in gold", type: "text", half: true, max: 60, help: "For example “Collective” in Sattya Collective. If empty, the last word is gold." },
       { name: "type", label: "Type", type: "text", required: true, half: true, max: 40, suggestions: ["BRANDING", "WEB & APP", "UI/UX DESIGN", "LOGO DESIGN", "3D RENDERING", "ART & DESIGN", "VIDEO"] },
-      { name: "group", label: "Filter", type: "select", options: projectGroups, required: true, half: true },
+      { name: "groups", label: "Filters on the portfolio page", type: "choices", options: projectGroups, required: true, help: "You can choose more than one." },
       { name: "home", label: "Show on the homepage", type: "switch", half: true },
       { name: "summary", label: "One line about it", type: "textarea", max: 220, help: "Who it is for and what it does." },
-      { name: "image", label: "Main picture", type: "image", required: true, focus: "focus", section: "Pictures" },
-      { name: "artwork", label: "Show the whole picture on white", type: "switch", help: "For line art and logos. Photos look better without it." },
-      { name: "mainBelow", label: "Show the main picture in the page too", type: "switch", on: true, help: "Large, above “More pictures”. It always stays at the top behind the title, and in the lists." },
+      { name: "cover", label: "Where the picture comes from", type: "pills", options: [AUTO, OWN], section: "Cover" },
+      { name: "look", label: "Look", type: "pills", options: coverLooks, when: { cover: [AUTO] } },
+      { name: "preview", label: "How it looks", type: "cover", when: { cover: [AUTO] } },
+      { name: "logo", label: "Logo of the client", type: "image", half: true, when: { cover: [AUTO] }, help: "SVG or PNG with a see-through background." },
+      { name: "colour", label: "Colour", type: "colour", half: true, when: { cover: [AUTO] }, help: "Taken from the logo by itself. Or choose your own." },
+      { name: "shots", label: "Pictures inside the cover", type: "images", limit: 3, when: { cover: [AUTO], look: ["Website", "App", "Marketing", "Production", "3D", "Architecture", "AI"] } },
+      { name: "question", label: "Question", type: "text", half: true, max: 80, when: { cover: [AUTO], look: ["AI"] }, help: "Without a screenshot, the chat shows this question and answer." },
+      { name: "answer", label: "Answer", type: "textarea", half: true, max: 180, when: { cover: [AUTO], look: ["AI"] } },
+      { name: "image", label: "Main picture", type: "image", required: true, focus: "focus", when: { cover: [OWN] } },
+      { name: "artwork", label: "Show the whole picture on white", type: "switch", when: { cover: [OWN] }, help: "For line art and logos. Photos look better without it." },
+      { name: "mainBelow", label: "Show the main picture in the page too", type: "switch", on: true, section: "Pictures in the page", help: "Large, above “More pictures”. It always stays at the top behind the title, and in the lists." },
       { name: "pictures", label: "More pictures", type: "images", limit: 20, help: "Shown two in a row." },
+      { name: "made", label: "What we made", type: "group", item: "part", limit: 8, section: "What we made", help: "Each one gets its own part on the project page. The cover look “Full project” arranges the same pictures by itself, from two to six.", fields: [
+        { name: "kind", label: "What", type: "select", options: madeKinds, half: true },
+        { name: "title", label: "Its name on the page", type: "text", half: true, max: 30, help: "Optional. For example “Booking app”." },
+        { name: "picture", label: "Picture", type: "image", half: true },
+        { name: "second", label: "Second picture", type: "image", half: true, help: "Optional. For an app, a wireframe or a floor plan." },
+        { name: "text", label: "One or two sentences about it", type: "textarea", max: 400 },
+      ] },
       { name: "client", label: "Client", type: "text", half: true, max: 120, section: "Facts" },
       { name: "year", label: "Year", type: "text", half: true, max: 20 },
       { name: "tech", label: "Built with", type: "text", half: true, max: 120 },

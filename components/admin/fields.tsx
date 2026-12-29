@@ -2,13 +2,14 @@
 
 import { useId, useState } from "react";
 import { LuArrowDown, LuArrowUp, LuFilm, LuPlus, LuTrash2, LuX } from "react-icons/lu";
-import type { Field } from "@/lib/cms/schema";
+import { current, isShown, type Field } from "@/lib/cms/schema";
+import CoverPreview, { useDrawn, type CoverOf } from "./cover-preview";
 import { Picker } from "./media-picker";
 import RichText from "./rich-text";
 import { input, plain } from "./ui";
 
 export type Data = Record<string, unknown>;
-export type Extra = { canUpload: boolean; articles: { slug: string; title: string }[] };
+export type Extra = { canUpload: boolean; articles: { slug: string; title: string }[]; cover?: CoverOf };
 type Props = { field: Field; data: Data; set: (changes: Data) => void; extra: Extra };
 
 const text = (v: unknown) => (typeof v === "string" ? v : "");
@@ -35,7 +36,7 @@ const RowTools = ({ i, last, what, onMove, onRemove }: { i: number; last: number
 export function Fields({ fields, data, set, extra }: { fields: Field[]; data: Data; set: (changes: Data) => void; extra: Extra }) {
   return (
     <div className="grid grid-cols-1 gap-x-5 gap-y-5 md:grid-cols-2">
-      {fields.map((f, i) => (
+      {fields.filter((f) => isShown(f, data)).map((f, i) => (
         <div key={f.name} className={`min-w-0 ${f.half ? "" : "md:col-span-2"} ${f.section ? "contents" : ""}`}>
           {f.section && <h2 className={`text-[18px] font-semibold md:col-span-2 ${i ? "mt-5 border-t border-ink/10 pt-7" : ""}`}>{f.section}</h2>}
           {f.section ? <div className={`min-w-0 ${f.half ? "" : "md:col-span-2"}`}><One field={f} data={data} set={set} extra={extra} /></div> : <One field={f} data={data} set={set} extra={extra} />}
@@ -61,6 +62,28 @@ function One({ field: f, data, set, extra }: Props) {
           <span className="relative h-6 w-11 shrink-0 rounded-full bg-ink/20 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-gold peer-checked:after:translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold" />{f.label}
         </label>{help}</div>
       );
+    case "pills": {
+      const chosen = current(data, f.name);
+      return (
+        <fieldset><legend className="w-full">{label}</legend>
+          <div className="flex flex-wrap gap-2">{f.options!.map((o) => <button key={o} type="button" aria-pressed={o === chosen} onClick={() => put(o)} className={`${choice} ${o === chosen ? "border-gold bg-gold text-navy" : "border-ink/20 hover:border-gold"}`}>{o}</button>)}</div>
+          {help}
+        </fieldset>
+      );
+    }
+    case "choices": {
+      const chosen = rows<string>(value);
+      return (
+        <fieldset><legend className="w-full">{label}</legend>
+          <div className="flex flex-wrap gap-2">{f.options!.map((o) => { const on = chosen.includes(o); return <button key={o} type="button" aria-pressed={on} onClick={() => put(on ? chosen.filter((x) => x !== o) : f.options!.filter((x) => x === o || chosen.includes(x)))} className={`${choice} ${on ? "border-gold text-label" : "border-ink/20 text-soft hover:border-ink/50"}`}>{o}{on ? " ✓" : ""}</button>; })}</div>
+          {help}
+        </fieldset>
+      );
+    }
+    case "colour":
+      return <Colour value={text(value)} put={put} label={label} help={help} />;
+    case "cover":
+      return extra.cover ? <div>{label}<CoverPreview data={data} of={extra.cover} />{help}</div> : null;
     case "textarea":
       return <div><label htmlFor={id}>{label}</label><textarea {...common} rows={(f.max ?? 0) > 600 ? 6 : 3} value={text(value)} onChange={(e) => put(e.target.value)} className={`${input} resize-y [field-sizing:content]`} />{help}</div>;
     case "select":
@@ -117,6 +140,27 @@ function One({ field: f, data, set, extra }: Props) {
         </div>
       );
   }
+}
+
+const choice = "rounded-[10px] border px-3.5 py-2 text-[14px] font-medium leading-[1.3] transition-colors";
+
+/** Colours from the logo to press, or any other one */
+function Colour({ value, put, label, help }: { value: string; put: (v: string) => void; label: React.ReactNode; help: React.ReactNode }) {
+  const found = useDrawn()?.colours ?? [];
+  const dot = "h-10 w-10 shrink-0 rounded-full border border-ink/20 outline outline-2 outline-offset-2";
+  return (
+    <fieldset><legend className="w-full">{label}</legend>
+      <div className="flex flex-wrap items-center gap-3 py-0.5 pl-1">
+        <button type="button" aria-pressed={!value} onClick={() => put("")} className={`${choice} ${value ? "border-ink/20 hover:border-gold" : "border-gold text-label"}`}>By itself{value ? "" : " ✓"}</button>
+        {found.map((c) => <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={value === c} onClick={() => put(c)} style={{ background: c }} className={`${dot} ${value === c ? "outline-gold" : "outline-transparent"}`} />)}
+        <label title="Choose your own" className={`checks relative cursor-pointer overflow-hidden ${dot} ${value && !found.includes(value) ? "outline-gold" : "outline-transparent"}`} style={value ? { background: value } : undefined}>
+          <span className={`absolute inset-0 flex items-center justify-center text-[17px] ${value ? "opacity-0" : ""}`}><LuPlus /></span>
+          <input type="color" aria-label="Choose your own colour" value={value || "#12303f"} onChange={(e) => put(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+        </label>
+      </div>
+      {help}
+    </fieldset>
+  );
 }
 
 type FileProps = Props & { label: React.ReactNode; help: React.ReactNode };

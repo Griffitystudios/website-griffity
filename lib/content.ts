@@ -8,6 +8,7 @@ import type { Data } from "./cms/clean";
 import { one } from "./cms/db";
 import { img, type Img } from "./cms/media";
 import { getItem, getPageRow, listItems } from "./cms/store";
+import { coversOf, shortName, specOf } from "./covers/spec";
 
 // Everything the public pages show comes through here. Visitors only ever get published content.
 // People who press "Preview" in the admin panel see drafts too.
@@ -90,18 +91,23 @@ export const getPolicy = async (key: "terms" | "privacy" | "cookies") => {
 // ----- Lists -----
 
 export type Project = {
-  slug: string; name: string; lines: [string, string]; type: string; group: string; home: boolean; summary: string; image: Img; focus: string; artwork: boolean; mainBelow: boolean; pictures: Img[];
-  client: string; year: string; tech: string; website: string; services: string[]; brief: string; solution: string; result: string; results: { value: string; label: string }[]; quote: string; quoteName: string; team: { role: string; name: string }[]; article: string;
+  slug: string; name: string; /** Without the part after a dash */ short: string; lines: [string, string]; type: string; groups: string[]; home: boolean; summary: string; /** The same picture in the shape that each place needs */ pics: Pics; /** Drawn by itself, so it needs no cropping help */ drawn: boolean; focus: string; artwork: boolean; mainBelow: boolean; pictures: Img[];
+  client: string; year: string; tech: string; website: string; services: string[]; brief: string; solution: string; result: string; results: { value: string; label: string }[]; quote: string; quoteName: string; team: { role: string; name: string }[]; article: string; made: Made[];
 };
+export type Made = { name: string; pictures: Img[]; text: string };
+export type Pics = Record<"tall" | "card" | "small" | "home" | "closed" | "top" | "page" | "share", Img>;
 export const getProjects = cache(async (): Promise<Project[]> => {
   const articles = new Set((await entries("articles")).map((a) => a.slug));
-  return (await entries("projects")).flatMap(({ slug, data: d }) => {
+  return (await entries("projects")).flatMap(({ id, slug, data: d }) => {
+    const spec = specOf("projects", id, d);
     const image = img(d.image);
-    if (!image) return []; // a draft without its main picture cannot be shown yet
+    if (!spec && !image) return []; // a draft without its own picture cannot be shown yet
+    const pics = (spec ? coversOf(spec, id) : { tall: image, card: image, small: image, home: image, closed: image, top: image, page: image, share: image }) as Pics;
+    const made = list<Data>(d.made).map((m) => ({ name: s(m.title) || (s(m.kind) === "Something else" ? "" : s(m.kind)), pictures: [img(m.picture), img(m.second)].filter((x): x is Img => Boolean(x)), text: s(m.text) })).filter((m) => m.name && (m.pictures.length || ready(m.text)));
     const name = s(d.name);
     const gold = s(d.gold) && name.endsWith(s(d.gold)) && s(d.gold) !== name ? s(d.gold) : name.includes(" ") ? name.split(" ").pop()! : "";
     return [{
-      slug, name, lines: gold ? [name.slice(0, -gold.length).trim(), gold] : ["", name], type: s(d.type).toUpperCase(), group: s(d.group), home: d.home === true, summary: s(d.summary), image, focus: s(d.focus) || "50% 50%", artwork: d.artwork === true, mainBelow: d.mainBelow !== false,
+      slug, name, short: shortName(name), made, pics, drawn: Boolean(spec), lines: gold ? [name.slice(0, -gold.length).trim(), gold] : ["", name], type: s(d.type).toUpperCase(), groups: list(d.groups).length ? list(d.groups) : [s(d.group)].filter(Boolean), home: d.home === true, summary: s(d.summary), focus: spec ? "50% 50%" : s(d.focus) || "50% 50%", artwork: !spec && d.artwork === true, mainBelow: d.mainBelow !== false,
       pictures: list(d.pictures).map(img).filter((x): x is Img => Boolean(x)), client: s(d.client), year: s(d.year), tech: s(d.tech), website: s(d.website), services: list(d.services), brief: s(d.brief), solution: s(d.solution), result: s(d.result),
       results: list(d.results), quote: s(d.quote), quoteName: s(d.quoteName), team: list(d.team), article: articles.has(s(d.article)) ? s(d.article) : "",
     }];
@@ -155,8 +161,10 @@ export const getArticles = cache(async (): Promise<Article[]> => {
     .map(({ id, slug, data: d }) => {
       const content = s(d.body);
       const first = [...content.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1])).find(Boolean) ?? "";
-      const url = s(d.image);
-      return { id: String(id), slug, title: s(d.title), excerpt: first, description: s(d.seoDescription) || undefined, publishedAt: s(d.date) || now, author: s(d.author), readTime: Math.max(1, Math.round(plain(content).split(" ").length / 200)), tags: list(d.tags), imageUrl: url || undefined, category: s(d.category), topic: s(d.topic) || "News", content };
+      const spec = specOf("articles", id, d);
+      const own = img(d.image);
+      const covers = spec ? coversOf(spec, id) : own ? { share: own, card: own, list: own } : undefined;
+      return { id: String(id), slug, title: s(d.title), excerpt: first, description: s(d.seoDescription) || undefined, publishedAt: s(d.date) || now, author: s(d.author), readTime: Math.max(1, Math.round(plain(content).split(" ").length / 200)), tags: list(d.tags), imageUrl: covers?.share.src, covers: covers as ArticleItem["covers"], drawn: Boolean(spec), category: s(d.category), topic: s(d.topic) || "News", content };
     })
     .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || Number(b.id) - Number(a.id));
 });
