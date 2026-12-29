@@ -4,9 +4,9 @@ import { getHistory, listMilestones, projectComments, projectFiles } from "@/lib
 
 // What a client may see: their own projects (not the internal notes) and their own invoices that are not cancelled.
 export type PortalInvoice = { id: number; number: string; date: string; due: string; total: number; paid: number; vatOn: number };
-export type PortalInvoiceFull = PortalInvoice & { lines: { description: string; qty: number; rate: number; amount: number }[]; subtotal: number; vat: number; client: string; contact: string; address: string; pan: string };
+export type PortalInvoiceFull = PortalInvoice & { lines: { description: string; qty: number; rate: number; amount: number; detail?: string }[]; subtotal: number; discount: number; vat: number; by: string; client: string; contact: string; address: string; pan: string };
 
-const invoices = `SELECT r.id, r.number, r.date, i.due, i.lines, i.subtotal, i.vat, i.total, i.vat_on AS vatOn, c.name AS client, c.contact, c.address, c.pan, COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.direction = 'in' AND p.invoice_ref = r.id), 0) AS paid FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id JOIN clients c ON c.id = i.client_id WHERE i.client_id = ? AND r.cancelled IS NULL`;
+const invoices = `SELECT r.id, r.number, r.date, i.due, i.lines, i.subtotal, i.discount, i.vat, i.total, i.vat_on AS vatOn, i.by, c.name AS client, c.contact, c.address, c.pan, COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.direction = 'in' AND p.invoice_ref = r.id), 0) AS paid FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id JOIN clients c ON c.id = i.client_id WHERE i.client_id = ? AND r.cancelled IS NULL`;
 
 export type PortalProject = { id: number; name: string; about: string; status: string; start: string; due: string; tasks: number; done: number; waiting: number };
 const projects = `SELECT p.id, p.name, p.about, p.status, p.start, p.due, (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) AS tasks, (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id AND t.state = 'done') AS done, (SELECT COUNT(*) FROM milestones m WHERE m.project_id = p.id AND m.shared = 1 AND m.answer = 'asked') AS waiting FROM projects p WHERE p.client_id = ? AND p.shared = 1`;
@@ -31,6 +31,6 @@ export function portalInvoices(clientId: number) {
 }
 
 export function portalInvoice(clientId: number, id: number): PortalInvoiceFull | null {
-  const row = one<PortalInvoice & { lines: string; subtotal: number; vat: number; client: string; contact: string; address: string; pan: string }>(`${invoices} AND r.id = ?`, clientId, id);
+  const row = one<PortalInvoice & { lines: string; subtotal: number; discount: number; vat: number; by: string; client: string; contact: string; address: string; pan: string }>(`${invoices} AND r.id = ?`, clientId, id);
   return row ? { ...row, lines: JSON.parse(row.lines) } : null;
 }

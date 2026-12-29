@@ -38,7 +38,7 @@ export default async function PortalHome() {
         {invoices.length > 0 && <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><p className="text-soft">{owed > 0 ? `Balance due: Rs ${money(owed)}` : "Everything is paid."}</p><a href="/portal/pdf/statement" className={plain}>Statement as PDF</a></div>}
         {invoices.length ? (
           <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>
-            {invoices.map((i) => <li key={i.id}><Link href={`/portal/invoice/${i.id}`} className="grid gap-1 px-5 py-3.5 hover:text-label md:grid-cols-[minmax(0,1fr)_140px_140px_140px] md:items-center"><span className="font-medium tabular-nums">{i.number}</span><span className="text-[14px] text-soft">{dayOf(i.date)}</span><span className="text-[14px] tabular-nums">Rs {money(i.total)}</span><span className="text-[14px] tabular-nums">{i.total - i.paid > 0 ? `Balance Rs ${money(i.total - i.paid)}` : "Paid"}</span></Link></li>)}
+            {invoices.map((i) => <li key={i.id}><a href={`/portal/pdf/invoice?id=${i.id}`} className="grid gap-1 px-5 py-3.5 hover:text-label md:grid-cols-[minmax(0,1fr)_140px_140px_140px] md:items-center"><span className="font-medium tabular-nums">{i.number}</span><span className="text-[14px] text-soft">{dayOf(i.date)}</span><span className="text-[14px] tabular-nums">Rs {money(i.total)}</span><span className="text-[14px] tabular-nums">{i.total - i.paid > 0 ? `Balance Rs ${money(i.total - i.paid)}` : "Paid"}</span></a></li>)}
           </ul>
         ) : <p className={`${box} px-5 py-8 text-center text-soft`}>No invoices yet.</p>}
       </section>

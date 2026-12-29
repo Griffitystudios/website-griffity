@@ -73,7 +73,7 @@ export default function Payroll({ pay, payday, level, me, admin, unfinished }: {
             {[open.slip.earnings, open.slip.deductions].map((list, i) => <ul key={i} className="mb-3 text-[14px]">{list.filter((x) => x.amount).map((x) => <li key={x.name} className="flex justify-between gap-4 py-1"><span>{x.name}</span><span className="tabular-nums">{i ? "−" : ""}{money(x.amount)}</span></li>)}</ul>)}
             <p className="flex justify-between border-t border-ink/10 pt-3 font-semibold"><span>To pay</span><span className="tabular-nums">Rs {money(open.slip.net)}</span></p>
             <p className="mt-2 text-[13px] text-soft">{open.slip.days.worked} days worked of {open.slip.days.working}, {open.slip.days.paidLeave} on paid leave.</p>
-            {!draft && <a href={`/office/payslip/${open.id}/${pay.month}`} target="_blank" className={`${plain} mt-4`}>Open payslip</a>}
+            {!draft && <a href={`/office/pdf/payslip?id=${open.id}&m=${pay.month}`} target="_blank" className={`${plain} mt-4`}>Open payslip</a>}
           </div>
         </Dialog>
       )}

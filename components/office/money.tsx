@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { dropPayment, dropBill, dropVendor, newBill, newInvoice, payBillRecord, payInvoice, saveVendorRecord, stopInvoice } from "@/app/office/actions";
+import { addReceipt, dropPayment, dropBill, dropVendor, newBill, newInvoice, payBillRecord, payInvoice, saveVendorRecord, stopInvoice } from "@/app/office/actions";
 import { plain, box, call, danger, gold, input, Message, pageTitle } from "@/components/admin/ui";
+import Lines, { emptyLine, type LineRow } from "./lines";
 import { money } from "./time";
 import { day } from "./references";
 import type { Bill, Invoice, Line, Payment, Vendor } from "@/lib/office/money";
@@ -25,21 +26,21 @@ export function YearPdf({ what, dates }: { what: string; dates: string[] }) {
 
 // ----- Invoices -----
 
-type LineRow = { description: string; qty: string; rate: string };
-export function InvoiceList({ invoices, clients, hasDepartment, level }: { invoices: Invoice[]; clients: { id: number; name: string }[]; hasDepartment: boolean; level: number }) {
+type From = { id: number; number: string; client: number; discount: string; rows: LineRow[] };
+export function InvoiceList({ from, invoices, clients, hasDepartment, level }: { from: From | null; invoices: Invoice[]; clients: { id: number; name: string }[]; hasDepartment: boolean; level: number }) {
   const router = useRouter();
-  const [adding, setAdding] = useState(false);
-  const [client, setClient] = useState(String(clients[0]?.id ?? ""));
+  const [adding, setAdding] = useState(Boolean(from));
+  const [client, setClient] = useState(String(from?.client ?? clients[0]?.id ?? ""));
+  const [discount, setDiscount] = useState(from?.discount ?? "");
   const [date, setDate] = useState(today());
   const [due, setDue] = useState("");
-  const [rows, setRows] = useState<LineRow[]>([{ description: "", qty: "1", rate: "" }]);
+  const [rows, setRows] = useState<LineRow[]>(from?.rows ?? [emptyLine]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const set = (i: number, key: keyof LineRow, value: string) => setRows(rows.map((r, n) => (n === i ? { ...r, [key]: value } : r)));
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true); setError("");
-    const r = await call(() => newInvoice({ client: Number(client), date, due, lines: rows }));
+    const r = await call(() => newInvoice({ client: Number(client), date, due, lines: rows, discount, quote: from?.id ?? null }));
     setBusy(false);
     if (!r.ok) return setError(r.error);
     router.push(`/office/invoices/${r.value.id}`);
@@ -54,20 +55,10 @@ export function InvoiceList({ invoices, clients, hasDepartment, level }: { invoi
       {(hasDepartment || level >= 2) && clients.length === 0 && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>No clients yet. Add one under Clients first.</p>}
       {adding && (
         <form onSubmit={submit} className={`${box} mb-8 grid gap-5 p-5 md:grid-cols-2 md:p-7`}>
+          {from && <p className="text-[14px] text-soft md:col-span-2">Filled in from quotation {from.number}. Check it, then make the invoice.</p>}
           <Field text="Client"><select value={client} onChange={(e) => setClient(e.target.value)} className={input}>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-4"><Field text="Invoice date"><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={input} /></Field><Field text="Due (optional)"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={input} /></Field></div>
-          <div className="md:col-span-2 space-y-3">
-            <p className="text-[14px] font-medium">Lines</p>
-            {rows.map((r, i) => (
-              <div key={i} className="grid gap-3 md:grid-cols-[minmax(0,1fr)_100px_140px_auto]">
-                <input aria-label={`Line ${i + 1} description`} placeholder="What it is for" value={r.description} onChange={(e) => set(i, "description", e.target.value)} className={input} />
-                <input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" placeholder="Qty" value={r.qty} onChange={(e) => set(i, "qty", e.target.value)} className={input} />
-                <input aria-label={`Line ${i + 1} rate`} inputMode="decimal" placeholder="Rate (Rs)" value={r.rate} onChange={(e) => set(i, "rate", e.target.value)} className={input} />
-                <button type="button" disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, n) => n !== i))} className="text-[14px] text-soft underline underline-offset-4 hover:text-red-500 disabled:opacity-40">Remove</button>
-              </div>
-            ))}
-            {rows.length < 20 && <button type="button" onClick={() => setRows([...rows, { description: "", qty: "1", rate: "" }])} className="text-[14px] text-label underline underline-offset-4">Add a line</button>}
-          </div>
+          <Lines rows={rows} setRows={setRows} discount={discount} setDiscount={setDiscount} />
           {error && <div className="md:col-span-2"><Message text={error} bad /></div>}
           <div className="md:col-span-2"><button type="submit" disabled={busy} className={gold}>{busy ? "Making…" : "Make invoice"}</button></div>
         </form>
@@ -128,16 +119,17 @@ export function InvoiceDetail({ invoice: i, lines, payments, level }: { invoice:
       <p className="mb-3 text-[14px]"><Link href="/office/invoices" className="text-soft hover:text-label">← Invoices</Link></p>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><h1 className={pageTitle}>{i.number}</h1><p className="mt-1.5 text-soft">{i.client} · {day(i.date)}{i.due && ` · due ${day(i.due)}`} · {stateOf(i)}</p></div>
-        <Link href={`/office/invoice/${i.id}`} className={gold}>Open and print</Link>
+        <a href={`/office/pdf/invoice?id=${i.id}`} className={gold}>PDF</a>
       </div>
       {error && <div className="mb-5"><Message text={error} bad /></div>}
       <div className={`${box} mb-6 overflow-hidden`}>
         <table className="w-full text-[14px]">
           <thead className="text-left text-[12px] uppercase tracking-[0.06em] text-soft"><tr><th className="px-5 py-3 font-medium">Line</th><th className="px-5 py-3 text-right font-medium">Qty</th><th className="px-5 py-3 text-right font-medium">Rate</th><th className="px-5 py-3 text-right font-medium">Amount</th></tr></thead>
-          <tbody className="divide-y divide-ink/10">{lines.map((l, n) => <tr key={n}><td className="px-5 py-2.5">{l.description}</td><td className="px-5 py-2.5 text-right tabular-nums">{l.qty}</td><td className="px-5 py-2.5 text-right tabular-nums">{money(l.rate)}</td><td className="px-5 py-2.5 text-right tabular-nums">{money(l.amount)}</td></tr>)}</tbody>
+          <tbody className="divide-y divide-ink/10">{lines.map((l, n) => <tr key={n}><td className="px-5 py-2.5">{l.description}{l.detail && <span className="block text-[13px] text-soft">{l.detail}</span>}</td><td className="px-5 py-2.5 text-right tabular-nums">{l.qty}</td><td className="px-5 py-2.5 text-right tabular-nums">{money(l.rate)}</td><td className="px-5 py-2.5 text-right tabular-nums">{money(l.amount)}</td></tr>)}</tbody>
         </table>
         <div className="space-y-1.5 border-t border-ink/10 px-5 py-4 text-right text-[14px]">
           <p>Subtotal {money(i.subtotal)}</p>
+          {i.discount > 0 && <p>Discount − {money(i.discount)}</p>}
           {i.vatOn && <p>VAT {money(i.vat)}</p>}
           <p className="text-[16px] font-semibold">Total {Rs(i.total)}</p>
           <p>Paid {money(i.paid)} · Balance {Rs(balance)}</p>
@@ -145,7 +137,7 @@ export function InvoiceDetail({ invoice: i, lines, payments, level }: { invoice:
       </div>
       <h2 className="mb-3 text-[18px] font-semibold">Payments received</h2>
       {payments.length ? (
-        <ul className={`${box} mb-6 divide-y divide-ink/10`}>{payments.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-[14px]"><span>{day(p.paidOn)} · {p.method}{p.note && ` · ${p.note}`}</span><span className="flex gap-4"><span className="tabular-nums">{Rs(p.amount)}</span>{level >= 3 && <button type="button" disabled={busy} onClick={() => undo(p.id)} className="text-soft hover:text-red-500">Remove</button>}</span></li>)}</ul>
+        <ul className={`${box} mb-6 divide-y divide-ink/10`}>{payments.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-[14px]"><span>{day(p.paidOn)} · {p.method}{p.note && ` · ${p.note}`}</span><span className="flex gap-4"><span className="tabular-nums">{Rs(p.amount)}</span>{p.receipt ? <a href={`/office/pdf/receipt?id=${p.id}`} className="text-label underline underline-offset-4">Receipt</a> : level >= 2 && <button type="button" disabled={busy} onClick={async () => { const r = await call(() => addReceipt(p.id)); if (!r.ok) return setError(r.error); router.refresh(); }} className="text-soft hover:text-label">Make receipt</button>}{level >= 3 && <button type="button" disabled={busy} onClick={() => undo(p.id)} className="text-soft hover:text-red-500">Remove</button>}</span></li>)}</ul>
       ) : <p className="mb-6 text-soft">Nothing received yet.</p>}
       {i.cancelled !== null ? <p className="text-[14px] text-soft">Cancelled: {i.cancelled}</p> : (
         <>

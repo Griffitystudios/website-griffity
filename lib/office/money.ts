@@ -9,12 +9,12 @@ import { getSetting, vatOn } from "./settings";
 
 // Money is kept in paisa (whole numbers). VAT is 13% in Nepal.
 export const VAT_RATE = 0.13;
-export type Line = { description: string; qty: number; rate: number; amount: number };
-export type Invoice = { id: number; number: string; date: string; due: string; client: string; clientId: number; department: string; departmentId: number; subtotal: number; vat: number; total: number; vatOn: boolean; paid: number; cancelled: string | null; by: string; byId: number };
+export type Line = { description: string; /** Small text under it */ detail?: string; qty: number; rate: number; amount: number };
+export type Invoice = { id: number; number: string; date: string; due: string; client: string; clientId: number; department: string; departmentId: number; subtotal: number; discount: number; vat: number; total: number; vatOn: boolean; paid: number; cancelled: string | null; by: string; byId: number };
 type InvoiceRow = Omit<Invoice, "vatOn"> & { vatOn: number };
 export type Vendor = { id: number; name: string; contact: string; email: string; phone: string; address: string; pan: string; notes: string; bills: number };
 export type Bill = { id: number; vendor: string; vendorId: number; department: string; departmentId: number; date: string; due: string; billNo: string; description: string; amount: number; vat: number; paid: number; by: string; byId: number };
-export type Payment = { id: number; amount: number; paidOn: string; method: string; note: string; by: string };
+export type Payment = { id: number; /** Its number in the register, empty for payments from before receipts */ receipt: string | null; amount: number; paidOn: string; method: string; note: string; by: string };
 
 const text = (value: unknown, label: string, max: number) => {
   const clean = String(value ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
@@ -37,15 +37,11 @@ const mine = (user: User, department: number) => seeAll(user) || user.department
 
 // ----- Invoices to clients -----
 
-export type InvoiceInput = { client: number; date: string; due?: string; lines: { description: string; qty: string | number; rate: string | number }[] };
+export type LineInput = { description: string; detail?: string; qty: string | number; rate: string | number };
+export type InvoiceInput = { client: number; date: string; due?: string; lines: LineInput[]; discount?: string | number; quote?: number | null };
 
-export function makeInvoice(user: User, input: InvoiceInput): { id: number; number: string } {
-  if (levelOf(user, "money") < 1) throw new Problem("Your role does not allow this.");
-  const client = one<{ id: number; name: string; departmentId: number }>("SELECT id, name, department_id AS departmentId FROM clients WHERE id = ?", Number(input.client));
-  if (!client || !mine(user, client.departmentId)) throw new Problem(client ? "Make invoices for clients in your own department." : "Choose a client.");
-  const date = day(input.date, "Invoice date", true);
-  const due = day(input.due, "Due date");
-  if (due && due < date) throw new Problem("The due date is before the invoice date.");
+/** Lines, discount and VAT, the same way for invoices and quotations */
+export function addUp(input: { lines: LineInput[]; discount?: string | number }, date: string) {
   const rows = Array.isArray(input.lines) ? input.lines : [];
   if (rows.length < 1 || rows.length > 20) throw new Problem("Add between one and twenty lines.");
   const lines: Line[] = rows.map((r) => {
@@ -53,19 +49,38 @@ export function makeInvoice(user: User, input: InvoiceInput): { id: number; numb
     if (description.length < 2) throw new Problem("Write what each line is for.");
     const qty = number(r.qty, "Quantity", 0.01, 100000);
     const rate = paisa(r.rate, "Rate");
-    return { description, qty, rate, amount: Math.round(qty * rate) };
+    return { description, detail: text(r.detail, "Details", 200), qty, rate, amount: Math.round(qty * rate) };
   });
   const subtotal = lines.reduce((sum, l) => sum + l.amount, 0);
-  if (subtotal <= 0) throw new Problem("The invoice total must be more than zero.");
+  const discount = input.discount ? paisa(input.discount, "Discount") : 0;
+  if (subtotal - discount <= 0) throw new Problem("The total must be more than zero.");
   const on = vatOn(date);
-  const vat = on ? Math.round(subtotal * VAT_RATE) : 0;
-  const total = subtotal + vat;
+  const vat = on ? Math.round((subtotal - discount) * VAT_RATE) : 0;
+  return { lines, subtotal, discount, on, vat, total: subtotal - discount + vat };
+}
+/** The client, when this person may make papers for them */
+export function clientFor(user: User, id: number) {
+  if (levelOf(user, "money") < 1) throw new Problem("Your role does not allow this.");
+  const client = one<{ id: number; name: string; departmentId: number }>("SELECT id, name, department_id AS departmentId FROM clients WHERE id = ?", Number(id));
+  if (!client || !mine(user, client.departmentId)) throw new Problem(client ? "Choose a client of your own department." : "Choose a client.");
+  return client;
+}
+export { day as dayField, text as textField, mine as ownDepartment };
+
+export function makeInvoice(user: User, input: InvoiceInput): { id: number; number: string } {
+  const client = clientFor(user, input.client);
+  const date = day(input.date, "Invoice date", true);
+  const due = day(input.due, "Due date");
+  if (due && due < date) throw new Problem("The due date is before the invoice date.");
+  const { lines, subtotal, discount, on, vat, total } = addUp(input, date);
+  const quote = input.quote ? (one<{ id: number }>("SELECT reference_id AS id FROM quotes WHERE reference_id = ? AND client_id = ?", Number(input.quote), client.id)?.id ?? null) : null;
   const made = makeReference(user, { department: client.departmentId, type: "INV", date, title: `${on ? "Tax invoice" : "Invoice"} for ${client.name}`.slice(0, 200), recipient: client.name, note: "" }, true);
-  run("INSERT INTO invoices (reference_id, client_id, due, lines, subtotal, vat, total, vat_on, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", made.id, client.id, due, JSON.stringify(lines), subtotal, vat, total, on ? 1 : 0, user.name, user.id, Date.now());
+  run("INSERT INTO invoices (reference_id, client_id, due, lines, subtotal, discount, vat, total, vat_on, quote_id, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", made.id, client.id, due, JSON.stringify(lines), subtotal, discount, vat, total, on ? 1 : 0, quote, user.name, user.id, Date.now());
+  if (quote) run("UPDATE quotes SET answer = 'accepted' WHERE reference_id = ?", quote);
   return { id: made.id, number: made.number };
 }
 
-const invoiceSelect = "SELECT r.id, r.number, r.date, i.due, c.name AS client, c.id AS clientId, d.name AS department, r.department_id AS departmentId, i.subtotal, i.vat, i.total, i.vat_on AS vatOn, (SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.invoice_ref = r.id) AS paid, r.cancelled, r.by, r.by_id AS byId FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id JOIN clients c ON c.id = i.client_id JOIN departments d ON d.id = r.department_id";
+const invoiceSelect = "SELECT r.id, r.number, r.date, i.due, c.name AS client, c.id AS clientId, d.name AS department, r.department_id AS departmentId, i.subtotal, i.discount, i.vat, i.total, i.vat_on AS vatOn, (SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.invoice_ref = r.id) AS paid, r.cancelled, r.by, r.by_id AS byId FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id JOIN clients c ON c.id = i.client_id JOIN departments d ON d.id = r.department_id";
 
 export function listInvoices(user: User): Invoice[] {
   if (levelOf(user, "money") < 1) return [];
@@ -77,7 +92,7 @@ export function getInvoice(user: User, id: number) {
   const row = one<InvoiceRow>(`${invoiceSelect} WHERE r.id = ?`, id);
   if (!row || !mine(user, row.departmentId)) return null;
   const lines = JSON.parse(one<{ lines: string }>("SELECT lines FROM invoices WHERE reference_id = ?", id)!.lines) as Line[];
-  const payments = all<Payment>("SELECT id, amount, paid_on AS paidOn, method, note, by FROM payments WHERE direction = 'in' AND invoice_ref = ? ORDER BY paid_on, id", id);
+  const payments = all<Payment>("SELECT p.id, p.amount, p.paid_on AS paidOn, p.method, p.note, p.by, r.number AS receipt FROM payments p LEFT JOIN reference_numbers r ON r.id = p.receipt_id WHERE p.direction = 'in' AND p.invoice_ref = ? ORDER BY p.paid_on, p.id", id);
   const client = one<{ address: string; pan: string; contact: string }>("SELECT address, pan, contact FROM clients WHERE id = ?", row.clientId)!;
   return { invoice: { ...row, vatOn: row.vatOn === 1 }, lines, payments, client, paper: getSetting("paper"), vat: getSetting("vat") };
 }
@@ -112,8 +127,9 @@ function recordPayment(user: User, direction: "in" | "out", target: { invoice?: 
       if (found.invoice.cancelled !== null) throw new Problem("This invoice is cancelled.");
       const balance = found.invoice.total - found.invoice.paid;
       if (amount > balance) throw new Problem(`The balance is only ${(balance / 100).toLocaleString("en-IN")}. Write a smaller amount.`);
-      run("INSERT INTO payments (direction, invoice_ref, amount, paid_on, method, note, by, by_id, at) VALUES ('in', ?, ?, ?, ?, ?, ?, ?, ?)", target.invoice!, amount, paidOn, method, note, user.name, user.id, Date.now());
+      const id = Number(run("INSERT INTO payments (direction, invoice_ref, amount, paid_on, method, note, by, by_id, at) VALUES ('in', ?, ?, ?, ?, ?, ?, ?, ?)", target.invoice!, amount, paidOn, method, note, user.name, user.id, Date.now()).lastInsertRowid);
       log(user.name, `Received ${amount / 100} for ${found.invoice.number}`);
+      return id;
     } else {
       const bill = getBill(user, target.bill!);
       if (!bill) throw new Problem("This bill was not found.");
@@ -121,13 +137,33 @@ function recordPayment(user: User, direction: "in" | "out", target: { invoice?: 
       if (amount > balance) throw new Problem(`The balance is only ${(balance / 100).toLocaleString("en-IN")}. Write a smaller amount.`);
       run("INSERT INTO payments (direction, bill_id, amount, paid_on, method, note, by, by_id, at) VALUES ('out', ?, ?, ?, ?, ?, ?, ?, ?)", target.bill!, amount, paidOn, method, note, user.name, user.id, Date.now());
       log(user.name, `Paid ${amount / 100} for the bill from ${bill.vendor}`);
+      return 0;
     }
   });
 }
 export const receivePayment = (user: User, invoice: number, input: PaymentInput) => {
   if (levelOf(user, "money") < 2) throw new Problem("Only people who record payments can do this.");
-  recordPayment(user, "in", { invoice }, input);
+  makeReceipt(user, recordPayment(user, "in", { invoice }, input));
 };
+/** A receipt has its own number, like every paper that leaves the office */
+export function makeReceipt(user: User, id: number) {
+  if (levelOf(user, "money") < 2) throw new Problem("Only people who record payments can do this.");
+  const p = one<{ invoice_ref: number; paid_on: string; receipt_id: number | null }>("SELECT invoice_ref, paid_on, receipt_id FROM payments WHERE id = ? AND direction = 'in'", id);
+  const found = p && getInvoice(user, p.invoice_ref);
+  if (!found) throw new Problem("This payment was not found.");
+  if (p.receipt_id) return;
+  const made = makeReference(user, { department: found.invoice.departmentId, type: "REC", date: p.paid_on, title: `Receipt for ${found.invoice.number}`, recipient: found.invoice.client, note: "" }, true);
+  run("UPDATE payments SET receipt_id = ? WHERE id = ? AND receipt_id IS NULL", made.id, id);
+}
+/** One payment with everything that is printed on its receipt */
+export function getReceipt(user: User, id: number) {
+  const p = one<{ invoice_ref: number; receipt_id: number | null }>("SELECT invoice_ref, receipt_id FROM payments WHERE id = ? AND direction = 'in'", id);
+  const found = p?.receipt_id ? getInvoice(user, p.invoice_ref) : null;
+  if (!found) return null;
+  const at = found.payments.findIndex((x) => x.id === id);
+  // What was paid until this payment, so an old receipt never changes
+  return { ...found, payment: found.payments[at], paidUntil: found.payments.slice(0, at + 1).reduce((t, x) => t + x.amount, 0) };
+}
 export const payBill = (user: User, bill: number, input: PaymentInput) => {
   if (levelOf(user, "money") < 2) throw new Problem("Only people who record payments can pay bills.");
   recordPayment(user, "out", { bill }, input);
@@ -138,11 +174,12 @@ export function removePayment(user: User, id: number, reason: string) {
   if (levelOf(user, "money") < 3) throw new Problem("Your role does not allow this.");
   const why = text(reason, "Reason", 200);
   if (!why) throw new Problem("Write why the payment is removed.");
-  const found = one<{ amount: number; invoice_ref: number | null; bill_id: number | null }>("SELECT amount, invoice_ref, bill_id FROM payments WHERE id = ?", id);
+  const found = one<{ amount: number; invoice_ref: number | null; bill_id: number | null; receipt_id: number | null }>("SELECT amount, invoice_ref, bill_id, receipt_id FROM payments WHERE id = ?", id);
   if (!found) throw new Problem("This payment was not found.");
   const of = found.invoice_ref ? getInvoice(user, found.invoice_ref)?.invoice.number : getBill(user, found.bill_id!)?.vendor;
   if (!of) throw new Problem("This payment was not found.");
   run("DELETE FROM payments WHERE id = ?", id);
+  if (found.receipt_id) run("UPDATE reference_numbers SET cancelled = ? WHERE id = ? AND cancelled IS NULL", why, found.receipt_id);
   log(user.name, `Removed a payment of ${found.amount / 100} for ${of}: ${why}`);
 }
 

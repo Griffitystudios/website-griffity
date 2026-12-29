@@ -14,7 +14,8 @@ import { cancelReference, changeReference, makeReference, previewReference, type
 import { cancelLetter, makeLetter, type LetterInput } from "@/lib/office/letters";
 import { removeClient, saveClient, type ClientInput } from "@/lib/office/work";
 import { address } from "@/lib/office/address";
-import { cancelInvoice, makeBill, makeInvoice, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type VendorInput } from "@/lib/office/money";
+import { cancelInvoice, makeBill, makeInvoice, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type VendorInput } from "@/lib/office/money";
+import { answerQuote, cancelQuote, makeQuote, type QuoteInput } from "@/lib/office/quotes";
 import { addCheck, addComment, askClient, giveProject, leaveProject, moveTask, removeComment, removeFile, removeMilestone, removeProject, removeTask, saveMilestone, saveProject, saveTask, setCheck, shareProjectFile, taskMore, type MilestoneInput, type ProjectInput, type TaskInput } from "@/lib/office/projects";
 import { markSeen } from "@/lib/office/notices";
 import { answerMeeting, removeMeeting, saveMeeting, writeDecided, type MeetingInput } from "@/lib/office/calendar";
@@ -435,6 +436,18 @@ export async function payInvoice(id: number, input: PaymentInput) {
 }
 export async function dropPayment(id: number, reason: string) {
   return safely(async () => { removePayment(await mustBeAllowed("money", 3), Number(id), String(reason ?? "")); return true; });
+}
+export async function addReceipt(id: number) {
+  return safely(async () => makeReceipt(await mustBeAllowed("money", 2), Number(id)));
+}
+export async function newQuote(input: QuoteInput) {
+  return safely(async () => makeQuote(await mustBeAllowed("money"), input));
+}
+export async function setQuoteAnswer(id: number, answer: string) {
+  return safely(async () => answerQuote(await mustBeAllowed("money"), Number(id), String(answer)));
+}
+export async function stopQuote(id: number, reason: string) {
+  return safely(async () => cancelQuote(await mustBeAllowed("money"), Number(id), reason));
 }
 export async function stopInvoice(id: number, reason: string) {
   return safely(async () => { cancelInvoice(await mustBeAllowed("money"), Number(id), reason); return true; });

@@ -69,7 +69,11 @@ CREATE TABLE IF NOT EXISTS punches (serial TEXT NOT NULL, pin TEXT NOT NULL, day
   addColumn(open, "staff", "left_on", "TEXT NOT NULL DEFAULT ''");
   addColumn(open, "departments", "head_id", "INTEGER");
   // Kept on every start, so databases from earlier versions get the newer kinds of paper too
-  open.exec("INSERT OR IGNORE INTO reference_types (code, name) VALUES ('OFF', 'Offer letter'), ('EXP', 'Experience letter'), ('CON', 'Contract'), ('LET', 'Letter'), ('INV', 'Invoice');");
+  open.exec("INSERT OR IGNORE INTO reference_types (code, name) VALUES ('OFF', 'Offer letter'), ('EXP', 'Experience letter'), ('CON', 'Contract'), ('LET', 'Letter'), ('INV', 'Invoice'), ('QUO', 'Quotation'), ('REC', 'Receipt');");
+  addColumn(open, "invoices", "discount", "INTEGER NOT NULL DEFAULT 0");
+  addColumn(open, "invoices", "quote_id", "INTEGER"); // the quotation it was made from
+  addColumn(open, "payments", "receipt_id", "INTEGER"); // its number in the register
+  open.exec("CREATE TABLE IF NOT EXISTS quotes (reference_id INTEGER PRIMARY KEY REFERENCES reference_numbers(id), client_id INTEGER NOT NULL REFERENCES clients(id), until TEXT NOT NULL DEFAULT '', lines TEXT NOT NULL, discount INTEGER NOT NULL DEFAULT 0, subtotal INTEGER NOT NULL, vat INTEGER NOT NULL, total INTEGER NOT NULL, vat_on INTEGER NOT NULL, plan TEXT NOT NULL DEFAULT '[]', notes TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL DEFAULT '', by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);");
   const { user_version } = open.prepare("PRAGMA user_version").get() as { user_version: number };
   if (user_version < 1) {
     open.exec(`

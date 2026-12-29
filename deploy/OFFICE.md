@@ -133,9 +133,19 @@ location /iclock/ {
 
 The door screen and phones also meet the test site's password, once each.
 
-## PDF files
+## Papers (PDF)
 
-Invoices, client statements, bills, projects, attendance, leave, payroll, payslips, letters, reference numbers and reports each have a PDF button. A PDF holds only what the person can already see on the screen. The fonts are in `app/fonts/pdf`.
+Invoice, tax invoice, quotation, receipt and payslip are drawn after the frames in Figma, with the same measurements (`lib/office/pdf.ts`). Reports, letters, statements and lists use the same header, title and footer. The screen and the print are the PDF itself, so they never differ.
+
+- The bank details and PAN come from **Settings**, the name at the signature from **Payroll rules**. Without that name, the person who made the paper is printed.
+- The awards in the footer come from the website's Awards.
+- A PDF holds only what the person can already see on the screen.
+
+## Quotations and receipts
+
+- **Quotations** take their number from the register (type QUO). "Make invoice from it" fills in the invoice form.
+- Every recorded payment gets a receipt number (type REC). For older payments, press "Make receipt". Removing a payment cancels its receipt number.
+- The discount is taken off before VAT.
 
 ## Invoices, bills and vendors
 

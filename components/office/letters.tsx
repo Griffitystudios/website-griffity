@@ -87,7 +87,7 @@ export default function Letters({ list, templates, department, me, level, today 
             ))}
           </div>
           {error && <Message text={error} bad />}
-          {made && <p className="text-[14px]">Made {made.number}. <Link href={`/office/letter/${made.id}`} className="text-label underline underline-offset-4">Open and print the letter</Link></p>}
+          {made && <p className="text-[14px]">Made {made.number}. <a href={`/office/pdf/letter?id=${made.id}`} className="text-label underline underline-offset-4">Open and print the letter</a></p>}
           <div><button type="submit" disabled={busy} className={gold}>{busy ? "Making…" : "Make letter"}</button></div>
         </form>
       )}
@@ -98,7 +98,7 @@ export default function Letters({ list, templates, department, me, level, today 
             return (
               <li key={l.id} className="px-5 py-3.5">
                 <div className="grid gap-x-6 gap-y-1 md:grid-cols-[230px_minmax(0,1fr)_150px] md:items-center">
-                  <Link href={`/office/letter/${l.id}`} className={`font-medium tabular-nums hover:text-label [overflow-wrap:anywhere] ${l.cancelled !== null ? "text-soft line-through" : ""}`}>{l.number}</Link>
+                  <a href={`/office/pdf/letter?id=${l.id}`} className={`font-medium tabular-nums hover:text-label [overflow-wrap:anywhere] ${l.cancelled !== null ? "text-soft line-through" : ""}`}>{l.number}</a>
                   <span className="min-w-0"><span className="block [overflow-wrap:anywhere]">{l.title}</span><span className="block text-[13px] text-soft">{l.cancelled !== null ? `Cancelled: ${l.cancelled}` : l.department}</span></span>
                   <span className="text-[13px] text-soft md:text-right">{day(l.date)}<span className="md:block">{l.by}</span></span>
                 </div>

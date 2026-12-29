@@ -69,6 +69,7 @@ export function removeClient(user: User, id: number) {
   const found = getClient(user, id);
   if (!found) throw new Problem("This client was not found.");
   if (found.projects > 0) throw new Problem("This client has projects. Remove them first.");
+  if (one("SELECT 1 FROM quotes WHERE client_id = ? LIMIT 1", id)) throw new Problem("This client has quotations, so it stays on record.");
   if (one("SELECT 1 FROM invoices WHERE client_id = ? LIMIT 1", id)) throw new Problem("This client has invoices, so it stays on record.");
   if (one("SELECT 1 FROM portal_accounts WHERE client_id = ? LIMIT 1", id)) throw new Problem("This client has a portal login. Turn it off first; the client stays on record.");
   run("DELETE FROM clients WHERE id = ?", id);
