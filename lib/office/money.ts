@@ -18,7 +18,7 @@ export type Invoice = { id: number; number: string; date: string; due: string; c
 type InvoiceRow = Omit<Invoice, "vatOn"> & { vatOn: number };
 export type Vendor = { id: number; name: string; contact: string; email: string; phone: string; address: string; pan: string; notes: string; bills: number };
 export type Bill = { id: number; vendor: string; vendorId: number; department: string; departmentId: number; date: string; due: string; billNo: string; description: string; amount: number; vat: number; paid: number; by: string; byId: number };
-export type Payment = { id: number; /** Its number in the register, empty for payments from before receipts */ receipt: string | null; /** Everything that counts: what arrived, TDS, bank fee and the rest */ amount: number; tds: number; fee: number; other: number; otherName: string; /** What the bank gave in rupees, for other currencies */ npr: number | null; paidOn: string; method: string; note: string; by: string };
+export type Payment = { receiptId: number | null; id: number; /** Its number in the register, empty for payments from before receipts */ receipt: string | null; /** Everything that counts: what arrived, TDS, bank fee and the rest */ amount: number; tds: number; fee: number; other: number; otherName: string; /** What the bank gave in rupees, for other currencies */ npr: number | null; paidOn: string; method: string; note: string; by: string };
 
 const text = (value: unknown, label: string, max: number) => {
   const clean = String(value ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
@@ -131,7 +131,7 @@ export function getInvoice(user: User, id: number) {
   if (!row || !mine(user, row.departmentId)) return null;
   const more = one<{ lines: string; bank: string }>("SELECT lines, bank FROM invoices WHERE reference_id = ?", id)!;
   const lines = JSON.parse(more.lines) as Line[];
-  const payments = all<Payment>("SELECT p.id, p.amount, p.tds, p.fee, p.other, p.other_name AS otherName, p.npr, p.paid_on AS paidOn, p.method, p.note, p.by, r.number AS receipt FROM payments p LEFT JOIN reference_numbers r ON r.id = p.receipt_id WHERE p.direction = 'in' AND p.invoice_ref = ? ORDER BY p.paid_on, p.id", id);
+  const payments = all<Payment>("SELECT p.id, p.amount, p.tds, p.fee, p.other, p.other_name AS otherName, p.npr, p.paid_on AS paidOn, p.method, p.note, p.by, p.receipt_id AS receiptId, r.number AS receipt FROM payments p LEFT JOIN reference_numbers r ON r.id = p.receipt_id WHERE p.direction = 'in' AND p.invoice_ref = ? ORDER BY p.paid_on, p.id", id);
   const client = one<{ address: string; pan: string; contact: string; email: string; phone: string; tds: string }>("SELECT address, pan, contact, email, phone, tds FROM clients WHERE id = ?", row.clientId)!;
   return { invoice: { ...row, vatOn: row.vatOn === 1 }, lines, payments, dues: duesOf(id), client, bank: invoiceBank(more.bank), paper: getSetting("paper"), vat: getSetting("vat") };
 }

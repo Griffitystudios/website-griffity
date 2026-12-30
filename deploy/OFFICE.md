@@ -53,6 +53,12 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - A month goes from draft to approved (numbers are locked) to paid (payslips become visible to staff).
 - The income tax table, SSF percent and pay day are under **Payroll rules**. The table is for 2083/84 and must be changed when the government changes it.
 
+## Signatures and the code on papers
+
+- Invoices, receipts and quotations say "Made by Griffity's System. No signature needed." and carry a QR code. It opens `/check/…` on the website: is the paper real, its number, date and amount, and the last four digits of the bank account.
+- Everyone adds their own signature under **My account** and can only sign with that one. A changed signature stays on the papers that were signed with it.
+- The code has the address of the website it was made on (`SITE_URL`), so papers from the test website open the test website.
+
 ## Good to know
 
 - `content/start/` and `articles/` only fill an empty database on the first start. After that, change content in the panel, not in the code.

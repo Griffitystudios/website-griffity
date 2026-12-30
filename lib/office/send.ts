@@ -12,11 +12,12 @@ import { invoiceFor, receiptFor } from "./papers";
 import { fileName, makePdf } from "./pdf";
 import { receiptSubject, receiptText } from "./send-words";
 import { getSetting } from "./settings";
+import { hasSignature, signPaper } from "./sign";
 
 // Invoices and receipts on their way to the client.
 
-export type SendInput = { key: string; sender: number; bank: number; to: string; subject: string; body: string; dues: number[] };
-export type ChatInput = { key: string; bank: number; phone: string; body: string; dues: number[] };
+export type SendInput = { key: string; sender: number; bank: number; to: string; subject: string; body: string; dues: number[]; sign?: boolean };
+export type ChatInput = { key: string; bank: number; phone: string; body: string; dues: number[]; sign?: boolean };
 export type Sent = { id: number; payment: number | null; way: "email" | "whatsapp"; sender: string; to: string; state: State; problem: string; by: string; at: number };
 
 const oneLine = (value: unknown) => String(value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
@@ -51,6 +52,7 @@ export async function sendInvoice(user: User, id: number, input: SendInput) {
   if (!sendersFor(user).some((s) => s.id === Number(input.sender))) throw new Problem("Choose the address it is sent from.");
   setDues(user, id, input.dues);
   chooseBank(id, Number(input.bank));
+  if (input.sign === true) signPaper(user, id);
   const made = invoiceFor(user, id)!;
   const result = await sendFrom(user, Number(input.sender), { key: String(input.key), invoice: id, to, subject, body, file: { filename: fileName(made.name), content: await makePdf(made.document) } });
   if (result.state === "sent") log(user.name, `Emailed the invoice ${found.invoice.number} to ${to.join(", ")}`);
@@ -66,6 +68,7 @@ export function openChat(user: User, id: number, input: ChatInput): string {
   if (!/^[\w-]{10,60}$/.test(String(input.key))) throw new Problem("Reload the page and try again.");
   setDues(user, id, input.dues);
   chooseBank(id, Number(input.bank));
+  if (input.sign === true) signPaper(user, id);
   const link = `${address()}/share/paper/${linkFor(id)}`;
   if (!one("SELECT 1 FROM mails WHERE key = ?", input.key)) {
     run("INSERT INTO mails (key, invoice_ref, way, recipient, body, state, by, by_id, at) VALUES (?, ?, 'whatsapp', ?, ?, 'opened', ?, ?, ?)", input.key, id, `+${phone}`, body, user.name, user.id, Date.now());
@@ -115,6 +118,6 @@ export const listSent = (invoice: number) => all<Sent>("SELECT m.id, COALESCE(o.
 export const sendOptions = (user: User) => ({
   senders: sendersFor(user).map(({ id, address }) => ({ id, address })),
   last: one<{ sender_id: number }>("SELECT sender_id FROM mails WHERE by_id = ? AND payment_id IS NULL AND way = 'email' ORDER BY id DESC LIMIT 1", user.id)?.sender_id ?? null,
-  banks: activeBanks(), bcc: user.admin ? getSetting("mail").bcc : "", receipts: receiptSender()?.address ?? "", test: process.env.NEXT_PUBLIC_SITE_ENV === "test",
+  banks: activeBanks(), bcc: user.admin ? getSetting("mail").bcc : "", receipts: receiptSender()?.address ?? "", signature: hasSignature(user), test: process.env.NEXT_PUBLIC_SITE_ENV === "test",
 });
 export type SendOptions = ReturnType<typeof sendOptions>;

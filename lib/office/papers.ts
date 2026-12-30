@@ -15,6 +15,7 @@ import { getHistory, getProject, listMilestones, listProjects, projectTasks } fr
 import { listReferences, today } from "./references";
 import { lettersByKind, moneyByMonth, outstanding, payrollByMonth, projectsByStatus } from "./reports";
 import { getSetting } from "./settings";
+import { proofOf } from "./sign";
 import { goodMonth, listLeaves, myMonth, powers, teamMonth, type MonthOf } from "./team";
 import { getClient } from "./work";
 
@@ -41,7 +42,7 @@ const sums = (i: { subtotal: number; discount: number; vat: number; vatOn: boole
   return [["Subtotal", m(i.subtotal)], ...(i.discount ? [[`Discount${i.off && ` ${i.off}%`}`, `− ${m(i.discount)}`] as [string, string]] : []), ...(i.vatOn ? [["Taxable amount", m(i.subtotal - i.discount)], [`VAT ${Math.round(VAT_RATE * 100)}%`, m(i.vat)]] as [string, string][] : [])];
 };
 
-type InvoiceData = ClientData & { number: string; date: string; due: string; vatOn: boolean; lines: LineData[]; subtotal: number; discount: number; vat: number; total: number; paid: number; by: string; bank: Bank | null; currency: string; off: string; cancelled?: string | null; /** Older invoices that are asked for again */ dues: { number: string; balance: number }[] };
+type InvoiceData = ClientData & { id: number; /** Shows how it looks with this signature */ as?: User; number: string; date: string; due: string; vatOn: boolean; lines: LineData[]; subtotal: number; discount: number; vat: number; total: number; paid: number; by: string; bank: Bank | null; currency: string; off: string; cancelled?: string | null; /** Older invoices that are asked for again */ dues: { number: string; balance: number }[] };
 function invoicePaper(i: InvoiceData): Made {
   const Rs = (value: number) => cash(value, i.currency);
   const title = i.vatOn ? "Tax Invoice" : "Invoice";
@@ -54,7 +55,7 @@ function invoicePaper(i: InvoiceData): Made {
     facts: { who: "Billed to", ...who(i), rest: [["Invoice no", i.number], ["Date", date(i.date)], ...(i.due ? [["Pay before", date(i.due)] as [string, string]] : [])] },
     items: items(i.lines, i.currency), words: spoken(i.total, i.currency), sums: sums(i), total: Rs(i.total), after: i.paid ? [["Paid so far", money(i.paid, i.currency)], ["Still to pay", Rs(left)]] : undefined,
     dues: dues.length ? { rows: dues.map((d) => [`Past due, ${d.number}`, money(d.balance, i.currency)]), total: Rs(all) } : undefined,
-    bank: i.bank ? ([["Name", i.bank.holder], ["Account", i.bank.account], ["Bank", [i.bank.bank, i.bank.branch].filter(Boolean).join(", ")], ["Location", i.bank.place], ["SWIFT", [i.bank.swift, i.bank.swiftLong].filter(Boolean).join(" or ")]] as [string, string][]).filter(([, v]) => v) : [], signer: signer(i.by),
+    bank: i.bank ? ([["Name", i.bank.holder], ["Account", i.bank.account], ["Bank", [i.bank.bank, i.bank.branch].filter(Boolean).join(", ")], ["Location", i.bank.place], ["SWIFT", [i.bank.swift, i.bank.swiftLong].filter(Boolean).join(" or ")]] as [string, string][]).filter(([, v]) => v) : [], proof: proofOf(i.id, i.as),
   } };
 }
 function quotePaper(user: User, id: number): Made {
@@ -63,7 +64,7 @@ function quotePaper(user: User, id: number): Made {
   const q = f.quote;
   return { name: `Quotation ${q.number}`, document: { kind: "bill", title: "Quotation", amount: ["Total", cash(q.total, q.currency)], stamp: q.cancelled ? `Cancelled: ${q.cancelled}` : undefined,
     facts: { who: "Prepared for", ...who({ ...f.client, client: q.client }), rest: [["Quotation no", q.number], ["Date", date(q.date)], ...(q.until ? [["Valid until", date(q.until)] as [string, string]] : [])] },
-    items: items(q.lines, q.currency), words: spoken(q.total, q.currency), sums: sums(q), total: cash(q.total, q.currency), plan: q.plan.map((p) => [`${p.share}%`, p.when]), notes: [...q.notes.split("\n").filter(Boolean), q.vatOn ? "VAT is included." : "VAT is not charged."], accept: true, signer: signer(q.by) } };
+    items: items(q.lines, q.currency), words: spoken(q.total, q.currency), sums: sums(q), total: cash(q.total, q.currency), plan: q.plan.map((p) => [`${p.share}%`, p.when]), notes: [...q.notes.split("\n").filter(Boolean), q.vatOn ? "VAT is included." : "VAT is not charged."], accept: true, proof: proofOf(q.id) } };
 }
 function receiptPaper(user: User, id: number): Made {
   const f = getReceipt(user, id);
@@ -75,7 +76,7 @@ function receiptPaper(user: User, id: number): Made {
   return { name: `Receipt ${p.receipt}`, document: { kind: "receipt", title: "Receipt", amount: ["Amount received", Rs(received)],
     facts: { who: "Received from", ...who({ ...f.client, client: i.client, contact: "", pan: "" }), rest: [["Receipt no", p.receipt!], ["Date", date(p.paidOn)], ["Paid by", p.method, p.note]] },
     about: f.covers.length > 1 ? [["For", `${f.covers.length} invoices`], ["Paid now", Rs(p.amount)], ["Still to pay", Rs(f.left)]] : [["For invoice", i.number], ["Invoice total", Rs(i.total)], ["Paid so far", Rs(f.covers[0].paidUntil)], ["Still to pay", Rs(f.left)]],
-    list: f.covers.length > 1 ? f.covers.map((c) => [c.number, money(c.total, i.currency), money(c.now, i.currency), money(c.left, i.currency)]) : undefined, parts: parts.length ? [["Received", Rs(received)], ...parts.map(([k, v]): [string, string] => [k, Rs(v)]), ["Together", Rs(p.amount)]] : [], words: spoken(received, i.currency), signer: signer(p.by) } };
+    list: f.covers.length > 1 ? f.covers.map((c) => [c.number, money(c.total, i.currency), money(c.now, i.currency), money(c.left, i.currency)]) : undefined, parts: parts.length ? [["Received", Rs(received)], ...parts.map(([k, v]): [string, string] => [k, Rs(v)]), ["Together", Rs(p.amount)]] : [], words: spoken(received, i.currency), proof: proofOf(p.receiptId!) } };
 }
 
 // ----- What a client owes -----
@@ -144,7 +145,7 @@ export function officePaper(user: User, what: string, q: URLSearchParams): Made 
 
   if (what === "invoice" && ranks("money")) {
     const f = getInvoice(user, id);
-    return f && invoicePaper({ ...f.invoice, contact: f.client.contact, address: f.client.address, pan: f.client.pan, dues: q.has("dues") ? openInvoices(user, f.invoice.clientId).filter((o) => o.id < id && o.currency === f.invoice.currency && q.get("dues")!.split(",").includes(String(o.id))) : f.dues, bank: activeBanks().find((b) => b.id === Number(q.get("bank"))) ?? f.bank, lines: f.lines });
+    return f && invoicePaper({ ...f.invoice, contact: f.client.contact, address: f.client.address, pan: f.client.pan, dues: q.has("dues") ? openInvoices(user, f.invoice.clientId).filter((o) => o.id < id && o.currency === f.invoice.currency && q.get("dues")!.split(",").includes(String(o.id))) : f.dues, bank: activeBanks().find((b) => b.id === Number(q.get("bank"))) ?? f.bank, lines: f.lines, as: q.has("sign") ? user : undefined });
   }
   if (what === "quotation" && ranks("money")) return quotePaper(user, id);
   if (what === "receipt" && ranks("money")) return receiptPaper(user, id);

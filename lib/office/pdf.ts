@@ -1,6 +1,7 @@
 import "server-only";
 import path from "node:path";
 import PDFDocument from "pdfkit";
+import QRCode from "qrcode";
 import { getAwards } from "@/lib/content";
 import { getSetting } from "./settings";
 
@@ -21,9 +22,11 @@ type Head = { title: string; amount?: [string, string]; /** Big and red, for pap
 /** Reports, letters and everything else with a free form */
 export type Sheet = Head & { kind: "sheet"; about?: string; wide?: boolean; facts?: [string, string][]; blocks: Block[]; note?: string };
 type Facts = { who: string; name: string; lines: string[]; rest: [string, string, string?][] };
+/** The code that shows the paper is real, and the signature when someone signed */
+export type Proof = { link: string; sign?: { name: string; day: string; picture: Buffer; width: number; height: number } };
 /** Invoice, tax invoice and quotation */
-export type Bill = Head & { kind: "bill"; facts: Facts; items: { name: string; detail: string; qty: string; rate: string; amount: string }[]; words: string; sums: [string, string][]; total: string; after?: [string, string][]; /** What is still open on older invoices, and everything together */ dues?: { rows: [string, string][]; total: string }; plan?: [string, string][]; notes?: string[]; bank?: [string, string][]; accept?: boolean; signer: string };
-export type Receipt = Head & { kind: "receipt"; facts: Facts; about: [string, string][]; /** When one payment is for more invoices: number, total, paid now, still to pay. The receipt is a whole page then. */ list?: string[][]; /** When TDS or a fee was taken off */ parts: [string, string][]; words: string; signer: string };
+export type Bill = Head & { kind: "bill"; facts: Facts; items: { name: string; detail: string; qty: string; rate: string; amount: string }[]; words: string; sums: [string, string][]; total: string; after?: [string, string][]; /** What is still open on older invoices, and everything together */ dues?: { rows: [string, string][]; total: string }; plan?: [string, string][]; notes?: string[]; bank?: [string, string][]; accept?: boolean; proof: Proof };
+export type Receipt = Head & { kind: "receipt"; facts: Facts; about: [string, string][]; /** When one payment is for more invoices: number, total, paid now, still to pay. The receipt is a whole page then. */ list?: string[][]; /** When TDS or a fee was taken off */ parts: [string, string][]; words: string; proof: Proof };
 export type Payslip = Head & { kind: "payslip"; facts: Facts; numbers: [string, string][]; earnings: [string, string][]; deductions: [string, string][]; earned: string; taken: string; net: string; words: string; extra?: string; signer: string };
 export type Document = Sheet | Bill | Receipt | Payslip;
 
@@ -96,6 +99,28 @@ export async function makePdf(d: Document): Promise<Buffer> {
   const label = (text: string, x: number, top: number, o: Look = {}) => put(text.toUpperCase(), x, top, 7.5, { w: 600, color: brown, gap: 0.03, ...o });
   const value = (text: string, x: number, top: number, width: number) => put(text, x, top, fit(text, width, 9.5, 6.5, { w: 500 }), { w: 500 });
   const sign = (name: string, about: string, x: number, top: number, w: number) => { rule(top, x, x + w, ink); put(name, x, top + 5.7, 9, { w: 500 }); put(about, x, top + 19.7, 8.5, { color: soft }); };
+
+  /** Bottom right: the code, and beside it either the signature or why there is none. `s` is the line, `up` the free space above it. */
+  function proof(p: Proof, about: string, s: number, up: number, size: number, low: number) {
+    const code = QRCode.create(p.link, { errorCorrectionLevel: "M" }).modules, step = size / code.size;
+    const x = right - size, top = s + low - size, w = 118, from = x - 12 - w;
+    for (let r = 0; r < code.size; r++) for (let c = 0; c < code.size; c++) if (code.get(r, c)) doc.rect(x + c * step, top + r * step, step + 0.03, step + 0.03);
+    doc.fillColor(ink).fill();
+    if (!p.sign) {
+      const say = (t: string, at: number, most: number, o: Look = {}) => { const f = fit(t, w + 20, most, 6, o); put(t, from - 20, at, f, { ...o, side: "right", width: w + 20 }); };
+      say("Made by Griffity's System.", top + size / 2 - 21, 9, { w: 500 });
+      say("No signature needed.", top + size / 2 - 7, 8.5, { color: soft });
+      say("Scan to see that it is real.", top + size / 2 + 6, 8.5, { color: soft });
+      return;
+    }
+    const { name, day, picture, width, height } = p.sign;
+    const k = Math.min((w - 6) / width, up / height);
+    doc.image(picture, from, s - height * k + 3, { width: width * k, height: height * k });
+    rule(s, from, from + w, ink);
+    put(name, from, s + 4, fit(name, w, 9, 6, { w: 500 }), { w: 500 });
+    put(about, from, s + 17, fit(about, w, 8, 6), { color: soft });
+    put(new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }), from, s + 28.5, 8, { color: soft });
+  }
 
   // ----- The same on every paper -----
   function header(top: number) {
@@ -199,8 +224,8 @@ export async function makePdf(d: Document): Promise<Buffer> {
     if (y > foot - 104) page();
     const s = foot - 58.8;
     if (b.bank?.length) { const top = s + 19.7 - 14 - b.bank.length * 17 + 2; label("How to pay", M, top); b.bank.forEach(([k, v], i) => { put(k, M, top + 14 + i * 17, 9, { color: soft }); put(v, 96, top + 14 + i * 17, fit(v, 270, 9, 6)); }); }
-    if (b.accept) { sign("Name and date:", "I accept this quotation", M, s, 210); sign(b.signer, `For ${paper.name}`, 343, s, 210); }
-    else sign(b.signer, `For ${paper.name}`, 383, s, 170);
+    if (b.accept) { sign("Name and date:", "I accept this quotation", M, s, 210); }
+    proof(b.proof, `For ${paper.name}`, s, 40, 56, 41);
   }
 
   function receipt(r: Receipt) {
@@ -213,7 +238,8 @@ export async function makePdf(d: Document): Promise<Buffer> {
     if (r.parts.length) { y += 40; rule(y); const w = full / r.parts.length; r.parts.forEach(([name, v], i) => { const x = M + i * w; put(name.toUpperCase(), x, y + 10.7, fit(name.toUpperCase(), w - 8, 7.5, 5, { w: 600, gap: 0.03 }), { w: 600, color: brown, gap: 0.03 }); value(v, x, y + 22.7, w - 8); }); }
     const words = wrap(r.words, 260, 9).slice(0, 2), top = 291.9 - (words.length - 1) * 9;
     label("In words", M, top); words.forEach((t, i) => put(t, M, top + 13 + i * 13, 9));
-    sign(r.signer, `Received for ${paper.name}`, 363, 286.2, 190);
+    // The rows for TDS and fees leave less room
+    proof(r.proof, `Received for ${paper.name}`, 288, r.parts.length ? 19 : 38, 50, 37.5);
   }
   /** For more than one invoice: a whole page with a table */
   function longReceipt(r: Receipt) {
@@ -230,7 +256,7 @@ export async function makePdf(d: Document): Promise<Buffer> {
     if (y > foot - 104) page();
     const s = foot - 58.8;
     label("In words", M, s - 4); wrap(r.words, 300, 9.5).slice(0, 3).forEach((t, i) => put(t, M, s + 9 + i * 14, 9.5));
-    sign(r.signer, `Received for ${paper.name}`, 383, s, 170);
+    proof(r.proof, `Received for ${paper.name}`, s, 40, 56, 41);
   }
 
   function payslip(p: Payslip) {

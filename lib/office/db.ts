@@ -85,6 +85,12 @@ CREATE TABLE IF NOT EXISTS paper_links (token TEXT PRIMARY KEY, invoice_ref INTE
   addColumn(open, "invoices", "bank", "TEXT NOT NULL DEFAULT ''"); // the account as it was when it was chosen
   // Older invoices that are asked for again on a newer one. Only the link is kept: what is still open is counted each time.
   open.exec("CREATE TABLE IF NOT EXISTS invoice_dues (invoice_ref INTEGER NOT NULL REFERENCES invoices(reference_id), old_ref INTEGER NOT NULL REFERENCES invoices(reference_id), PRIMARY KEY (invoice_ref, old_ref));");
+  // Signatures belong to one person. A changed one stays while a paper was signed with it. Every paper has a code that shows it is real.
+  open.exec(`
+CREATE TABLE IF NOT EXISTS signatures (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, picture BLOB NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, current INTEGER NOT NULL DEFAULT 1, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS signed (reference_id INTEGER PRIMARY KEY REFERENCES reference_numbers(id), signature_id INTEGER NOT NULL REFERENCES signatures(id), name TEXT NOT NULL, by_id INTEGER NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS checks (reference_id INTEGER PRIMARY KEY REFERENCES reference_numbers(id), code TEXT NOT NULL UNIQUE);
+`);
   // Emails written in the office. Attachments are in the private folder, and are removed after 90 days.
   open.exec(`
 CREATE TABLE IF NOT EXISTS emails (id INTEGER PRIMARY KEY, state TEXT NOT NULL DEFAULT 'draft', sender_id INTEGER, sender TEXT NOT NULL DEFAULT '', shared INTEGER NOT NULL DEFAULT 0, recipients TEXT NOT NULL DEFAULT '', cc TEXT NOT NULL DEFAULT '', own_copy TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT '', html TEXT NOT NULL DEFAULT '', words TEXT NOT NULL DEFAULT '', client_id INTEGER, problem TEXT NOT NULL DEFAULT '', files_gone INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);

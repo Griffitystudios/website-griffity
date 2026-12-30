@@ -9,6 +9,7 @@ import { amountText, invoiceSubject, invoiceText, NO_BANK, type ForWords } from 
 import type { Bank } from "@/lib/office/banks";
 import type { SendOptions, Sent } from "@/lib/office/send";
 import Dues from "./dues";
+import { SignTick } from "./sign";
 import type { Due } from "@/lib/office/money";
 import { cash, money } from "./time";
 
@@ -20,7 +21,7 @@ export const SAVED = "Work emails sent from here are saved by Griffity Studios."
 const today = () => new Date(Date.now() + 5.75 * 3600_000).toISOString().slice(0, 10);
 const methods = ["Cash", "Bank transfer", "Cheque", "eSewa or Khalti", "Other"];
 
-type Invoice = { id: number; words: ForWords; email: string; phone: string; bank: number | null; /** Older open invoices of this client in the same currency, and the ones already on it */ older: Due[]; dues: number[] };
+type Invoice = { id: number; words: ForWords; email: string; phone: string; bank: number | null; /** Nobody signed it yet */ unsigned: boolean; /** Older open invoices of this client in the same currency, and the ones already on it */ older: Due[]; dues: number[] };
 
 /** Email or WhatsApp. The words follow the chosen bank account until someone changes them. */
 export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email" | "whatsapp"; invoice: Invoice; options: SendOptions; onClose: () => void }) {
@@ -36,6 +37,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
   const [error, setError] = useState("");
   const [link, setLink] = useState("");
   const [dues, setChosen] = useState(invoice.dues);
+  const [sign, setSign] = useState(false);
   const wordsFor = (ids: number[]): ForWords => ({ ...invoice.words, dues: invoice.older.filter((o) => ids.includes(o.id)) });
   const words = wordsFor(dues);
   const total = words.balance + words.dues.reduce((t, d) => t + d.balance, 0);
@@ -60,7 +62,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
     if (way === "whatsapp") {
       // Opened before the answer comes, otherwise the browser blocks it
       const tab = window.open("", "_blank");
-      const r = await call(() => chatInvoice(invoice.id, { key: key.current, bank: bank?.id ?? 0, phone: to, body, dues }));
+      const r = await call(() => chatInvoice(invoice.id, { key: key.current, bank: bank?.id ?? 0, phone: to, body, dues, sign }));
       setBusy(false);
       if (!r.ok) { tab?.close(); return setError(r.error); }
       router.refresh();
@@ -69,7 +71,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
       tab.location.href = r.value;
       return onClose();
     }
-    const r = await call(() => emailInvoice(invoice.id, { key: key.current, sender: Number(sender), bank: bank?.id ?? 0, to, subject, body, dues }));
+    const r = await call(() => emailInvoice(invoice.id, { key: key.current, sender: Number(sender), bank: bank?.id ?? 0, to, subject, body, dues, sign }));
     setBusy(false);
     if (r.ok && r.value.state === "sent") { router.refresh(); return onClose(); }
     // When nothing came back, the same key stays: pressing again cannot send it twice
@@ -92,7 +94,8 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
         <Label text="Message"><textarea required rows={14} value={body} onChange={(e) => setBody(e.target.value)} className={input} /></Label>
         {!untouched && <button type="button" onClick={() => setBody(invoiceText(words, bank, way))} className="-mt-3 justify-self-start text-[13px] text-soft underline underline-offset-4 hover:text-label">Write it again</button>}
         {!body.includes(money(total, words.currency)) && <p className="text-[14px] text-label">Your message does not mention the total, {cash(total, words.currency)}. The PDF does.</p>}
-        <p className="text-[14px] text-soft">{way === "email" ? <>The PDF is attached by itself. <a href={`/office/pdf/invoice?id=${invoice.id}${bank ? `&bank=${bank.id}` : ""}&dues=${dues.join(",")}`} target="_blank" className="text-label underline underline-offset-4">Look at it</a>.</> : "A private link to the PDF is added at the end. It works for 90 days. You press send in WhatsApp."}{o.test && way === "email" && " This is the test site, but the email really goes out."}</p>
+        {invoice.unsigned && <SignTick ready={o.signature} checked={sign} onChange={setSign} />}
+        <p className="text-[14px] text-soft">{way === "email" ? <>The PDF is attached by itself. <a href={`/office/pdf/invoice?id=${invoice.id}${bank ? `&bank=${bank.id}` : ""}&dues=${dues.join(",")}${sign ? "&sign=1" : ""}`} target="_blank" className="text-label underline underline-offset-4">Look at it</a>.</> : "A private link to the PDF is added at the end. It works for 90 days. You press send in WhatsApp."}{o.test && way === "email" && " This is the test site, but the email really goes out."}</p>
         {error && <Message text={error} bad />}
         {link && <p className="text-[14px]"><a href={link} target="_blank" rel="noreferrer" className="text-label underline underline-offset-4">Open WhatsApp</a></p>}
         <div className="flex flex-wrap gap-3"><button disabled={busy || !bank || body.includes(NO_BANK)} className={gold}>{busy ? (way === "email" ? "Sending…" : "Opening…") : way === "email" ? "Send email" : "Open WhatsApp"}</button><button type="button" onClick={onClose} className={plain}>Cancel</button></div>
@@ -103,11 +106,12 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
 
 const paisa = (v: string) => { const n = Number(v.replace(/[,\s]/g, "")); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
 /** One press when everything arrived. Everything else can be changed first. */
-export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, onClose }: { invoice: { id: number; number: string; currency: string; fx: number }; own: number; net: number; /** Past due invoices on this one. They are paid first. */ dues: Due[]; client: { email: string; tds: string }; receipts: string; onClose: () => void }) {
+export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, signature, onClose }: { invoice: { id: number; number: string; currency: string; fx: number }; own: number; net: number; /** Past due invoices on this one. They are paid first. */ dues: Due[]; client: { email: string; tds: string }; receipts: string; signature: boolean; onClose: () => void }) {
   const router = useRouter();
   const key = useRef(newKey());
   const [v, setV] = useState({ amount: null as string | null, tds: client.tds, tdsAs: "percent" as "percent" | "rupees", fee: "", other: "", otherName: "", npr: "", paidOn: today(), method: "Bank transfer", note: "" });
   const [mail, setMail] = useState(Boolean(receipts));
+  const [signed, setSigned] = useState(false);
   const [to, setTo] = useState(client.email);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -127,7 +131,7 @@ export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, 
     event.preventDefault();
     if (busy) return;
     setBusy(true); setError("");
-    const r = await call(() => payInvoice(i.id, { ...v, amount: v.amount ?? "", dues: chosen, key: key.current }, mail ? to : null));
+    const r = await call(() => payInvoice(i.id, { ...v, amount: v.amount ?? "", dues: chosen, sign: signed, key: key.current }, mail ? to : null));
     setBusy(false);
     if (!r.ok) return setError(r.error);
     router.refresh();
@@ -154,6 +158,7 @@ export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, 
         </details>
         <Label text="Note (optional)"><input value={v.note} maxLength={200} onChange={set("note")} className={input} /></Label>
         <p className={`text-[15px] font-medium ${bad ? "text-red-500" : ""}`} aria-live="polite">{!good ? "Check the amounts." : left < 0 || sum.received < 0 ? `More than what is still to pay, ${sign} ${m(balance)}.` : left ? `Still to pay after this: ${sign} ${m(left)}` : "Paid in full."}{!bad && open.length > 1 && <span className="mt-1.5 block text-[13px] font-normal text-soft">{open.map((o, n) => <span key={o.number} className="block">{o.number}: {sign} {m(sum.each[n].amount)}{sum.each[n].amount < o.balance ? `, ${sign} ${m(o.balance - sum.each[n].amount)} left` : ", paid in full"}</span>)}</span>}</p>
+        <SignTick ready={signature} checked={signed} onChange={setSigned} />
         <div>
           <label className="flex items-center gap-3 text-[14px] font-medium"><input type="checkbox" checked={mail} disabled={!receipts} onChange={(e) => setMail(e.target.checked)} className="h-4 w-4 accent-gold" />Email the receipt to the client</label>
           {mail && <input required aria-label="Client's email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" className={`${input} mt-2.5`} />}

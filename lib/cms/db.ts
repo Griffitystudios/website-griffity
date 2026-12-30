@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS media (url TEXT PRIMARY KEY, name TEXT NOT NULL, kind
 CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, by TEXT NOT NULL, text TEXT NOT NULL);
 `;
 
-type Value = string | number | null;
+type Value = string | number | null | Uint8Array;
 
 /** Opens a database file in the data folder. Kept on globalThis, because Next.js can load this file more than once. */
 export function openDb(name: string, prepare: (db: DatabaseSync) => void) {

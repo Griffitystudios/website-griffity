@@ -14,12 +14,13 @@ import { cancelReference, changeReference, makeReference, previewReference, type
 import { cancelLetter, makeLetter, type LetterInput } from "@/lib/office/letters";
 import { removeClient, saveClient, type ClientInput } from "@/lib/office/work";
 import { address } from "@/lib/office/address";
-import { cancelInvoice, makeBill, makeInvoice, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type ReceiveInput, type VendorInput } from "@/lib/office/money";
+import { cancelInvoice, makeBill, makeInvoice, getReceipt, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type ReceiveInput, type VendorInput } from "@/lib/office/money";
 import { bankRate } from "@/lib/office/rates";
 import { askCopy, attachDownload, confirmCopy, deleteDraft, detach, removeTemplate, saveDraft, saveTemplate, sendEmail, useAgain, type EmailInput } from "@/lib/office/emails";
 import { saveBank, type BankInput } from "@/lib/office/banks";
 import { recipients, removeSender, savePasswordOfMailbox, saveSender, type SenderInput, type State } from "@/lib/office/mailer";
 import { openChat, sendInvoice, sendReceipt, type ChatInput, type SendInput } from "@/lib/office/send";
+import { dropSignature, needSignature, previewOf, removeSignature, saveSignature, signPaper, unsignPaper } from "@/lib/office/sign";
 import { answerQuote, cancelQuote, makeQuote, type QuoteInput } from "@/lib/office/quotes";
 import { addCheck, addComment, askClient, giveProject, leaveProject, moveTask, removeComment, removeFile, removeMilestone, removeProject, removeTask, saveMilestone, saveProject, saveTask, setCheck, shareProjectFile, taskMore, type MilestoneInput, type ProjectInput, type TaskInput } from "@/lib/office/projects";
 import { confirmDate, setDates, setMode, setStarted } from "@/lib/festivals/show";
@@ -353,6 +354,7 @@ export async function removePerson(id: number) {
       if (person) log(admin.name, `Removed ${person.name}`);
     });
     forgetStaff(id);
+    dropSignature(id);
   });
 }
 
@@ -454,15 +456,34 @@ export async function dropClient(id: number) {
 }
 // ----- Invoices, bills and vendors -----
 
-export async function newInvoice(input: InvoiceInput) {
-  return safely(async () => makeInvoice(await mustBeAllowed("money"), input));
+export async function newInvoice(input: InvoiceInput & { sign?: boolean }) {
+  return safely(async () => { const user = await mustBeAllowed("money"); if (input.sign === true) needSignature(user); const made = makeInvoice(user, input); if (input.sign === true) signPaper(user, made.id); return made; });
+}
+export async function signThis(id: number) {
+  return safely(async () => { signPaper(await mustBeAllowed("money"), Number(id)); return true; });
+}
+export async function unsignThis(id: number) {
+  return safely(async () => { unsignPaper(await mustBeAllowed("money"), Number(id)); return true; });
+}
+/** Everyone has their own signature, so these need no permission. They only ever touch the signature of the person who asks. */
+export async function previewSignature(form: FormData) {
+  return safely(async () => { const user = await mustBeAllowed(null); limit(`signature:${user.id}`, 40, 60); return previewOf(form); });
+}
+export async function saveMySignature(form: FormData) {
+  return safely(async () => { const user = await mustBeAllowed(null); limit(`signature:${user.id}`, 40, 60); await saveSignature(user, form); return true; });
+}
+export async function removeMySignature() {
+  return safely(async () => { removeSignature(await mustBeAllowed(null)); return true; });
 }
 /** Saves the payment first. If the email fails, the payment and its receipt are still there. */
-export async function payInvoice(id: number, input: ReceiveInput, to: string | null): Promise<Result<{ state: State | "none"; problem: string }>> {
+export async function payInvoice(id: number, input: ReceiveInput & { sign?: boolean }, to: string | null): Promise<Result<{ state: State | "none"; problem: string }>> {
   return safely(async () => {
     const user = await mustBeAllowed("money", 2);
     if (to !== null) recipients(to);
+    if (input.sign === true) needSignature(user);
     const payment = receivePayment(user, Number(id), input);
+    const receipt = getReceipt(user, payment)?.payment.receiptId;
+    if (input.sign === true && receipt) signPaper(user, receipt);
     if (to === null) return { state: "none" as const, problem: "" };
     try {
       limit(`send:${user.id}`, 60, 60);
@@ -536,8 +557,8 @@ export async function dropPayment(id: number, reason: string) {
 export async function addReceipt(id: number) {
   return safely(async () => makeReceipt(await mustBeAllowed("money", 2), Number(id)));
 }
-export async function newQuote(input: QuoteInput) {
-  return safely(async () => makeQuote(await mustBeAllowed("money"), input));
+export async function newQuote(input: QuoteInput & { sign?: boolean }) {
+  return safely(async () => { const user = await mustBeAllowed("money"); if (input.sign === true) needSignature(user); const id = makeQuote(user, input); if (input.sign === true) signPaper(user, id); return id; });
 }
 export async function setQuoteAnswer(id: number, answer: string) {
   return safely(async () => answerQuote(await mustBeAllowed("money"), Number(id), String(answer)));
