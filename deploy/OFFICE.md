@@ -271,6 +271,10 @@ Invoice, tax invoice, quotation, receipt and payslip are drawn after the frames 
 - New tables (`records`, `portal_accounts`, `portal_sessions`) are created on start. No manual step is needed, but back up `data` first as usual.
 - Reports and the client portal show the same figures as the invoice and payroll records. The accountant should still check those records before real use.
 
+## The video at the top of the homepage
+- The busy Durbar Square: `public/video/durbar-*`, day for light mode and night for dark mode, each for computers and phones. Another one is chosen under Website → Homepage. The first videos (`hero-*`) are still in the library.
+- The drawing is code, in `design/durbar-video`. After a change: `python3 render.py day night day-phone night-phone` (needs Chrome, ffmpeg and Playwright), then use new file names, because browsers keep a video for a day.
+
 ## The first day: 1 January 2027
 
 - On 1 January (Nepal time) the homepage opens with "The new Griffity is open", once for every visitor. From 2 January it never shows. Nothing has to be switched.

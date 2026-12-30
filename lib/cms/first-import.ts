@@ -56,7 +56,7 @@ const policy = (sections: Section[]) => ({
   })),
 });
 
-const video = (name: string) => ({ [`${name}Video`]: `/video/hero-${name}.mp4`, [`${name}Image`]: `/video/hero-${name}.jpg`, [`${name}VideoPhone`]: `/video/hero-${name}-phone.mp4`, [`${name}ImagePhone`]: `/video/hero-${name}-phone.jpg` });
+const video = (name: string) => ({ [`${name}Video`]: `/video/durbar-${name}.mp4`, [`${name}Image`]: `/video/durbar-${name}.jpg`, [`${name}VideoPhone`]: `/video/durbar-${name}-phone.mp4`, [`${name}ImagePhone`]: `/video/durbar-${name}-phone.jpg` });
 const works = (names: string) => names.split(" ").map((n) => `/images/works/${n}.jpg`);
 
 const pageData: Record<string, Data> = {
@@ -102,7 +102,7 @@ const aboutAi = (d: Data) => d.topic === "Tech" && /^How AI is Changing/i.test(S
 /** Changes to databases made by an earlier version of the panel. */
 export function updateOldDatabase() {
   const { user_version: version } = one<{ user_version: number }>("PRAGMA user_version")!;
-  if (version < 1 || version >= 11) return;
+  if (version < 1 || version >= 12) return;
   together(() => {
     // The first hero videos had a slow camera zoom. Until the real ones are uploaded, the still pictures show instead
     const page = one<{ draft: string; live: string }>("SELECT draft, live FROM pages WHERE key = 'home'");
@@ -158,7 +158,13 @@ export function updateOldDatabase() {
       for (const role of all<{ id: number; name: string; permissions: string }>("SELECT id, name, permissions FROM roles WHERE admin = 0")) { const has = JSON.parse(role.permissions); run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ products: has.projects ?? 0, ...has }), role.id); }
       addProducts("Update");
     }
-    db().exec("PRAGMA user_version = 11");
+    // The busy Durbar Square takes the place of the first videos. Everything else on the homepage stays, and the old videos stay in the library
+    if (version < 12 && page) {
+      const now = one<{ draft: string; live: string }>("SELECT draft, live FROM pages WHERE key = 'home'")!;
+      const busy = (json: string) => JSON.stringify({ ...JSON.parse(json), ...video("night"), ...video("day") });
+      run("UPDATE pages SET draft = ?, live = ? WHERE key = 'home'", busy(now.draft), busy(now.live));
+    }
+    db().exec("PRAGMA user_version = 12");
   });
 }
 function addProducts(by: string) {
@@ -204,7 +210,7 @@ export async function firstImport() {
       run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
     }
     addProducts(by);
-    db().exec("PRAGMA user_version = 11");
+    db().exec("PRAGMA user_version = 12");
   });
   console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
 }

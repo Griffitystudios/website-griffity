@@ -48,6 +48,7 @@ export async function addWebsiteFiles(only = folders) {
 /** Pictures that came with a later version of the website */
 export async function addNewWebsiteFiles() {
   if (!one("SELECT 1 FROM media WHERE url LIKE '/images/products/%'")) await addWebsiteFiles(["images/products"]);
+  if (!one("SELECT 1 FROM media WHERE url LIKE '/video/durbar-%'")) await addWebsiteFiles(["video"]);
 }
 
 /** SVG files can carry scripts. These only need shapes and colours. */

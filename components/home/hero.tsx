@@ -14,10 +14,10 @@ function Scene({ files, playing, className }: { files: Files; playing: boolean; 
     <div className={`${className} absolute inset-0`}>
       <picture>
         <source media="(max-width: 640px)" srcSet={files.imagePhone} />
-        <img src={files.image} alt="" className="h-full w-full object-cover" />
+        <img src={files.image} alt="" className="h-full w-full object-cover object-[50%_80%] sm:object-bottom" />
       </picture>
       {playing && files.video && (
-        <video autoPlay loop muted playsInline aria-hidden className="absolute inset-0 h-full w-full object-cover motion-reduce:hidden">
+        <video autoPlay loop muted playsInline aria-hidden className="absolute inset-0 h-full w-full object-cover object-[50%_80%] sm:object-bottom motion-reduce:hidden">
           <source media="(max-width: 640px)" src={files.videoPhone} type="video/mp4" />
           <source src={files.video} type="video/mp4" />
         </video>
