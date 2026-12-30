@@ -76,9 +76,12 @@ export function removeClient(user: User, id: number) {
   log(user.name, `Removed the client ${found.name}`);
 }
 
+/** `currency` is the one of the last invoice, filled in the next time */
+export type ClientOption = { id: number; name: string; currency: string };
+const lastCurrency = "COALESCE((SELECT i.currency FROM invoices i WHERE i.client_id = c.id ORDER BY i.reference_id DESC LIMIT 1), 'NPR')";
 /** For the invoice form: every client for people who see all departments, otherwise those of the own department */
-export function clientOptions(user: User): { id: number; name: string }[] {
-  if (levelOf(user, "money") >= 2) return all<{ id: number; name: string }>("SELECT id, name FROM clients ORDER BY name COLLATE NOCASE");
+export function clientOptions(user: User): ClientOption[] {
+  if (levelOf(user, "money") >= 2) return all<ClientOption>(`SELECT c.id, c.name, ${lastCurrency} AS currency FROM clients c ORDER BY c.name COLLATE NOCASE`);
   if (levelOf(user, "money") < 1 || user.department === null) return [];
-  return all<{ id: number; name: string }>("SELECT id, name FROM clients WHERE department_id = ? ORDER BY name COLLATE NOCASE", user.department);
+  return all<ClientOption>(`SELECT c.id, c.name, ${lastCurrency} AS currency FROM clients c WHERE c.department_id = ? ORDER BY c.name COLLATE NOCASE`, user.department);
 }

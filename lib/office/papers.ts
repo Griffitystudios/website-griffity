@@ -1,9 +1,10 @@
 import "server-only";
 import { levelOf, type User } from "@/lib/admin/auth";
-import { clock, money, monthName } from "@/components/office/time";
+import { cash, clock, money, monthName } from "@/components/office/time";
 import { portalInvoice, portalProject } from "@/lib/portal/data";
 import { activeBanks, invoiceBank, type Bank } from "./banks";
 import { all } from "./db";
+import { foreignWords } from "./currencies";
 import { getLetter } from "./letters";
 import { getInvoice, getReceipt, listBills, listInvoices, partsOf, VAT_RATE, type Payment } from "./money";
 import { getQuote } from "./quotes";
@@ -33,17 +34,22 @@ const signer = (by: string) => getSetting("pay").signer || by;
 type LineData = { description: string; detail?: string; qty: number; rate: number; amount: number };
 type ClientData = { client: string; contact: string; address: string; pan: string };
 const who = (c: ClientData) => ({ name: c.client, lines: [c.contact, c.address, c.pan && `PAN ${c.pan}`].filter(Boolean) });
-const items = (lines: LineData[]) => lines.map((l) => ({ name: l.description, detail: l.detail ?? "", qty: String(l.qty), rate: money(l.rate), amount: money(l.amount) }));
-const sums = (i: { subtotal: number; discount: number; vat: number; vatOn: boolean }): [string, string][] => [["Subtotal", money(i.subtotal)], ...(i.discount ? [["Discount", `− ${money(i.discount)}`] as [string, string]] : []), ...(i.vatOn ? [["Taxable amount", money(i.subtotal - i.discount)], [`VAT ${Math.round(VAT_RATE * 100)}%`, money(i.vat)]] as [string, string][] : [])];
+const spoken = (amount: number, currency: string) => (currency === "NPR" ? inWords(amount) : foreignWords(amount, currency));
+const items = (lines: LineData[], currency: string) => lines.map((l) => ({ name: l.description, detail: l.detail ?? "", qty: String(l.qty), rate: money(l.rate, currency), amount: money(l.amount, currency) }));
+const sums = (i: { subtotal: number; discount: number; vat: number; vatOn: boolean; currency: string; off: string }): [string, string][] => {
+  const m = (value: number) => money(value, i.currency);
+  return [["Subtotal", m(i.subtotal)], ...(i.discount ? [[`Discount${i.off && ` ${i.off}%`}`, `− ${m(i.discount)}`] as [string, string]] : []), ...(i.vatOn ? [["Taxable amount", m(i.subtotal - i.discount)], [`VAT ${Math.round(VAT_RATE * 100)}%`, m(i.vat)]] as [string, string][] : [])];
+};
 
-type InvoiceData = ClientData & { number: string; date: string; due: string; vatOn: boolean; lines: LineData[]; subtotal: number; discount: number; vat: number; total: number; paid: number; by: string; bank: Bank | null; cancelled?: string | null };
+type InvoiceData = ClientData & { number: string; date: string; due: string; vatOn: boolean; lines: LineData[]; subtotal: number; discount: number; vat: number; total: number; paid: number; by: string; bank: Bank | null; currency: string; off: string; cancelled?: string | null };
 function invoicePaper(i: InvoiceData): Made {
+  const Rs = (value: number) => cash(value, i.currency);
   const title = i.vatOn ? "Tax Invoice" : "Invoice";
   const left = i.total - i.paid;
   return { name: `${title} ${i.number}`, document: {
-    kind: "bill", title, amount: i.paid && left ? ["Still to pay", `Rs ${money(left)}`] : i.paid ? ["Paid in full", `Rs ${money(i.total)}`] : ["Total to pay", `Rs ${money(i.total)}`], stamp: i.cancelled ? `Cancelled: ${i.cancelled}` : undefined,
+    kind: "bill", title, amount: i.paid && left ? ["Still to pay", Rs(left)] : i.paid ? ["Paid in full", Rs(i.total)] : ["Total to pay", Rs(i.total)], stamp: i.cancelled ? `Cancelled: ${i.cancelled}` : undefined,
     facts: { who: "Billed to", ...who(i), rest: [["Invoice no", i.number], ["Date", date(i.date)], ...(i.due ? [["Pay before", date(i.due)] as [string, string]] : [])] },
-    items: items(i.lines), words: inWords(i.total), sums: sums(i), total: `Rs ${money(i.total)}`, after: i.paid ? [["Paid so far", money(i.paid)], ["Still to pay", `Rs ${money(left)}`]] : undefined,
+    items: items(i.lines, i.currency), words: spoken(i.total, i.currency), sums: sums(i), total: Rs(i.total), after: i.paid ? [["Paid so far", money(i.paid, i.currency)], ["Still to pay", Rs(left)]] : undefined,
     bank: i.bank ? ([["Name", i.bank.holder], ["Account", i.bank.account], ["Bank", [i.bank.bank, i.bank.branch].filter(Boolean).join(", ")], ["Location", i.bank.place], ["SWIFT", [i.bank.swift, i.bank.swiftLong].filter(Boolean).join(" or ")]] as [string, string][]).filter(([, v]) => v) : [], signer: signer(i.by),
   } };
 }
@@ -51,39 +57,49 @@ function quotePaper(user: User, id: number): Made {
   const f = getQuote(user, id);
   if (!f) return null;
   const q = f.quote;
-  return { name: `Quotation ${q.number}`, document: { kind: "bill", title: "Quotation", amount: ["Total", `Rs ${money(q.total)}`], stamp: q.cancelled ? `Cancelled: ${q.cancelled}` : undefined,
+  return { name: `Quotation ${q.number}`, document: { kind: "bill", title: "Quotation", amount: ["Total", cash(q.total, q.currency)], stamp: q.cancelled ? `Cancelled: ${q.cancelled}` : undefined,
     facts: { who: "Prepared for", ...who({ ...f.client, client: q.client }), rest: [["Quotation no", q.number], ["Date", date(q.date)], ...(q.until ? [["Valid until", date(q.until)] as [string, string]] : [])] },
-    items: items(q.lines), words: inWords(q.total), sums: sums(q), total: `Rs ${money(q.total)}`, plan: q.plan.map((p) => [`${p.share}%`, p.when]), notes: [...q.notes.split("\n").filter(Boolean), q.vatOn ? "VAT is included." : "VAT is not charged."], accept: true, signer: signer(q.by) } };
+    items: items(q.lines, q.currency), words: spoken(q.total, q.currency), sums: sums(q), total: cash(q.total, q.currency), plan: q.plan.map((p) => [`${p.share}%`, p.when]), notes: [...q.notes.split("\n").filter(Boolean), q.vatOn ? "VAT is included." : "VAT is not charged."], accept: true, signer: signer(q.by) } };
 }
 function receiptPaper(user: User, id: number): Made {
   const f = getReceipt(user, id);
   if (!f) return null;
   const { payment: p, invoice: i } = f;
+  const Rs = (value: number) => cash(value, i.currency);
   const parts = partsOf(p);
   const received = p.amount - parts.reduce((t, [, v]) => t + v, 0);
-  return { name: `Receipt ${p.receipt}`, document: { kind: "receipt", title: "Receipt", amount: ["Amount received", `Rs ${money(received)}`],
+  return { name: `Receipt ${p.receipt}`, document: { kind: "receipt", title: "Receipt", amount: ["Amount received", Rs(received)],
     facts: { who: "Received from", ...who({ ...f.client, client: i.client, contact: "", pan: "" }), rest: [["Receipt no", p.receipt!], ["Date", date(p.paidOn)], ["Paid by", p.method, p.note]] },
-    about: [["For invoice", i.number], ["Invoice total", `Rs ${money(i.total)}`], ["Paid so far", `Rs ${money(f.paidUntil)}`], ["Still to pay", `Rs ${money(i.total - f.paidUntil)}`]], parts: parts.length ? [["Received", `Rs ${money(received)}`], ...parts.map(([k, v]): [string, string] => [k, `Rs ${money(v)}`]), ["Together", `Rs ${money(p.amount)}`]] : [], words: inWords(received), signer: signer(p.by) } };
+    about: [["For invoice", i.number], ["Invoice total", Rs(i.total)], ["Paid so far", Rs(f.paidUntil)], ["Still to pay", Rs(i.total - f.paidUntil)]], parts: parts.length ? [["Received", Rs(received)], ...parts.map(([k, v]): [string, string] => [k, Rs(v)]), ["Together", Rs(p.amount)]] : [], words: spoken(received, i.currency), signer: signer(p.by) } };
 }
 
 // ----- What a client owes -----
 
-type Movement = { day: string; what: string; more: string; charge: number; paid: number };
+type Movement = { day: string; what: string; more: string; charge: number; paid: number; currency: string };
 function statementPaper(client: { id: number; name: string; contact?: string; address?: string; pan?: string }): Made {
   const list: Movement[] = [
-    ...all<{ number: string; date: string; total: number }>("SELECT r.number, r.date, i.total FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id WHERE i.client_id = ? AND r.cancelled IS NULL", client.id).map((i) => ({ day: i.date, what: "Invoice", more: i.number, charge: i.total, paid: 0 })),
-    ...all<{ number: string; paid_on: string; method: string } & Pick<Payment, "amount" | "tds" | "fee" | "other" | "otherName">>("SELECT r.number, p.paid_on, p.amount, p.method, p.tds, p.fee, p.other, p.other_name AS otherName FROM payments p JOIN invoices i ON i.reference_id = p.invoice_ref JOIN reference_numbers r ON r.id = i.reference_id WHERE i.client_id = ? AND p.direction = 'in' AND r.cancelled IS NULL", client.id).flatMap((p) => {
+    ...all<{ number: string; date: string; total: number; currency: string }>("SELECT r.number, r.date, i.total, i.currency FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id WHERE i.client_id = ? AND r.cancelled IS NULL", client.id).map((i) => ({ day: i.date, what: "Invoice", more: i.number, charge: i.total, paid: 0, currency: i.currency })),
+    ...all<{ number: string; paid_on: string; method: string; currency: string } & Pick<Payment, "amount" | "tds" | "fee" | "other" | "otherName">>("SELECT r.number, p.paid_on, p.amount, p.method, p.tds, p.fee, p.other, p.other_name AS otherName, i.currency FROM payments p JOIN invoices i ON i.reference_id = p.invoice_ref JOIN reference_numbers r ON r.id = i.reference_id WHERE i.client_id = ? AND p.direction = 'in' AND r.cancelled IS NULL", client.id).flatMap((p) => {
       const parts = partsOf(p);
       const received = p.amount - parts.reduce((t, [, v]) => t + v, 0);
-      return [...(received ? [[`Payment${p.method && `, ${p.method.toLowerCase()}`}`, received] as [string, number]] : []), ...parts].map(([what, paid]) => ({ day: p.paid_on, what, more: p.number, charge: 0, paid }));
+      return [...(received ? [[`Payment${p.method && `, ${p.method.toLowerCase()}`}`, received] as [string, number]] : []), ...parts].map(([what, paid]) => ({ day: p.paid_on, what, more: p.number, charge: 0, paid, currency: p.currency }));
     }),
   ].sort((a, b) => a.day.localeCompare(b.day) || b.charge - a.charge);
-  let balance = 0;
-  const rows = list.map((m) => { balance += m.charge - m.paid; return [date(m.day), m.what, m.more, m.charge ? money(m.charge) : "", m.paid ? money(m.paid) : "", money(balance)]; });
-  const sum = (key: "charge" | "paid") => list.reduce((t, m) => t + m[key], 0);
-  return { name: `Statement ${client.name}`, document: { kind: "sheet", title: "Statement", about: `All invoices and payments until ${date(today())}`, amount: ["Balance due", `Rs ${money(balance)}`], blocks: [
+  // Every currency has its own table, because they cannot be added up
+  const kinds = [...new Set(list.map((m) => m.currency))].sort((a, b) => Number(b === "NPR") - Number(a === "NPR") || a.localeCompare(b));
+  const due: string[] = [];
+  const tables = (kinds.length ? kinds : ["NPR"]).flatMap((currency): Block[] => {
+    const own = list.filter((m) => m.currency === currency);
+    const m = (value: number) => money(value, currency);
+    let balance = 0;
+    const rows = own.map((x) => { balance += x.charge - x.paid; return [date(x.day), x.what, x.more, x.charge ? m(x.charge) : "", x.paid ? m(x.paid) : "", m(balance)]; });
+    const sum = (key: "charge" | "paid") => own.reduce((t, x) => t + x[key], 0);
+    due.push(cash(balance, currency));
+    return [...(kinds.length > 1 || currency !== "NPR" ? [{ kind: "heading", text: `In ${currency}` } as Block] : []), { kind: "table", columns: [col("Date", 1.5), col("What", 2.2), col("Invoice", 2.6), right("Invoiced", 1.6), right("Paid", 1.6), right("Balance", 1.7)], rows, total: ["Total", "", "", m(sum("charge")), m(sum("paid")), m(balance)], empty: "No invoices yet." }];
+  });
+  return { name: `Statement ${client.name}`, document: { kind: "sheet", title: "Statement", about: `All invoices and payments until ${date(today())}`, amount: ["Balance due", due.join(" + ")], blocks: [
     { kind: "facts", items: [["Client", client.name], ["Contact", client.contact ?? ""], ["Address", client.address ?? ""], ["PAN / VAT", client.pan ?? ""]] },
-    { kind: "table", columns: [col("Date", 1.5), col("What", 2.2), col("Invoice", 2.6), right("Invoiced", 1.6), right("Paid", 1.6), right("Balance", 1.7)], rows, total: ["Total", "", "", money(sum("charge")), money(sum("paid")), money(balance)], empty: "No invoices yet." },
+    ...tables,
   ] } };
 }
 
@@ -130,8 +146,9 @@ export function officePaper(user: User, what: string, q: URLSearchParams): Made 
   if (what === "invoices" && ranks("money")) {
     const list = listInvoices(user).filter((i) => i.date.startsWith(year));
     const live = list.filter((i) => i.cancelled === null);
-    const sum = (key: "total" | "paid") => live.reduce((t, i) => t + i[key], 0);
-    return { name: `Invoices ${year}`, document: { kind: "sheet", title: `Invoices ${year}`, about: ranks("money") >= 2 ? "Whole company" : "Your department", wide: true, blocks: [{ kind: "table", columns: [col("Number", 2.6), col("Date", 1.3), col("Client", 3), col("Due", 1.3), right("Total", 1.5), right("Paid", 1.5), right("Balance", 1.5)], rows: list.map((i) => [i.number, date(i.date), i.client, i.cancelled !== null ? "Cancelled" : date(i.due), money(i.total), i.cancelled !== null ? "" : money(i.paid), i.cancelled !== null ? "" : money(i.total - i.paid)]), total: ["Total without cancelled", "", "", "", money(sum("total")), money(sum("paid")), money(sum("total") - sum("paid"))], empty: `No invoices in ${year}.` }] } };
+    const sum = (key: "total" | "paid") => live.reduce((t, i) => t + Math.round(i[key] * i.fx), 0);
+    const own = (i: (typeof list)[number], value: number) => (i.currency === "NPR" ? money(value) : cash(value, i.currency));
+    return { name: `Invoices ${year}`, document: { kind: "sheet", title: `Invoices ${year}`, about: ranks("money") >= 2 ? "Whole company" : "Your department", wide: true, blocks: [{ kind: "table", columns: [col("Number", 2.6), col("Date", 1.3), col("Client", 3), col("Due", 1.3), right("Total", 1.5), right("Paid", 1.5), right("Balance", 1.5)], rows: list.map((i) => [i.number, date(i.date), i.client, i.cancelled !== null ? "Cancelled" : date(i.due), own(i, i.total), i.cancelled !== null ? "" : own(i, i.paid), i.cancelled !== null ? "" : own(i, i.total - i.paid)]), total: [live.some((i) => i.currency !== "NPR") ? "Total in rupees" : "Total without cancelled", "", "", "", money(sum("total")), money(sum("paid")), money(sum("total") - sum("paid"))], empty: `No invoices in ${year}.` }] } };
   }
   if (what === "bills" && ranks("money")) {
     const list = listBills(user).filter((b) => b.date.startsWith(year));
@@ -199,7 +216,7 @@ export function officePaper(user: User, what: string, q: URLSearchParams): Made 
     if (m) {
       blocks.push({ kind: "heading", text: `Money in ${year}` }, { kind: "table", columns: [col("Month", 2), right("Invoiced", 2), right("Received", 2), right("Bills", 2), right("Paid out", 2)], rows: m.months.filter((x) => x.invoiced || x.received || x.billed || x.paid).map((x) => [months[Number(x.month) - 1], money(x.invoiced), money(x.received), money(x.billed), money(x.paid)]), total: ["Total", money(m.totals.invoiced), money(m.totals.received), money(m.totals.billed), money(m.totals.paid)], empty: `Nothing recorded in ${year}.` });
       const late = outstanding(user);
-      blocks.push({ kind: "heading", text: "Still to be paid by clients" }, { kind: "table", columns: [col("Invoice", 2.6), col("Client", 3), col("Due", 1.5), right("Balance", 1.8)], rows: late.map((r) => [r.number, r.client, date(r.due), money(r.balance)]), total: ["Total", "", "", money(late.reduce((t, r) => t + r.balance, 0))], empty: "Nothing is owed right now." });
+      blocks.push({ kind: "heading", text: "Still to be paid by clients" }, { kind: "table", columns: [col("Invoice", 2.6), col("Client", 3), col("Due", 1.5), right("Balance", 2.6)], rows: late.map((r) => [r.number, r.client, date(r.due), r.currency === "NPR" ? money(r.balance) : `${cash(r.own, r.currency)} (Rs ${money(r.balance)})`]), total: ["Total", "", "", money(late.reduce((t, r) => t + r.balance, 0))], empty: "Nothing is owed right now." });
     }
     const p = projectsByStatus(user);
     if (p) blocks.push({ kind: "heading", text: "Projects by status" }, { kind: "table", columns: [col("Status", 4), right("Projects", 1)], rows: p.map((x) => [x.status, String(x.count)]), empty: "No projects yet." });

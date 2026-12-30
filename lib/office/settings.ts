@@ -8,6 +8,7 @@ import { all, one, run } from "./db";
 export type Paper = { name: string; code: string; address: string; phones: string; email: string; website: string; pan: string };
 /** Gets a copy of every invoice and receipt */
 export type Mail = { bcc: string };
+export type Mailbox = { address: string; /** Locked, see mailer.ts */ password: string };
 export type Vat = { on: boolean; start: string };
 /** Office hours. Weekdays are 0 (Sunday) to 6. `since` is the first day attendance counts. */
 export type Hours = { start: string; end: string; weekdays: number[]; late: number; since: string };
@@ -19,6 +20,8 @@ export type Door = { on: boolean; wifi: boolean; networks: { address: string; na
 
 const first = {
   paper: { name: "Griffity Studios Pvt. Ltd.", code: "GS", address: "Mahalaxmisthan, Lalitpur, Nepal", phones: "+977 9861292675, +977 9810967545", email: "info@griffitystudios.com", website: "griffitystudios.com", pan: "" } as Paper,
+  /** The real mailbox. The other addresses are aliases of it. */
+  mailbox: { address: "info@griffitystudios.com", password: "" } as Mailbox,
   mail: { bcc: "griffitystudios@gmail.com" } as Mail,
   vat: { on: false, start: "" } as Vat,
   security: { codeForAll: false } as Security,
@@ -66,6 +69,7 @@ export function savePaper(input: Paper, by: string) {
   log(by, "Changed the company details for papers");
 }
 
+export const saveMailbox = (mailbox: Mailbox, by: string) => store("mailbox", mailbox, by);
 export function saveMail(input: Mail, by: string) {
   const bcc = text(input.bcc, "Copy to", 160).toLowerCase();
   if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(bcc)) throw new Problem("Check the email address for the copies.");

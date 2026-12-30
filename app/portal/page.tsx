@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { portalSignOut } from "@/app/portal/actions";
 import { box, pageTitle, plain } from "@/components/admin/styles";
-import { money } from "@/components/office/time";
+import { cash } from "@/components/office/time";
 import { percent } from "@/lib/office/project-words";
 import { portalAccount } from "@/lib/portal/auth";
 import { portalInvoices, portalProjects } from "@/lib/portal/data";
@@ -16,7 +16,7 @@ export default async function PortalHome() {
   if (!me) redirect("/portal/login");
   const projects = portalProjects(me.clientId);
   const invoices = portalInvoices(me.clientId);
-  const owed = invoices.reduce((total, i) => total + (i.total - i.paid), 0);
+  const owed = [...Map.groupBy(invoices.filter((i) => i.total > i.paid), (i) => i.currency)].map(([currency, list]) => cash(list.reduce((t, i) => t + i.total - i.paid, 0), currency)).join(" and ");
   return (
     <>
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-ink/10 pb-6">
@@ -35,10 +35,10 @@ export default async function PortalHome() {
 
       <section className="mt-10">
         <h2 className="mb-3 text-[18px] font-semibold">Invoices</h2>
-        {invoices.length > 0 && <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><p className="text-soft">{owed > 0 ? `Balance due: Rs ${money(owed)}` : "Everything is paid."}</p><a href="/portal/pdf/statement" className={plain}>Statement as PDF</a></div>}
+        {invoices.length > 0 && <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><p className="text-soft">{owed ? `Balance due: ${owed}` : "Everything is paid."}</p><a href="/portal/pdf/statement" className={plain}>Statement as PDF</a></div>}
         {invoices.length ? (
           <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>
-            {invoices.map((i) => <li key={i.id}><a href={`/portal/pdf/invoice?id=${i.id}`} className="grid gap-1 px-5 py-3.5 hover:text-label md:grid-cols-[minmax(0,1fr)_140px_140px_140px] md:items-center"><span className="font-medium tabular-nums">{i.number}</span><span className="text-[14px] text-soft">{dayOf(i.date)}</span><span className="text-[14px] tabular-nums">Rs {money(i.total)}</span><span className="text-[14px] tabular-nums">{i.total - i.paid > 0 ? `Balance Rs ${money(i.total - i.paid)}` : "Paid"}</span></a></li>)}
+            {invoices.map((i) => <li key={i.id}><a href={`/portal/pdf/invoice?id=${i.id}`} className="grid gap-1 px-5 py-3.5 hover:text-label md:grid-cols-[minmax(0,1fr)_140px_140px_140px] md:items-center"><span className="font-medium tabular-nums">{i.number}</span><span className="text-[14px] text-soft">{dayOf(i.date)}</span><span className="text-[14px] tabular-nums">{cash(i.total, i.currency)}</span><span className="text-[14px] tabular-nums">{i.total - i.paid > 0 ? `Balance ${cash(i.total - i.paid, i.currency)}` : "Paid"}</span></a></li>)}
           </ul>
         ) : <p className={`${box} px-5 py-8 text-center text-soft`}>No invoices yet.</p>}
       </section>

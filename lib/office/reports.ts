@@ -6,12 +6,13 @@ import { all } from "./db";
 const money = (paisa: number) => paisa;
 const mineOnly = (user: User, level: number, column: string) => (levelOf(user, "money") >= level ? { sql: "", args: [] as (number | string)[] } : { sql: ` AND ${column} = ?`, args: [user.department ?? -1] });
 
+/** Everything in rupees. Other currencies count with the rate of their invoice, or what the bank really gave. */
 export function moneyByMonth(user: User, year: string) {
   if (levelOf(user, "money") < 1) return null;
   const inv = mineOnly(user, 2, "r.department_id");
-  const invoiced = all<{ m: string; total: number }>(`SELECT substr(r.date, 6, 2) AS m, SUM(i.total) AS total FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id WHERE r.cancelled IS NULL AND substr(r.date, 1, 4) = ?${inv.sql} GROUP BY m`, year, ...inv.args);
+  const invoiced = all<{ m: string; total: number }>(`SELECT substr(r.date, 6, 2) AS m, SUM(ROUND(i.total * i.fx)) AS total FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id WHERE r.cancelled IS NULL AND substr(r.date, 1, 4) = ?${inv.sql} GROUP BY m`, year, ...inv.args);
   // TDS and bank fees never arrived, so they are not in here
-  const received = all<{ m: string; total: number }>(`SELECT substr(p.paid_on, 6, 2) AS m, SUM(p.amount - p.tds - p.fee - p.other) AS total FROM payments p JOIN invoices i ON i.reference_id = p.invoice_ref JOIN reference_numbers r ON r.id = i.reference_id WHERE p.direction = 'in' AND substr(p.paid_on, 1, 4) = ?${inv.sql} GROUP BY m`, year, ...inv.args);
+  const received = all<{ m: string; total: number }>(`SELECT substr(p.paid_on, 6, 2) AS m, SUM(COALESCE(p.npr, ROUND((p.amount - p.tds - p.fee - p.other) * i.fx))) AS total FROM payments p JOIN invoices i ON i.reference_id = p.invoice_ref JOIN reference_numbers r ON r.id = i.reference_id WHERE p.direction = 'in' AND substr(p.paid_on, 1, 4) = ?${inv.sql} GROUP BY m`, year, ...inv.args);
   const bills = mineOnly(user, 2, "b.department_id");
   const billed = all<{ m: string; total: number }>(`SELECT substr(b.date, 6, 2) AS m, SUM(b.amount) AS total FROM bills b WHERE substr(b.date, 1, 4) = ?${bills.sql} GROUP BY m`, year, ...bills.args);
   const paidOut = all<{ m: string; total: number }>(`SELECT substr(p.paid_on, 6, 2) AS m, SUM(p.amount) AS total FROM payments p JOIN bills b ON b.id = p.bill_id WHERE p.direction = 'out' AND substr(p.paid_on, 1, 4) = ?${bills.sql} GROUP BY m`, year, ...bills.args);
@@ -23,10 +24,11 @@ export function moneyByMonth(user: User, year: string) {
   return { months, totals: months.reduce((t, r) => ({ invoiced: t.invoiced + r.invoiced, received: t.received + r.received, billed: t.billed + r.billed, paid: t.paid + r.paid }), { invoiced: 0, received: 0, billed: 0, paid: 0 }) };
 }
 
+/** `own` is in the currency of the invoice, `balance` in rupees */
 export function outstanding(user: User) {
   if (levelOf(user, "money") < 1) return [];
   const inv = mineOnly(user, 2, "r.department_id");
-  return all<{ number: string; client: string; due: string; balance: number }>(`SELECT r.number, c.name AS client, i.due, (i.total - COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.invoice_ref = r.id), 0)) AS balance FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id JOIN clients c ON c.id = i.client_id WHERE r.cancelled IS NULL AND balance > 0${inv.sql} ORDER BY i.due = '', i.due, r.id`, ...inv.args).map((r) => ({ ...r, balance: money(r.balance) }));
+  return all<{ number: string; client: string; due: string; balance: number; currency: string; fx: number }>(`SELECT r.number, c.name AS client, i.due, i.currency, i.fx, (i.total - COALESCE((SELECT SUM(p.amount) FROM payments p WHERE p.invoice_ref = r.id), 0)) AS balance FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id JOIN clients c ON c.id = i.client_id WHERE r.cancelled IS NULL AND balance > 0${inv.sql} ORDER BY i.due = '', i.due, r.id`, ...inv.args).map(({ fx, ...r }) => ({ ...r, own: r.balance, balance: Math.round(r.balance * fx) }));
 }
 
 export function projectsByStatus(user: User) {

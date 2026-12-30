@@ -9,7 +9,7 @@ import { dataDir, log } from "@/lib/cms/db";
 import { escapeHtml } from "@/lib/form-security";
 import { all, one, run } from "./db";
 import { activePeople, nameOf } from "./people";
-import { getSetting, text } from "./settings";
+import { getSetting, saveMailbox, text } from "./settings";
 
 // The company's own addresses. Mail goes out through its mail company (Hostinger).
 
@@ -17,18 +17,23 @@ const host = process.env.MAIL_HOST || "smtp.hostinger.com";
 const port = Number(process.env.MAIL_PORT) || 465;
 
 export type Kind = "shared" | "personal" | "receipts";
-/** Never holds the password, only if there is one */
-export type Sender = { id: number; address: string; kind: Kind; owner: number | null; ownerName: string; mailbox: string; ready: boolean };
+/** Never holds the password. `own` has a mailbox of its own; the others are aliases of the main one. */
+export type Sender = { id: number; address: string; kind: Kind; owner: number | null; ownerName: string; mailbox: string; own: boolean; ready: boolean };
 export type SenderInput = { address: string; kind: Kind; owner: number | null; mailbox: string; password: string };
 type Row = { id: number; address: string; kind: Kind; owner_id: number | null; mailbox: string; password: string };
 
 const rows = () => all<Row>("SELECT * FROM senders ORDER BY kind = 'personal', kind = 'receipts', id");
-const show = (r: Row): Sender => ({ id: r.id, address: r.address, kind: r.kind, owner: r.owner_id, ownerName: nameOf(r.owner_id), mailbox: r.mailbox, ready: Boolean(r.password) });
+/** How an address signs in: its own mailbox, or the main one */
+function login(r: Row) {
+  if (r.password) return { user: r.mailbox || r.address, password: r.password };
+  const main = getSetting("mailbox");
+  return main.password ? { user: main.address, password: main.password } : null;
+}
+const show = (r: Row): Sender => ({ id: r.id, address: r.address, kind: r.kind, owner: r.owner_id, ownerName: nameOf(r.owner_id), mailbox: r.mailbox, own: Boolean(r.password), ready: login(r) !== null });
 export const listSenders = () => rows().map(show);
 /** A personal address is only for its owner, also not for admins */
 const usable = (user: User, r: Row) => r.kind === "shared" || (r.kind === "personal" && r.owner_id === user.id);
-export const sendersFor = (user: User) => rows().filter((r) => usable(user, r) && r.password).map(show);
-export const ownSenders = (user: User) => rows().filter((r) => r.kind === "personal" && r.owner_id === user.id).map(show);
+export const sendersFor = (user: User) => rows().filter((r) => usable(user, r) && login(r)).map(show);
 
 // Passwords are stored locked. The key is a file beside the database, so a copy of the database alone opens nothing.
 const keyFile = path.join(dataDir, "mail.key");
@@ -104,16 +109,17 @@ export async function saveSender(id: number | null, input: SenderInput, by: stri
   else run("UPDATE senders SET address = ?, kind = ?, owner_id = ?, mailbox = ?, password = ? WHERE id = ?", address, kind, owner, mailbox, locked, id);
   log(by, `Saved the sending address ${address}${owner ? ` for ${nameOf(owner)}` : ""}${password ? " with a new password" : ""}`);
 }
-/** Everyone can type the password of their own address, so nobody has to share it */
-export async function saveOwnPassword(user: User, id: number, value: string) {
-  const row = rows().find((r) => r.id === id && r.kind === "personal" && r.owner_id === user.id);
-  if (!row) throw new Problem("This address was not found.");
-  const password = String(value ?? "").trim();
-  if (!password || password.length > 200) throw new Problem("Type the password of this address.");
-  await check(row.mailbox || row.address, password);
-  run("UPDATE senders SET password = ? WHERE id = ?", close(password), id);
-  log(user.name, `Typed a new password for ${row.address}`);
+export async function savePasswordOfMailbox(input: { address: string; password: string }, by: string) {
+  const address = text(input.address, "Mailbox", 160).toLowerCase();
+  if (!isEmail(address)) throw new Problem("Check the address of the mailbox.");
+  const password = String(input.password ?? "").trim();
+  if (!password || password.length > 200) throw new Problem("Type the password of the mailbox.");
+  await check(address, password);
+  saveMailbox({ address, password: close(password) }, by);
+  log(by, `Saved the mailbox ${address} with a new password`);
 }
+/** Without the password */
+export const mainMailbox = () => { const { address, password } = getSetting("mailbox"); return { address, ready: Boolean(password) }; };
 export function removeSender(id: number, by: string) {
   const gone = one<Row>("SELECT * FROM senders WHERE id = ?", id);
   if (!gone) throw new Problem("This address was not found.");
@@ -131,12 +137,14 @@ async function deliver(user: User, from: Row, mail: Out): Promise<{ state: State
   const known = one<{ state: State; problem: string }>("SELECT state, problem FROM mails WHERE key = ?", mail.key);
   if (known) return known;
   if (one("SELECT 1 FROM mails WHERE invoice_ref = ? AND payment_id IS ? AND state = 'sending' AND at > ?", mail.invoice, mail.payment ?? null, Date.now() - 120_000)) throw new Problem("It is being sent right now. Wait a moment.");
-  const password = open(from.password);
+  const account = login(from);
+  if (!account) throw new Problem("The mailbox has no password yet. An admin can add it under Settings → Email addresses.");
+  const password = open(account.password);
   const subject = process.env.NEXT_PUBLIC_SITE_ENV === "test" ? `[TEST] ${mail.subject}` : mail.subject;
   const id = Number(run("INSERT INTO mails (key, invoice_ref, payment_id, way, sender_id, sender, recipient, subject, body, state, by, by_id, at) VALUES (?, ?, ?, 'email', ?, ?, ?, ?, ?, 'sending', ?, ?, ?)", mail.key, mail.invoice, mail.payment ?? null, from.id, from.address, mail.to.join(", "), subject, mail.body, user.name, user.id, Date.now()).lastInsertRowid);
   let state: State = "sent", problem = "", signedIn = false;
   try {
-    const line = transport(from.mailbox || from.address, password);
+    const line = transport(account.user, password);
     await line.verify();
     signedIn = true;
     const info = await line.sendMail({
@@ -162,12 +170,11 @@ async function deliver(user: User, from: Row, mail: Out): Promise<{ state: State
 export function sendFrom(user: User, sender: number, mail: Out) {
   const row = rows().find((r) => r.id === sender && usable(user, r));
   if (!row) throw new Problem("Choose the address it is sent from.");
-  if (!row.password) throw new Problem(`${row.address} has no password yet. An admin can add it under Settings.`);
   return deliver(user, row, mail);
 }
-export const receiptSender = () => rows().find((r) => r.kind === "receipts" && r.password);
+export const receiptSender = () => rows().find((r) => r.kind === "receipts" && login(r));
 export function sendReceiptMail(user: User, mail: Out) {
   const row = receiptSender();
-  if (!row) throw new Problem("The address for receipts has no password yet. An admin can add it under Settings.");
+  if (!row) throw new Problem("No address sends receipts yet, or the mailbox has no password. An admin can add it under Settings.");
   return deliver(user, row, mail);
 }

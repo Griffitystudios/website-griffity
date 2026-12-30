@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { box, pageTitle, plain } from "@/components/admin/styles";
-import { money } from "@/components/office/time";
+import { cash, money } from "@/components/office/time";
 import { levelOf, requireUser } from "@/lib/admin/auth";
 import { lettersByKind, moneyByMonth, outstanding, payrollByMonth, projectsByStatus } from "@/lib/office/reports";
 
@@ -43,7 +43,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   return (
     <div className="mx-auto max-w-[1000px]">
       <h1 className={pageTitle}>Reports</h1>
-      <p className="mb-6 mt-1.5 text-soft">Numbers from the office records. Amounts are in rupees.</p>
+      <p className="mb-6 mt-1.5 text-soft">Numbers from the office records. Amounts are in rupees. Other currencies are counted with the rate on their invoice, or with what the bank gave.</p>
       <form method="get" className="mb-8 flex flex-wrap items-end gap-3">
         <label className="text-[14px] font-medium"><span className="mb-1.5 block">Year</span><select name="year" defaultValue={year} className="h-10 rounded-md border border-ink/20 bg-card px-3">{years.map((y) => <option key={y} value={y}>{y}</option>)}</select></label>
         <button type="submit" className={plain}>Show</button>
@@ -72,7 +72,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             <thead><tr className="border-b border-ink/10"><th className={head}>Invoice</th><th className={head}>Client</th><th className={head}>Due</th><th className={`${head} ${right}`}>Balance</th></tr></thead>
             <tbody>
               {late.length ? late.map((r) => (
-                <tr key={r.number} className="border-b border-ink/5"><td className={`${cell} tabular-nums`}>{r.number}</td><td className={cell}>{r.client}</td><td className={cell}>{dayOf(r.due)}</td><td className={`${cell} ${right}`}>{money(r.balance)}</td></tr>
+                <tr key={r.number} className="border-b border-ink/5"><td className={`${cell} tabular-nums`}>{r.number}</td><td className={cell}>{r.client}</td><td className={cell}>{dayOf(r.due)}</td><td className={`${cell} ${right}`}>{money(r.balance)}{r.currency !== "NPR" && <span className="block text-[13px] text-soft">{cash(r.own, r.currency)}</span>}</td></tr>
               )) : <tr><td colSpan={4} className="px-5 py-6 text-center text-soft">Nothing is owed right now.</td></tr>}
             </tbody>
           </table>

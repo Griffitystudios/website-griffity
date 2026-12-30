@@ -65,7 +65,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
     else setError(r.error);
   };
   if (!o.banks.length) return <Dialog title="Send invoice" onClose={onClose}><p className="text-[15px]">Add your bank account first. An admin does this under Settings → Bank accounts.</p></Dialog>;
-  if (way === "email" && !o.senders.length) return <Dialog title="Email invoice" onClose={onClose}><p className="text-[15px]">No address is ready to send yet. An admin adds the password under Settings → Email addresses. For your own address you can do it under My account.</p></Dialog>;
+  if (way === "email" && !o.senders.length) return <Dialog title="Email invoice" onClose={onClose}><p className="text-[15px]">No address is ready to send yet. An admin adds the password of the mailbox under Settings → Email addresses.</p></Dialog>;
   return (
     <Dialog title={`${way === "email" ? "Email" : "WhatsApp"} ${invoice.words.number}`} onClose={onClose} wide>
       <form onSubmit={send} className="grid gap-5">
@@ -88,15 +88,17 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
 
 const paisa = (v: string) => { const n = Number(v.replace(/[,\s]/g, "")); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
 /** One press when everything arrived. Everything else can be changed first. */
-export function Receive({ invoice: i, balance, net, client, receipts, bcc, onClose }: { invoice: { id: number; number: string }; balance: number; net: number; client: { email: string; tds: string }; receipts: string; bcc: string; onClose: () => void }) {
+export function Receive({ invoice: i, balance, net, client, receipts, bcc, onClose }: { invoice: { id: number; number: string; currency: string; fx: number }; balance: number; net: number; client: { email: string; tds: string }; receipts: string; bcc: string; onClose: () => void }) {
   const router = useRouter();
   const key = useRef(newKey());
-  const [v, setV] = useState({ amount: null as string | null, tds: client.tds, tdsAs: "percent" as "percent" | "rupees", fee: "", other: "", otherName: "", paidOn: today(), method: "Bank transfer", note: "" });
+  const [v, setV] = useState({ amount: null as string | null, tds: client.tds, tdsAs: "percent" as "percent" | "rupees", fee: "", other: "", otherName: "", npr: "", paidOn: today(), method: "Bank transfer", note: "" });
   const [mail, setMail] = useState(Boolean(receipts));
   const [to, setTo] = useState(client.email);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (name: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setV({ ...v, [name]: e.target.value });
+  const foreign = i.currency !== "NPR", sign = foreign ? i.currency : "Rs";
+  const m = (value: number) => money(value, i.currency);
   const percent = v.tdsAs === "percent";
   const sum = countPayment({ received: v.amount?.trim() ? paisa(v.amount) : null, rate: percent ? Number(v.tds.replace(/[%\s]/g, "")) || null : null, tds: percent ? 0 : paisa(v.tds), fee: paisa(v.fee), other: paisa(v.other) }, balance, net);
   const good = Number.isFinite(sum.total) && Number.isFinite(sum.received);
@@ -115,7 +117,8 @@ export function Receive({ invoice: i, balance, net, client, receipts, bcc, onClo
   return (
     <Dialog title="Money received" onClose={onClose}>
       <form onSubmit={save} className="grid gap-5">
-        <Label text="Arrived in your bank (Rs)" hint={v.amount !== null ? undefined : "Everything that is still to pay. Change it for a part payment."}><input inputMode="decimal" value={v.amount ?? (good ? money(sum.received) : "")} onChange={set("amount")} onFocus={(e) => e.target.select()} onBlur={() => v.amount?.trim() === "" && setV({ ...v, amount: null })} className={`${input} text-[20px]`} /></Label>
+        <Label text={`Arrived in your bank (${sign})`} hint={v.amount !== null ? undefined : "Everything that is still to pay. Change it for a part payment."}><input inputMode="decimal" value={v.amount ?? (good ? m(sum.received) : "")} onChange={set("amount")} onFocus={(e) => e.target.select()} onBlur={() => v.amount?.trim() === "" && setV({ ...v, amount: null })} className={`${input} text-[20px]`} /></Label>
+        {foreign && <Label text="What the bank gave in rupees (optional)" hint={`For your reports. Empty counts as about Rs ${good ? money(Math.round(sum.received * i.fx)) : "0"}.`}><input inputMode="decimal" value={v.npr} onChange={set("npr")} className={input} /></Label>}
         <div className="grid grid-cols-2 gap-4">
           <Label text="Date"><input type="date" required value={v.paidOn} onChange={set("paidOn")} className={input} /></Label>
           <Label text="How"><select value={v.method} onChange={set("method")} className={input}>{methods.map((m) => <option key={m}>{m}</option>)}</select></Label>
@@ -123,18 +126,18 @@ export function Receive({ invoice: i, balance, net, client, receipts, bcc, onClo
         <details open={Boolean(client.tds)} className="rounded-[10px] border border-ink/15 px-4 py-3">
           <summary className="cursor-pointer text-[14px] font-medium">TDS, bank fee or something else</summary>
           <div className="mt-4 grid gap-4">
-            <div className="grid grid-cols-[minmax(0,1fr)_130px] items-end gap-3"><Label text="TDS"><input inputMode="decimal" value={v.tds} onChange={set("tds")} placeholder={percent ? "1.5" : "0"} className={input} /></Label><select aria-label="TDS in" value={v.tdsAs} onChange={(e) => setV({ ...v, tdsAs: e.target.value as "percent", tds: "" })} className={input}><option value="percent">Percent</option><option value="rupees">Rupees</option></select></div>
-            {percent && sum.tds > 0 && good && <p className="-mt-2 text-[13px] text-soft">Rs {money(sum.tds)}{net < 1 && ", counted before VAT"}</p>}
-            <Label text="Bank fee (Rs)"><input inputMode="decimal" value={v.fee} onChange={set("fee")} placeholder="0" className={input} /></Label>
-            <div className="grid grid-cols-[minmax(0,1fr)_130px] gap-3"><Label text="Something else"><input value={v.otherName} maxLength={40} onChange={set("otherName")} placeholder="Rounding" className={input} /></Label><Label text="Amount (Rs)"><input inputMode="decimal" value={v.other} onChange={set("other")} placeholder="0" className={input} /></Label></div>
+            <div className="grid grid-cols-[minmax(0,1fr)_130px] items-end gap-3"><Label text="TDS"><input inputMode="decimal" value={v.tds} onChange={set("tds")} placeholder={percent ? "1.5" : "0"} className={input} /></Label><select aria-label="TDS in" value={v.tdsAs} onChange={(e) => setV({ ...v, tdsAs: e.target.value as "percent", tds: "" })} className={input}><option value="percent">Percent</option><option value="rupees">{foreign ? i.currency : "Rupees"}</option></select></div>
+            {percent && sum.tds > 0 && good && <p className="-mt-2 text-[13px] text-soft">{sign} {m(sum.tds)}{net < 1 && ", counted before VAT"}</p>}
+            <Label text={`Bank fee (${sign})`}><input inputMode="decimal" value={v.fee} onChange={set("fee")} placeholder="0" className={input} /></Label>
+            <div className="grid grid-cols-[minmax(0,1fr)_130px] gap-3"><Label text="Something else"><input value={v.otherName} maxLength={40} onChange={set("otherName")} placeholder="Rounding" className={input} /></Label><Label text={`Amount (${sign})`}><input inputMode="decimal" value={v.other} onChange={set("other")} placeholder="0" className={input} /></Label></div>
           </div>
         </details>
         <Label text="Note (optional)"><input value={v.note} maxLength={200} onChange={set("note")} className={input} /></Label>
-        <p className={`text-[15px] font-medium ${bad ? "text-red-500" : ""}`} aria-live="polite">{!good ? "Check the amounts." : left < 0 || sum.received < 0 ? `More than what is still to pay, Rs ${money(balance)}.` : left ? `Still to pay after this: Rs ${money(left)}` : "Paid in full."}</p>
+        <p className={`text-[15px] font-medium ${bad ? "text-red-500" : ""}`} aria-live="polite">{!good ? "Check the amounts." : left < 0 || sum.received < 0 ? `More than what is still to pay, ${sign} ${m(balance)}.` : left ? `Still to pay after this: ${sign} ${m(left)}` : "Paid in full."}</p>
         <div>
           <label className="flex items-center gap-3 text-[14px] font-medium"><input type="checkbox" checked={mail} disabled={!receipts} onChange={(e) => setMail(e.target.checked)} className="h-4 w-4 accent-gold" />Email the receipt to the client</label>
           {mail && <input required aria-label="Client's email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" className={`${input} mt-2.5`} />}
-          <p className="mt-1.5 text-[13px] text-soft">{receipts ? mail && `From ${receipts}, with a copy to ${bcc}` : "The address for receipts has no password yet (Settings → Email addresses). The receipt is made and can be sent later."}</p>
+          <p className="mt-1.5 text-[13px] text-soft">{receipts ? mail && `From ${receipts}, with a copy to ${bcc}` : "The mailbox has no password yet (Settings → Email addresses). The receipt is made and can be sent later."}</p>
         </div>
         {error && <Message text={error} bad />}
         <button disabled={busy || bad} className={gold}>{busy ? "Saving…" : "Confirm"}</button>

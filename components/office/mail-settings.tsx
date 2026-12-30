@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { dropSender, setBank, setCopies, setOwnPassword, setSender } from "@/app/office/actions";
+import { dropSender, setBank, setCopies, setMailbox, setSender } from "@/app/office/actions";
 import { box, call, danger, Dialog, gold, input, Message, plain } from "@/components/admin/ui";
 import type { Bank, BankInput } from "@/lib/office/banks";
 import type { Kind, Sender, SenderInput } from "@/lib/office/mailer";
@@ -45,41 +45,33 @@ export function Banks({ banks }: { banks: Bank[] }) {
 }
 
 const kinds: [Kind, string][] = [["shared", "Everyone who sends invoices"], ["personal", "Only its owner"], ["receipts", "Receipts, sent by themselves"]];
-export function Senders({ senders, people, bcc }: { senders: Sender[]; people: { id: number; name: string }[]; bcc: string }) {
+export function Senders({ senders, people, bcc, mailbox }: { mailbox: { address: string; ready: boolean }; senders: Sender[]; people: { id: number; name: string }[]; bcc: string }) {
   const { busy, error, setError, save } = useSave();
-  const [form, setForm] = useState<(SenderInput & { id: number | null; ready: boolean }) | null>(null);
+  const [form, setForm] = useState<(SenderInput & { id: number | null; own: boolean }) | null>(null);
   const [copies, setCopy] = useState(bcc);
   const [saved, setSaved] = useState(false);
-  const about = (s: Sender) => [s.kind === "shared" ? "Everyone" : s.kind === "receipts" ? "Receipts" : s.ownerName || "Choose the owner", s.ready ? "ready" : "no password yet"].join(" · ");
+  const [main, setMain] = useState(mailbox.address);
+  const [password, setPassword] = useState("");
+  const [checked, setChecked] = useState(false);
+  const about = (s: Sender) => [s.kind === "shared" ? "Everyone" : s.kind === "receipts" ? "Receipts" : s.ownerName || "Choose the owner", s.own && "own mailbox"].filter(Boolean).join(" · ");
   return (
-    <Part title="Email addresses" about="Invoices and receipts go out from these. Each one needs the password of its mailbox at Hostinger. It is checked when you save, stored locked, and never shown again.">
-      <ul className="divide-y divide-ink/10 border-y border-ink/10">{senders.map((s) => <li key={s.id}><button type="button" onClick={() => { setError(""); setForm({ ...s, password: "" }); }} className="group flex w-full items-center gap-4 py-2.5 text-left"><span className="min-w-0 flex-1 [overflow-wrap:anywhere] group-hover:text-label">{s.address}<span className="block text-[13px] text-soft">{about(s)}</span></span><span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${s.ready ? "bg-emerald-500" : "bg-ink/20"}`} /><span className="text-[13px] text-soft">Change</span></button></li>)}</ul>
-      <button type="button" onClick={() => { setError(""); setForm({ id: null, ready: false, address: "", kind: "shared", owner: null, mailbox: "", password: "" }); }} className={`${plain} mt-4`}>Add an address</button>
+    <Part title="Email addresses" about="Invoices and receipts go out from these. They are aliases of one mailbox at Hostinger, so one password is enough. It is checked when you save, stored locked, and never shown again.">
+      <form className="mb-6" onSubmit={async (e) => { e.preventDefault(); setChecked(false); if (await save(() => setMailbox(main, password))) { setPassword(""); setChecked(true); } }}>
+        <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]"><Label text="The real mailbox"><input required type="email" autoComplete="off" value={main} onChange={(e) => setMain(e.target.value)} className={input} /></Label><Label text="Its password"><input required type="password" autoComplete="new-password" placeholder={mailbox.ready ? "Stored" : ""} value={password} onChange={(e) => { setPassword(e.target.value); setChecked(false); }} className={input} /></Label><button disabled={busy} className={mailbox.ready ? plain : gold}>{busy ? "Checking…" : "Save"}</button></div>
+        {checked && <div className="mt-3"><Message text="Hostinger accepted it. Every address below can send now." /></div>}
+      </form>
+      <ul className="divide-y divide-ink/10 border-y border-ink/10">{senders.map((s) => <li key={s.id}><button type="button" onClick={() => { setError(""); setForm({ ...s, password: "" }); }} className="group flex w-full items-center gap-4 py-2.5 text-left"><span className="min-w-0 flex-1 [overflow-wrap:anywhere] group-hover:text-label">{s.address}<span className="block text-[13px] text-soft">{about(s)}</span></span><span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${s.ready && (s.kind !== "personal" || s.owner) ? "bg-emerald-500" : "bg-ink/20"}`} /><span className="text-[13px] text-soft">Change</span></button></li>)}</ul>
+      <button type="button" onClick={() => { setError(""); setForm({ id: null, own: false, address: "", kind: "shared", owner: null, mailbox: "", password: "" }); }} className={`${plain} mt-4`}>Add an address</button>
       <form className="mt-6 flex flex-wrap items-end gap-3" onSubmit={async (e) => { e.preventDefault(); setSaved(await save(() => setCopies(copies))); }}><div className="min-w-[240px] flex-1"><Label text="A copy of everything goes to"><input required type="email" value={copies} onChange={(e) => { setCopy(e.target.value); setSaved(false); }} className={input} /></Label></div><button disabled={busy || copies === bcc} className={plain}>Save</button></form>
       {!form && (error || saved) && <div className="mt-3"><Message text={error || "Saved."} bad={Boolean(error)} /></div>}
       {form && <Dialog title={form.id === null ? "Add an address" : form.address} onClose={() => setForm(null)}><form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (await save(() => setSender(form.id, form))) setForm(null); }}>
         <Label text="Address"><input required type="email" autoComplete="off" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className={input} /></Label>
         <Label text="Who can use it"><select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as Kind })} className={input}>{kinds.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Label>
-        {form.kind === "personal" && <Label text="Owner" hint="They can also type the password themselves, under My account."><select value={form.owner ?? ""} onChange={(e) => setForm({ ...form, owner: Number(e.target.value) || null })} className={input}><option value="">Choose a person</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Label>}
-        <Label text="Password of the mailbox" hint={form.ready ? "Leave it empty to keep the one that is stored." : undefined}><input type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={input} /></Label>
-        <Label text="Mailbox (only for an alias)" hint="If this address is an alias, write the address of the real mailbox and use its password."><input type="email" autoComplete="off" value={form.mailbox} onChange={(e) => setForm({ ...form, mailbox: e.target.value })} className={input} /></Label>
+        {form.kind === "personal" && <Label text="Owner"><select value={form.owner ?? ""} onChange={(e) => setForm({ ...form, owner: Number(e.target.value) || null })} className={input}><option value="">Choose a person</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Label>}
+        <details open={form.own} className="rounded-[10px] border border-ink/15 px-4 py-3"><summary className="cursor-pointer text-[14px] font-medium">It has a mailbox of its own</summary><div className="mt-3"><Label text="Password of that mailbox" hint={form.own ? "Leave it empty to keep the one that is stored." : "Leave it empty for an alias."}><input type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={input} /></Label></div></details>
         {error && <Message text={error} bad />}
         <div className="flex flex-wrap gap-3"><button disabled={busy} className={gold}>{busy ? "Checking…" : "Save"}</button>{form.id !== null && <button type="button" disabled={busy} onClick={async () => { if (confirm(`Remove ${form.address} from the list? The mailbox itself stays.`) && await save(() => dropSender(form.id!))) setForm(null); }} className={danger}>Remove</button>}</div>
       </form></Dialog>}
     </Part>
-  );
-}
-
-/** Under My account */
-export function OwnAddress({ sender }: { sender: Sender }) {
-  const { busy, error, save } = useSave();
-  const [password, setPassword] = useState("");
-  const [saved, setSaved] = useState(false);
-  return (
-    <form className="mt-4" onSubmit={async (e) => { e.preventDefault(); setSaved(false); if (await save(() => setOwnPassword(sender.id, password))) { setPassword(""); setSaved(true); } }}>
-      <Label text={`Password of ${sender.address}`} hint={sender.ready ? "Ready. Type a new one only if it changed." : "Then you can send invoices from your own address. Nobody else can use or see it."}><input required type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} /></Label>
-      {(error || saved) && <div className="mt-3"><Message text={error || "Saved and checked."} bad={Boolean(error)} /></div>}
-      <button disabled={busy} className={`${plain} mt-3`}>{busy ? "Checking…" : "Save password"}</button>
-    </form>
   );
 }

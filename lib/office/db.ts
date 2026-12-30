@@ -83,6 +83,12 @@ CREATE INDEX IF NOT EXISTS mails_invoice ON mails (invoice_ref);
 CREATE TABLE IF NOT EXISTS paper_links (token TEXT PRIMARY KEY, invoice_ref INTEGER NOT NULL, until INTEGER NOT NULL);
 `);
   addColumn(open, "invoices", "bank", "TEXT NOT NULL DEFAULT ''"); // the account as it was when it was chosen
+  for (const table of ["invoices", "quotes"]) {
+    addColumn(open, table, "currency", "TEXT NOT NULL DEFAULT 'NPR'");
+    addColumn(open, table, "fx", "REAL NOT NULL DEFAULT 1"); // rupees for one, on the day it was made
+    addColumn(open, table, "off", "TEXT NOT NULL DEFAULT ''"); // percent, when the discount was typed as one
+  }
+  addColumn(open, "payments", "npr", "INTEGER"); // what the bank gave in rupees, for other currencies
   addColumn(open, "clients", "tds", "TEXT NOT NULL DEFAULT ''"); // percent of the last payment
   // `amount` is everything that counts for the invoice. These parts of it never reached the bank.
   addColumn(open, "payments", "tds", "INTEGER NOT NULL DEFAULT 0");

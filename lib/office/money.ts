@@ -5,6 +5,8 @@ import { log } from "@/lib/cms/db";
 import { invoiceBank } from "./banks";
 import { all, one, run, together } from "./db";
 import { countPayment } from "./parts";
+import { isCurrency } from "./currencies";
+import { cash } from "@/components/office/time";
 import { paisa } from "./payroll";
 import { makeReference, today } from "./references";
 import { getSetting, vatOn } from "./settings";
@@ -12,11 +14,11 @@ import { getSetting, vatOn } from "./settings";
 // Money is kept in paisa (whole numbers). VAT is 13% in Nepal.
 export const VAT_RATE = 0.13;
 export type Line = { description: string; /** Small text under it */ detail?: string; qty: number; rate: number; amount: number };
-export type Invoice = { id: number; number: string; date: string; due: string; client: string; clientId: number; department: string; departmentId: number; subtotal: number; discount: number; vat: number; total: number; vatOn: boolean; paid: number; /** Sent to the client at least once */ sent: number; cancelled: string | null; by: string; byId: number };
+export type Invoice = { id: number; number: string; date: string; due: string; client: string; clientId: number; department: string; departmentId: number; subtotal: number; discount: number; vat: number; total: number; vatOn: boolean; /** Three letters */ currency: string; /** Rupees for one */ fx: number; /** Discount in percent, or empty */ off: string; paid: number; /** Sent to the client at least once */ sent: number; cancelled: string | null; by: string; byId: number };
 type InvoiceRow = Omit<Invoice, "vatOn"> & { vatOn: number };
 export type Vendor = { id: number; name: string; contact: string; email: string; phone: string; address: string; pan: string; notes: string; bills: number };
 export type Bill = { id: number; vendor: string; vendorId: number; department: string; departmentId: number; date: string; due: string; billNo: string; description: string; amount: number; vat: number; paid: number; by: string; byId: number };
-export type Payment = { id: number; /** Its number in the register, empty for payments from before receipts */ receipt: string | null; /** Everything that counts: what arrived, TDS, bank fee and the rest */ amount: number; tds: number; fee: number; other: number; otherName: string; paidOn: string; method: string; note: string; by: string };
+export type Payment = { id: number; /** Its number in the register, empty for payments from before receipts */ receipt: string | null; /** Everything that counts: what arrived, TDS, bank fee and the rest */ amount: number; tds: number; fee: number; other: number; otherName: string; /** What the bank gave in rupees, for other currencies */ npr: number | null; paidOn: string; method: string; note: string; by: string };
 
 const text = (value: unknown, label: string, max: number) => {
   const clean = String(value ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim();
@@ -40,10 +42,12 @@ const mine = (user: User, department: number) => seeAll(user) || user.department
 // ----- Invoices to clients -----
 
 export type LineInput = { description: string; detail?: string; qty: string | number; rate: string | number };
-export type InvoiceInput = { client: number; date: string; due?: string; lines: LineInput[]; discount?: string | number; quote?: number | null };
+export type Discount = { discount?: string | number; discountAs?: "percent" | "amount" };
+export type InCurrency = { currency?: string; rate?: string };
+export type InvoiceInput = { client: number; date: string; due?: string; lines: LineInput[]; quote?: number | null } & Discount & InCurrency;
 
 /** Lines, discount and VAT, the same way for invoices and quotations */
-export function addUp(input: { lines: LineInput[]; discount?: string | number }, date: string) {
+export function addUp(input: { lines: LineInput[] } & Discount & InCurrency, date: string) {
   const rows = Array.isArray(input.lines) ? input.lines : [];
   if (rows.length < 1 || rows.length > 20) throw new Problem("Add between one and twenty lines.");
   const lines: Line[] = rows.map((r) => {
@@ -54,11 +58,18 @@ export function addUp(input: { lines: LineInput[]; discount?: string | number },
     return { description, detail: text(r.detail, "Details", 200), qty, rate, amount: Math.round(qty * rate) };
   });
   const subtotal = lines.reduce((sum, l) => sum + l.amount, 0);
-  const discount = input.discount ? paisa(input.discount, "Discount") : 0;
+  const percent = input.discountAs === "percent" ? String(input.discount ?? "").replace(/[%\s]/g, "") : "";
+  if (percent && !(/^\d{1,2}(\.\d{1,2})?$/.test(percent))) throw new Problem("Check the discount. Write a percent below 100, like 10.");
+  const off = Number(percent) ? String(Number(percent)) : "";
+  const discount = input.discountAs === "percent" ? Math.round((subtotal * Number(off)) / 100) : input.discount ? paisa(input.discount, "Discount") : 0;
+  const currency = input.currency || "NPR";
+  if (!isCurrency(currency)) throw new Problem("Choose a currency.");
+  const fx = currency === "NPR" ? 1 : Number(String(input.rate ?? "").replace(/[,\s]/g, ""));
+  if (!(fx > 0 && fx < 100_000)) throw new Problem(`Write how many rupees 1 ${currency} is.`);
   if (subtotal - discount <= 0) throw new Problem("The total must be more than zero.");
   const on = vatOn(date);
   const vat = on ? Math.round((subtotal - discount) * VAT_RATE) : 0;
-  return { lines, subtotal, discount, on, vat, total: subtotal - discount + vat };
+  return { currency, fx, off, lines, subtotal, discount, on, vat, total: subtotal - discount + vat };
 }
 /** The client, when this person may make papers for them */
 export function clientFor(user: User, id: number) {
@@ -74,15 +85,15 @@ export function makeInvoice(user: User, input: InvoiceInput): { id: number; numb
   const date = day(input.date, "Invoice date", true);
   const due = day(input.due, "Due date");
   if (due && due < date) throw new Problem("The due date is before the invoice date.");
-  const { lines, subtotal, discount, on, vat, total } = addUp(input, date);
+  const { currency, fx, off, lines, subtotal, discount, on, vat, total } = addUp(input, date);
   const quote = input.quote ? (one<{ id: number }>("SELECT reference_id AS id FROM quotes WHERE reference_id = ? AND client_id = ?", Number(input.quote), client.id)?.id ?? null) : null;
   const made = makeReference(user, { department: client.departmentId, type: "INV", date, title: `${on ? "Tax invoice" : "Invoice"} for ${client.name}`.slice(0, 200), recipient: client.name, note: "" }, true);
-  run("INSERT INTO invoices (reference_id, client_id, due, lines, subtotal, discount, vat, total, vat_on, quote_id, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", made.id, client.id, due, JSON.stringify(lines), subtotal, discount, vat, total, on ? 1 : 0, quote, user.name, user.id, Date.now());
+  run("INSERT INTO invoices (reference_id, client_id, due, lines, subtotal, discount, vat, total, vat_on, currency, fx, off, quote_id, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", made.id, client.id, due, JSON.stringify(lines), subtotal, discount, vat, total, on ? 1 : 0, currency, fx, off, quote, user.name, user.id, Date.now());
   if (quote) run("UPDATE quotes SET answer = 'accepted' WHERE reference_id = ?", quote);
   return { id: made.id, number: made.number };
 }
 
-const invoiceSelect = "SELECT r.id, r.number, r.date, i.due, c.name AS client, c.id AS clientId, d.name AS department, r.department_id AS departmentId, i.subtotal, i.discount, i.vat, i.total, i.vat_on AS vatOn, (SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.invoice_ref = r.id) AS paid, EXISTS (SELECT 1 FROM mails m WHERE m.invoice_ref = r.id AND m.payment_id IS NULL AND m.state IN ('sent', 'opened')) AS sent, r.cancelled, r.by, r.by_id AS byId FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id JOIN clients c ON c.id = i.client_id JOIN departments d ON d.id = r.department_id";
+const invoiceSelect = "SELECT r.id, r.number, r.date, i.due, c.name AS client, c.id AS clientId, d.name AS department, r.department_id AS departmentId, i.subtotal, i.discount, i.vat, i.total, i.vat_on AS vatOn, i.currency, i.fx, i.off, (SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.invoice_ref = r.id) AS paid, EXISTS (SELECT 1 FROM mails m WHERE m.invoice_ref = r.id AND m.payment_id IS NULL AND m.state IN ('sent', 'opened')) AS sent, r.cancelled, r.by, r.by_id AS byId FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id JOIN clients c ON c.id = i.client_id JOIN departments d ON d.id = r.department_id";
 
 export function listInvoices(user: User): Invoice[] {
   if (levelOf(user, "money") < 1) return [];
@@ -95,7 +106,7 @@ export function getInvoice(user: User, id: number) {
   if (!row || !mine(user, row.departmentId)) return null;
   const more = one<{ lines: string; bank: string }>("SELECT lines, bank FROM invoices WHERE reference_id = ?", id)!;
   const lines = JSON.parse(more.lines) as Line[];
-  const payments = all<Payment>("SELECT p.id, p.amount, p.tds, p.fee, p.other, p.other_name AS otherName, p.paid_on AS paidOn, p.method, p.note, p.by, r.number AS receipt FROM payments p LEFT JOIN reference_numbers r ON r.id = p.receipt_id WHERE p.direction = 'in' AND p.invoice_ref = ? ORDER BY p.paid_on, p.id", id);
+  const payments = all<Payment>("SELECT p.id, p.amount, p.tds, p.fee, p.other, p.other_name AS otherName, p.npr, p.paid_on AS paidOn, p.method, p.note, p.by, r.number AS receipt FROM payments p LEFT JOIN reference_numbers r ON r.id = p.receipt_id WHERE p.direction = 'in' AND p.invoice_ref = ? ORDER BY p.paid_on, p.id", id);
   const client = one<{ address: string; pan: string; contact: string; email: string; phone: string; tds: string }>("SELECT address, pan, contact, email, phone, tds FROM clients WHERE id = ?", row.clientId)!;
   return { invoice: { ...row, vatOn: row.vatOn === 1 }, lines, payments, client, bank: invoiceBank(more.bank), paper: getSetting("paper"), vat: getSetting("vat") };
 }
@@ -116,7 +127,7 @@ export function cancelInvoice(user: User, id: number, reason: string) {
 
 export type PaymentInput = { amount: string | number; paidOn: string; method?: string; note?: string };
 /** An empty amount closes the invoice. `tdsAs` says if `tds` is a percent or rupees. */
-export type ReceiveInput = PaymentInput & { tds?: string; tdsAs?: "percent" | "rupees"; fee?: string; other?: string; otherName?: string; key: string };
+export type ReceiveInput = PaymentInput & { tds?: string; tdsAs?: "percent" | "rupees"; fee?: string; other?: string; otherName?: string; /** What the bank gave in rupees */ npr?: string; key: string };
 /** The parts of a payment that never reached the bank, with their names */
 export const partsOf = (p: Pick<Payment, "tds" | "fee" | "other" | "otherName">): [string, number][] => ([["TDS", p.tds], ["Bank fee", p.fee], [p.otherName || "Other", p.other]] as [string, number][]).filter(([, v]) => v > 0);
 export const netShare = (i: Pick<Invoice, "subtotal" | "discount" | "total">) => (i.subtotal - i.discount) / i.total;
@@ -147,19 +158,21 @@ export function receivePayment(user: User, invoice: number, input: ReceiveInput)
     if (found.invoice.cancelled !== null) throw new Problem("This invoice is cancelled.");
     const balance = found.invoice.total - found.invoice.paid;
     if (balance <= 0) throw new Problem("This invoice is already paid.");
+    const shown = (value: number) => cash(value, found.invoice.currency);
+    const npr = found.invoice.currency !== "NPR" && String(input.npr ?? "").trim() ? paisa(input.npr, "In rupees") : null;
     const percent = input.tdsAs !== "rupees";
     const rate = percent ? percentOf(input.tds) : null;
     const fee = paisa(input.fee, "Bank fee"), other = paisa(input.other, "Something else"), otherName = text(input.otherName, "Name", 40);
     if (other && !otherName) throw new Problem("Write what the other amount is for.");
     const typed = String(input.amount ?? "").trim();
     const sum = countPayment({ received: typed ? paisa(typed, "Received") : null, rate, tds: percent ? 0 : paisa(input.tds, "TDS"), fee, other }, balance, netShare(found.invoice));
-    if (sum.received < 0 || sum.total > balance) throw new Problem(`Together this is more than what is still to pay, Rs ${rupees(balance)}. Check the amounts.`);
+    if (sum.received < 0 || sum.total > balance) throw new Problem(`Together this is more than what is still to pay, ${shown(balance)}. Check the amounts.`);
     if (sum.total <= 0) throw new Problem("Write an amount.");
-    const made = Number(run("INSERT INTO payments (direction, invoice_ref, amount, tds, fee, other, other_name, key, paid_on, method, note, by, by_id, at) VALUES ('in', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", invoice, sum.total, sum.tds, fee, other, other ? otherName : "", key, paidOn, method, note, user.name, user.id, Date.now()).lastInsertRowid);
+    const made = Number(run("INSERT INTO payments (direction, invoice_ref, amount, tds, fee, other, other_name, npr, key, paid_on, method, note, by, by_id, at) VALUES ('in', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", invoice, sum.total, sum.tds, fee, other, other ? otherName : "", npr, key, paidOn, method, note, user.name, user.id, Date.now()).lastInsertRowid);
     // The percent is filled in the next time for this client
     if (percent) run("UPDATE clients SET tds = ? WHERE id = ?", rate ? String(rate) : "", found.invoice.clientId);
-    const parts = [sum.tds && `TDS ${rupees(sum.tds)}`, fee && `bank fee ${rupees(fee)}`, other && `${otherName} ${rupees(other)}`].filter(Boolean);
-    log(user.name, `Received ${rupees(sum.received)} for ${found.invoice.number}${parts.length ? ` (and ${parts.join(", ")})` : ""}`);
+    const parts = [sum.tds && `TDS ${shown(sum.tds)}`, fee && `bank fee ${shown(fee)}`, other && `${otherName} ${shown(other)}`].filter(Boolean);
+    log(user.name, `Received ${shown(sum.received)} for ${found.invoice.number}${parts.length ? ` (and ${parts.join(", ")})` : ""}`);
     return made;
   });
   makeReceipt(user, id);

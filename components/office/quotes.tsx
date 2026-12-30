@@ -6,15 +6,17 @@ import { useState } from "react";
 import { newQuote, setQuoteAnswer, stopQuote } from "@/app/office/actions";
 import { box, danger, Dialog, gold, input, Message, pageTitle, plain } from "@/components/admin/ui";
 import type { Quote } from "@/lib/office/quotes";
-import { day, Label, money, useSend } from "./form";
-import Lines, { emptyLine } from "./lines";
+import Currency from "./currency";
+import type { ClientOption } from "@/lib/office/work";
+import { cash, day, Label, useSend } from "./form";
+import Lines, { emptyLine, type Off } from "./lines";
 
 const later = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 const stateOf = (q: Quote, today: string) => (q.cancelled !== null ? "Cancelled" : q.invoice ? "Invoiced" : q.answer === "accepted" ? "Accepted" : q.answer === "declined" ? "Not accepted" : q.until && q.until < today ? "Too old" : "Waiting");
 
-export default function Quotes({ list, clients, today, level, me }: { list: Quote[]; clients: { id: number; name: string }[]; today: string; level: number; me: number }) {
+export default function Quotes({ list, clients, today, level, me }: { list: Quote[]; clients: ClientOption[]; today: string; level: number; me: number }) {
   const router = useRouter();
-  const first = { client: clients[0]?.id ?? 0, date: today, until: later(today, 30), discount: "", notes: "Work starts after the first payment.\nIncludes two rounds of changes." };
+  const first = { client: clients[0]?.id ?? 0, date: today, until: later(today, 30), off: { discount: "", discountAs: "amount" } as Off, currency: clients[0]?.currency ?? "NPR", rate: "", notes: "Work starts after the first payment.\nIncludes two rounds of changes." };
   const [adding, setAdding] = useState(false);
   const [v, setV] = useState(first);
   const [rows, setRows] = useState([emptyLine]);
@@ -32,21 +34,22 @@ export default function Quotes({ list, clients, today, level, me }: { list: Quot
       </div>
       {!clients.length && <p className={`${box} mb-5 px-5 py-4 text-[14px]`}>No clients yet. Add one under Clients first.</p>}
       {adding && (
-        <form onSubmit={(e) => { e.preventDefault(); send(() => newQuote({ ...v, lines: rows, plan }), () => { setAdding(false); setV(first); setRows([emptyLine]); }); }} className={`${box} mb-8 grid gap-5 p-5 md:grid-cols-2 md:p-7`}>
-          <Label text="Client"><select value={v.client} onChange={(e) => setV({ ...v, client: Number(e.target.value) })} className={input}>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Label>
+        <form onSubmit={(e) => { e.preventDefault(); send(() => newQuote({ ...v, ...v.off, lines: rows, plan }), () => { setAdding(false); setV(first); setRows([emptyLine]); }); }} className={`${box} mb-8 grid gap-5 p-5 md:grid-cols-2 md:p-7`}>
+          <Label text="Client"><select value={v.client} onChange={(e) => setV({ ...v, client: Number(e.target.value), currency: clients.find((c) => c.id === Number(e.target.value))?.currency ?? "NPR", rate: "" })} className={input}>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Label>
           <div className="grid grid-cols-2 gap-4"><Label text="Date"><input type="date" required value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} className={input} /></Label><Label text="Valid until"><input type="date" value={v.until} onChange={(e) => setV({ ...v, until: e.target.value })} className={input} /></Label></div>
-          <Lines rows={rows} setRows={setRows} discount={v.discount} setDiscount={(discount) => setV({ ...v, discount })} />
+          <Currency key={v.client} currency={v.currency} setCurrency={(currency) => setV((x) => ({ ...x, currency }))} rate={v.rate} setRate={(rate) => setV((x) => ({ ...x, rate }))} date={v.date} />
+          <Lines rows={rows} setRows={setRows} off={v.off} setOff={(off) => setV({ ...v, off })} currency={v.currency} />
           <fieldset><legend className="mb-1.5 text-[14px] font-medium">When is it paid? (optional)</legend><div className="space-y-2">{plan.map((p, i) => <div key={i} className="flex gap-2"><input inputMode="decimal" aria-label={`Payment ${i + 1} in percent`} placeholder="%" value={p.share} onChange={(e) => setPlan(plan.map((x, n) => (n === i ? { ...x, share: e.target.value } : x)))} className={`${input} !w-[76px]`} /><input aria-label={`Payment ${i + 1} when`} placeholder="to start" value={p.when} onChange={(e) => setPlan(plan.map((x, n) => (n === i ? { ...x, when: e.target.value } : x)))} className={input} /></div>)}</div><button type="button" disabled={plan.length > 5} onClick={() => setPlan([...plan, { share: "", when: "" }])} className="mt-2 text-[14px] text-label underline underline-offset-4">Add a payment</button></fieldset>
           <Label text="Good to know (optional)" help="One line each. Whether VAT is charged is added by itself."><textarea rows={5} value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} className={input} /></Label>
           {error && <div className="md:col-span-2"><Message bad text={error} /></div>}
           <div className="md:col-span-2"><button disabled={busy} className={gold}>{busy ? "Making…" : "Make quotation"}</button></div>
         </form>
       )}
-      {list.length ? <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>{list.map((q) => <li key={q.id}><button type="button" onClick={() => { setError(""); setReason(""); setOpen(q); }} className="grid w-full gap-x-6 gap-y-1 px-5 py-3.5 text-left hover:text-label md:grid-cols-[230px_minmax(0,1fr)_150px_120px] md:items-center"><span className={`font-medium tabular-nums ${q.cancelled !== null ? "text-soft line-through" : ""}`}>{q.number}</span><span className="min-w-0"><span className="block [overflow-wrap:anywhere]">{q.client}</span><span className="block text-[13px] text-soft">{day(q.date)}</span></span><span className="text-[14px] tabular-nums md:text-right">Rs {money(q.total)}</span><span className="text-[13px] text-soft md:text-right">{stateOf(q, today)}</span></button></li>)}</ul> : <p className={`${box} px-5 py-10 text-center text-soft`}>No quotations yet.</p>}
+      {list.length ? <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>{list.map((q) => <li key={q.id}><button type="button" onClick={() => { setError(""); setReason(""); setOpen(q); }} className="grid w-full gap-x-6 gap-y-1 px-5 py-3.5 text-left hover:text-label md:grid-cols-[230px_minmax(0,1fr)_150px_120px] md:items-center"><span className={`font-medium tabular-nums ${q.cancelled !== null ? "text-soft line-through" : ""}`}>{q.number}</span><span className="min-w-0"><span className="block [overflow-wrap:anywhere]">{q.client}</span><span className="block text-[13px] text-soft">{day(q.date)}</span></span><span className="text-[14px] tabular-nums md:text-right">{cash(q.total, q.currency)}</span><span className="text-[13px] text-soft md:text-right">{stateOf(q, today)}</span></button></li>)}</ul> : <p className={`${box} px-5 py-10 text-center text-soft`}>No quotations yet.</p>}
       {shown && (
         <Dialog title={shown.number} onClose={() => setOpen(null)}>
           <div className="space-y-5">
-            <p className="text-soft">{shown.client} · {day(shown.date)}{shown.until && ` · valid until ${day(shown.until)}`}<span className="block text-[20px] font-medium text-ink">Rs {money(shown.total)}</span></p>
+            <p className="text-soft">{shown.client} · {day(shown.date)}{shown.until && ` · valid until ${day(shown.until)}`}<span className="block text-[20px] font-medium text-ink">{cash(shown.total, shown.currency)}</span></p>
             <div className="flex flex-wrap gap-2.5"><a href={`/office/pdf/quotation?id=${shown.id}`} className={gold}>PDF</a>{shown.invoice ? <Link href={`/office/invoices/${shown.invoice}`} className={plain}>Open the invoice</Link> : shown.cancelled === null && <button type="button" onClick={() => router.push(`/office/invoices?quote=${shown.id}`)} className={plain}>Make invoice from it</button>}</div>
             {shown.cancelled !== null && <p className="text-[14px] text-soft">Cancelled: {shown.cancelled}</p>}
             {error && <Message bad text={error} />}

@@ -100,7 +100,7 @@ export async function sendReceipt(user: User, payment: number, key: string, to: 
   if (!f) throw new Problem("Make the receipt first.");
   const list = recipients(to);
   const parts = partsOf(f.payment);
-  const words = { receipt: f.payment.receipt!, number: f.invoice.number, client: f.invoice.client, contact: f.client.contact, day: dayWords(f.payment.paidOn), received: f.payment.amount - parts.reduce((t, [, v]) => t + v, 0), parts, left: f.invoice.total - f.paidUntil, email: getSetting("paper").email };
+  const words = { receipt: f.payment.receipt!, number: f.invoice.number, client: f.invoice.client, contact: f.client.contact, day: dayWords(f.payment.paidOn), received: f.payment.amount - parts.reduce((t, [, v]) => t + v, 0), parts, left: f.invoice.total - f.paidUntil, currency: f.invoice.currency, email: getSetting("paper").email };
   const made = receiptFor(user, payment)!;
   const result = await sendReceiptMail(user, { key: String(key), invoice: f.invoice.id, payment, to: list, subject: receiptSubject(words), body: receiptText(words), file: { filename: fileName(made.name), content: await makePdf(made.document) } });
   if (result.state === "sent") log(user.name, `Emailed the receipt ${words.receipt} to ${list.join(", ")}`);

@@ -15,8 +15,9 @@ import { cancelLetter, makeLetter, type LetterInput } from "@/lib/office/letters
 import { removeClient, saveClient, type ClientInput } from "@/lib/office/work";
 import { address } from "@/lib/office/address";
 import { cancelInvoice, makeBill, makeInvoice, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type ReceiveInput, type VendorInput } from "@/lib/office/money";
+import { bankRate } from "@/lib/office/rates";
 import { saveBank, type BankInput } from "@/lib/office/banks";
-import { recipients, removeSender, saveOwnPassword, saveSender, type SenderInput, type State } from "@/lib/office/mailer";
+import { recipients, removeSender, savePasswordOfMailbox, saveSender, type SenderInput, type State } from "@/lib/office/mailer";
 import { openChat, sendInvoice, sendReceipt, type ChatInput, type SendInput } from "@/lib/office/send";
 import { answerQuote, cancelQuote, makeQuote, type QuoteInput } from "@/lib/office/quotes";
 import { addCheck, addComment, askClient, giveProject, leaveProject, moveTask, removeComment, removeFile, removeMilestone, removeProject, removeTask, saveMilestone, saveProject, saveTask, setCheck, shareProjectFile, taskMore, type MilestoneInput, type ProjectInput, type TaskInput } from "@/lib/office/projects";
@@ -492,8 +493,11 @@ export async function dropSender(id: number) {
 export async function setCopies(bcc: string) {
   return safely(async () => saveMail({ bcc }, (await mustBeAllowed("admin")).name));
 }
-export async function setOwnPassword(id: number, password: string) {
-  return safely(async () => { const user = await mustBeAllowed(null); limit(`sender:${user.id}`, 30, 15); await saveOwnPassword(user, Number(id), password); });
+export async function setMailbox(address: string, password: string) {
+  return safely(async () => { const user = await mustBeAllowed("admin"); limit(`sender:${user.id}`, 30, 15); await savePasswordOfMailbox({ address, password }, user.name); });
+}
+export async function findRate(currency: string, day: string) {
+  return safely(async () => { const user = await mustBeAllowed("money"); limit(`rate:${user.id}`, 100, 15); return bankRate(String(currency), String(day)); });
 }
 export async function dropPayment(id: number, reason: string) {
   return safely(async () => { removePayment(await mustBeAllowed("money", 3), Number(id), String(reason ?? "")); return true; });

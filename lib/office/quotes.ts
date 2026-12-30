@@ -3,17 +3,17 @@ import { levelOf, type User } from "@/lib/admin/auth";
 import { Problem } from "@/lib/cms/clean";
 import { log } from "@/lib/cms/db";
 import { all, one, run } from "./db";
-import { addUp, clientFor, dayField, ownDepartment, textField, type Line, type LineInput } from "./money";
+import { addUp, clientFor, dayField, ownDepartment, textField, type Discount, type InCurrency, type Line, type LineInput } from "./money";
 import { makeReference } from "./references";
 
 // Quotations: what a client is offered. They take their number from the register, and can become an invoice.
 
 export type Step = { share: number; when: string };
-export type Quote = { id: number; number: string; date: string; until: string; client: string; clientId: number; department: string; departmentId: number; lines: Line[]; discount: number; subtotal: number; vat: number; total: number; vatOn: boolean; plan: Step[]; notes: string; answer: "" | "accepted" | "declined"; cancelled: string | null; invoice: number | null; by: string; byId: number };
-export type QuoteInput = { client: number; date: string; until: string; lines: LineInput[]; discount: string; plan: { share: string; when: string }[]; notes: string };
+export type Quote = { id: number; number: string; date: string; until: string; client: string; clientId: number; department: string; departmentId: number; lines: Line[]; discount: number; subtotal: number; vat: number; total: number; vatOn: boolean; currency: string; fx: number; off: string; plan: Step[]; notes: string; answer: "" | "accepted" | "declined"; cancelled: string | null; invoice: number | null; by: string; byId: number };
+export type QuoteInput = { client: number; date: string; until: string; lines: LineInput[]; plan: { share: string; when: string }[]; notes: string } & Discount & InCurrency;
 
 type Raw = Omit<Quote, "lines" | "plan" | "vatOn"> & { lines: string; plan: string; vatOn: number };
-const select = "SELECT r.id, r.number, r.date, q.until, c.name AS client, c.id AS clientId, d.name AS department, r.department_id AS departmentId, q.lines, q.discount, q.subtotal, q.vat, q.total, q.vat_on AS vatOn, q.plan, q.notes, q.answer, r.cancelled, (SELECT i.reference_id FROM invoices i JOIN reference_numbers x ON x.id = i.reference_id WHERE i.quote_id = r.id AND x.cancelled IS NULL ORDER BY i.reference_id DESC LIMIT 1) AS invoice, r.by, r.by_id AS byId FROM quotes q JOIN reference_numbers r ON r.id = q.reference_id JOIN clients c ON c.id = q.client_id JOIN departments d ON d.id = r.department_id";
+const select = "SELECT r.id, r.number, r.date, q.until, c.name AS client, c.id AS clientId, d.name AS department, r.department_id AS departmentId, q.lines, q.discount, q.subtotal, q.vat, q.total, q.vat_on AS vatOn, q.currency, q.fx, q.off, q.plan, q.notes, q.answer, r.cancelled, (SELECT i.reference_id FROM invoices i JOIN reference_numbers x ON x.id = i.reference_id WHERE i.quote_id = r.id AND x.cancelled IS NULL ORDER BY i.reference_id DESC LIMIT 1) AS invoice, r.by, r.by_id AS byId FROM quotes q JOIN reference_numbers r ON r.id = q.reference_id JOIN clients c ON c.id = q.client_id JOIN departments d ON d.id = r.department_id";
 const shape = (r: Raw): Quote => ({ ...r, lines: JSON.parse(r.lines), plan: JSON.parse(r.plan), vatOn: r.vatOn === 1 });
 
 export const listQuotes = (user: User) => (levelOf(user, "money") >= 2 ? all<Raw>(`${select} ORDER BY r.id DESC LIMIT 500`) : all<Raw>(`${select} WHERE r.department_id = ? ORDER BY r.id DESC LIMIT 500`, user.department ?? -1)).map(shape);
@@ -28,7 +28,7 @@ export function makeQuote(user: User, input: QuoteInput) {
   const date = dayField(input.date, "Date", true);
   const until = dayField(input.until, "Valid until");
   if (until && until < date) throw new Problem("“Valid until” is before the date of the quotation.");
-  const { lines, subtotal, discount, on, vat, total } = addUp(input, date);
+  const { currency, fx, off, lines, subtotal, discount, on, vat, total } = addUp(input, date);
   const plan: Step[] = (Array.isArray(input.plan) ? input.plan : []).slice(0, 6).filter((p) => String(p.share).trim() || String(p.when).trim()).map((p) => {
     const share = Number(String(p.share).replace("%", ""));
     const when = textField(p.when, "Payment", 120);
@@ -39,7 +39,7 @@ export function makeQuote(user: User, input: QuoteInput) {
   const notes = String(input.notes ?? "").replace(/\r\n?/g, "\n").split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
   if (notes.length > 800) throw new Problem("“Good to know” is too long.");
   const made = makeReference(user, { department: client.departmentId, type: "QUO", date, title: `Quotation for ${client.name}`.slice(0, 200), recipient: client.name, note: "" }, true);
-  run("INSERT INTO quotes (reference_id, client_id, until, lines, discount, subtotal, vat, total, vat_on, plan, notes, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", made.id, client.id, until, JSON.stringify(lines), discount, subtotal, vat, total, on ? 1 : 0, JSON.stringify(plan), notes, user.name, user.id, Date.now());
+  run("INSERT INTO quotes (reference_id, client_id, until, lines, discount, subtotal, vat, total, vat_on, currency, fx, off, plan, notes, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", made.id, client.id, until, JSON.stringify(lines), discount, subtotal, vat, total, on ? 1 : 0, currency, fx, off, JSON.stringify(plan), notes, user.name, user.id, Date.now());
   return made.id;
 }
 function change(user: User, id: number) {
