@@ -4,6 +4,8 @@ import { portalSignOut } from "@/app/portal/actions";
 import { box, pageTitle, plain } from "@/components/admin/styles";
 import { cash } from "@/components/office/time";
 import { percent } from "@/lib/office/project-words";
+import PortalPaper from "@/components/office/portal-paper";
+import { portalDocs } from "@/lib/office/docs";
 import { portalAccount } from "@/lib/portal/auth";
 import { portalInvoices, portalProjects } from "@/lib/portal/data";
 
@@ -16,6 +18,7 @@ export default async function PortalHome() {
   if (!me) redirect("/portal/login");
   const projects = portalProjects(me.clientId);
   const invoices = portalInvoices(me.clientId);
+  const papers = portalDocs(me.clientId);
   const owed = [...Map.groupBy(invoices.filter((i) => i.total > i.paid), (i) => i.currency)].map(([currency, list]) => cash(list.reduce((t, i) => t + i.total - i.paid, 0), currency)).join(" and ");
   return (
     <>
@@ -32,6 +35,13 @@ export default async function PortalHome() {
           </ul>
         ) : <p className={`${box} px-5 py-8 text-center text-soft`}>No projects yet.</p>}
       </section>
+
+      {papers.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-3 text-[18px] font-semibold">Minutes and letters</h2>
+          <ul className={`${box} divide-y divide-ink/10`}>{papers.map((p) => <PortalPaper key={p.id} paper={p} day={dayOf(p.day)} />)}</ul>
+        </section>
+      )}
 
       <section className="mt-10">
         <h2 className="mb-3 text-[18px] font-semibold">Invoices</h2>

@@ -53,6 +53,23 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - A month goes from draft to approved (numbers are locked) to paid (payslips become visible to staff).
 - The income tax table, SSF percent and pay day are under **Payroll rules**. The table is for 2083/84 and must be changed when the government changes it.
 
+## Letters, minutes and board meetings
+
+- **Letters and contracts**: a blank letter, or one of the ready texts. **Minutes**: open a meeting in the calendar and press "Write minutes", or start with an empty one. **Board meetings**: only for people with that permission (owners have it). They never show in a client portal.
+- A draft saves by itself. **Finish** gives it a reference number and a QR code and locks it. **Correct it** makes a new version with the same number and a new code; the old code then says that there is a newer version.
+- Two people cannot write over each other: the second one is told to reload.
+- The editor: titles, sizes, colours, highlight, lists, checklists, tables, pictures (10 MB each), links, new page. Everything is also in the PDF. Text from Word, websites or WhatsApp loses its fonts and colours, but keeps bold and lists.
+- **Nepali**: Unicode works everywhere. The button with the two letters changes text from the old Preeti font to Unicode.
+- **Dates**: pick the day in the English or the Nepali calendar. On the paper it can be English, Nepali or both, with the day of the week or not. The Nepali calendar in `lib/nepali.ts` goes from 2070 to 2089. Years that are not printed in the official patro yet are a forecast, so compare each new year once.
+- To-dos in minutes become real tasks when "Make a task" is ticked.
+- Sharing: "Send by email" opens the Email section with the PDF attached. WhatsApp gets a private link for 90 days. "Share with client" shows letters and minutes in the portal, where the client can press "Looks right".
+- Signing: everyone can only sign where their own name stands.
+- The letterhead: Settings → Company details (address, phones, email, website) and Settings → Letterhead (the big g, the awards).
+
+## Reference numbers
+
+- A number is company, department, kind, date and count: `GS-BS-LET-2026-12-30-07`. The count goes on through the whole year. Numbers made before this have only the year and stay as they are.
+
 ## Signatures and the code on papers
 
 - Invoices, receipts and quotations say "Made by Griffity's System. No signature needed." and carry a QR code. It opens `/check/…` on the website: is the paper real, its number, date and amount, and the last four digits of the bank account.

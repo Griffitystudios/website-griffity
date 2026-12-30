@@ -44,7 +44,7 @@ const mine = (user: User, department: number) => seeAll(user) || user.department
 export type LineInput = { description: string; detail?: string; qty: string | number; rate: string | number };
 export type Discount = { discount?: string | number; discountAs?: "percent" | "amount" };
 export type InCurrency = { currency?: string; rate?: string };
-export type InvoiceInput = { client: number; date: string; due?: string; lines: LineInput[]; quote?: number | null; /** Older open invoices to ask for again */ dues?: number[] } & Discount & InCurrency;
+export type InvoiceInput = { client: number; date: string; due?: string; lines: LineInput[]; quote?: number | null; /** Older open invoices to ask for again */ dues?: number[]; /** How the date is written on it */ style?: string } & Discount & InCurrency;
 
 /** Lines, discount and VAT, the same way for invoices and quotations */
 export function addUp(input: { lines: LineInput[] } & Discount & InCurrency, date: string) {
@@ -90,7 +90,7 @@ export function makeInvoice(user: User, input: InvoiceInput): { id: number; numb
   const wanted = Array.isArray(input.dues) ? input.dues.map(Number) : [];
   if (wanted.length && wanted.some((w) => !openInvoices(user, client.id).some((o) => o.id === w && o.currency === currency))) throw new Problem("One of the past due invoices is not open any more. Reload the page.");
   const quote = input.quote ? (one<{ id: number }>("SELECT reference_id AS id FROM quotes WHERE reference_id = ? AND client_id = ?", Number(input.quote), client.id)?.id ?? null) : null;
-  const made = makeReference(user, { department: client.departmentId, type: "INV", date, title: `${on ? "Tax invoice" : "Invoice"} for ${client.name}`.slice(0, 200), recipient: client.name, note: "" }, true);
+  const made = makeReference(user, { department: client.departmentId, type: "INV", date, title: `${on ? "Tax invoice" : "Invoice"} for ${client.name}`.slice(0, 200), recipient: client.name, note: "", style: input.style }, true);
   run("INSERT INTO invoices (reference_id, client_id, due, lines, subtotal, discount, vat, total, vat_on, currency, fx, off, quote_id, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", made.id, client.id, due, JSON.stringify(lines), subtotal, discount, vat, total, on ? 1 : 0, currency, fx, off, quote, user.name, user.id, Date.now());
   setDues(user, made.id, wanted);
   if (quote) run("UPDATE quotes SET answer = 'accepted' WHERE reference_id = ?", quote);
@@ -152,7 +152,7 @@ export function cancelInvoice(user: User, id: number, reason: string) {
 
 export type PaymentInput = { amount: string | number; paidOn: string; method?: string; note?: string };
 /** An empty amount closes the invoice. `tdsAs` says if `tds` is a percent or rupees. */
-export type ReceiveInput = PaymentInput & { tds?: string; tdsAs?: "percent" | "rupees"; fee?: string; other?: string; otherName?: string; /** What the bank gave in rupees */ npr?: string; /** Older invoices that this money is also for. They are paid first. */ dues?: number[]; key: string };
+export type ReceiveInput = PaymentInput & { tds?: string; tdsAs?: "percent" | "rupees"; fee?: string; other?: string; otherName?: string; /** What the bank gave in rupees */ npr?: string; /** Older invoices that this money is also for. They are paid first. */ dues?: number[]; style?: string; key: string };
 /** The parts of a payment that never reached the bank, with their names */
 export const partsOf = (p: Pick<Payment, "tds" | "fee" | "other" | "otherName">): [string, number][] => ([["TDS", p.tds], ["Bank fee", p.fee], [p.otherName || "Other", p.other]] as [string, number][]).filter(([, v]) => v > 0);
 export const netShare = (i: Pick<Invoice, "subtotal" | "discount" | "total">) => (i.subtotal - i.discount) / i.total;
@@ -214,13 +214,13 @@ export function receivePayment(user: User, invoice: number, input: ReceiveInput)
     log(user.name, `Received ${shown(sum.received)} for ${paid.map((o) => o.number).join(" and ")}${parts.length ? ` (and ${parts.join(", ")})` : ""}`);
     return made;
   });
-  makeReceipt(user, id);
+  makeReceipt(user, id, input.style);
   return id;
 }
 /** All rows of one payment. It has more than one when it also paid older invoices. */
 const rowsOf = (p: { id: number; key: string | null; receipt_id: number | null }) => all<{ id: number; invoice_ref: number }>("SELECT id, invoice_ref FROM payments WHERE id = ? OR (? IS NOT NULL AND receipt_id = ?) OR (? IS NOT NULL AND substr(key, 1, instr(key || '+', '+') - 1) = ?) ORDER BY id", p.id, p.receipt_id, p.receipt_id, p.key, (p.key ?? "").split("+")[0]);
 /** A receipt has its own number, like every paper that leaves the office */
-export function makeReceipt(user: User, id: number) {
+export function makeReceipt(user: User, id: number, style?: string) {
   if (levelOf(user, "money") < 2) throw new Problem("Only people who record payments can do this.");
   const p = one<{ id: number; key: string | null; invoice_ref: number; paid_on: string; receipt_id: number | null }>("SELECT id, key, invoice_ref, paid_on, receipt_id FROM payments WHERE id = ? AND direction = 'in'", id);
   const found = p && getInvoice(user, p.invoice_ref);
@@ -228,7 +228,7 @@ export function makeReceipt(user: User, id: number) {
   if (p.receipt_id) return;
   const rows = rowsOf(p);
   const numbers = rows.map((r) => getInvoice(user, r.invoice_ref)?.invoice.number).filter(Boolean);
-  const made = makeReference(user, { department: found.invoice.departmentId, type: "REC", date: p.paid_on, title: `Receipt for ${numbers.join(" and ")}`.slice(0, 200), recipient: found.invoice.client, note: "" }, true);
+  const made = makeReference(user, { department: found.invoice.departmentId, type: "REC", date: p.paid_on, title: `Receipt for ${numbers.join(" and ")}`.slice(0, 200), recipient: found.invoice.client, note: "", style }, true);
   for (const r of rows) run("UPDATE payments SET receipt_id = ? WHERE id = ? AND receipt_id IS NULL", made.id, r.id);
 }
 /** One payment with everything that is printed on its receipt */

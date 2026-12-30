@@ -8,6 +8,7 @@ import { all, one, run } from "./db";
 export type Paper = { name: string; code: string; address: string; phones: string; email: string; website: string; pan: string };
 /** `bcc` gets a copy of every email. `invoices` is the one address for everything about money: it sends the invoices and receipts, and is printed on them. */
 export type Mail = { bcc: string; invoices: string };
+export type Letterhead = { /** The big light g */ mark: boolean; awards: boolean };
 export type Mailbox = { address: string; /** Locked, see mailer.ts */ password: string };
 export type Vat = { on: boolean; start: string };
 /** Office hours. Weekdays are 0 (Sunday) to 6. `since` is the first day attendance counts. */
@@ -19,9 +20,11 @@ export type Security = { codeForAll: boolean };
 export type Door = { on: boolean; wifi: boolean; networks: { address: string; name: string }[]; key: string; pair: string; pairUntil: number; screen: string };
 
 const first = {
-  paper: { name: "Griffity Studios Pvt. Ltd.", code: "GS", address: "Mahalaxmisthan, Lalitpur, Nepal", phones: "+977 9861292675, +977 9810967545", email: "info@griffitystudios.com", website: "griffitystudios.com", pan: "" } as Paper,
+  paper: { name: "Griffity Studios Pvt. Ltd.", code: "GS", address: "Shovahiti, Mahalaxmisthan, Lalitpur 44600, Nepal", phones: "+977 9861292675, +977 9810967545", email: "info@griffitystudios.com", website: "griffitystudios.com", pan: "" } as Paper,
   /** The real mailbox. The other addresses are aliases of it. */
   mailbox: { address: "info@griffitystudios.com", password: "" } as Mailbox,
+  /** Letters, minutes and board papers. The details on it are the ones in `paper`. */
+  letterhead: { mark: true, awards: true } as Letterhead,
   mail: { bcc: "griffitystudios@gmail.com", invoices: "sales@griffitystudios.com" } as Mail,
   vat: { on: false, start: "" } as Vat,
   security: { codeForAll: false } as Security,
@@ -69,6 +72,10 @@ export function savePaper(input: Paper, by: string) {
   log(by, "Changed the company details for papers");
 }
 
+export function saveLetterhead(input: Letterhead, by: string) {
+  store("letterhead", { mark: input.mark === true, awards: input.awards === true }, by);
+  log(by, "Changed the letterhead");
+}
 export const saveMailbox = (mailbox: Mailbox, by: string) => store("mailbox", mailbox, by);
 export function saveMail(input: Mail, by: string) {
   const bcc = text(input.bcc, "Copy to", 160).toLowerCase();

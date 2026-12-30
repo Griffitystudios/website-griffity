@@ -603,6 +603,95 @@ select:active {
   background: rgb(219 160 57 / 0.15);
 }
 
+/* The editor for papers looks like the paper: white, with the sizes of the PDF a bit larger */
+.paper-editor {
+  color-scheme: light;
+  @apply rounded-b-[10px] bg-white px-4 py-3 text-[14.5px] leading-[1.65] text-[#04202f] caret-[#04202f] md:px-6 md:py-5;
+}
+.paper-editor > * + * {
+  margin-top: 0.7em;
+}
+.paper-editor h1 {
+  @apply pt-1 text-[2.2em] font-semibold leading-[1.3];
+}
+.paper-editor h2 {
+  @apply pt-1 text-[1.6em] font-semibold leading-[1.35] tracking-normal;
+}
+.paper-editor h3 {
+  @apply pt-1 text-[1.3em] font-semibold;
+}
+.paper-editor h4 {
+  @apply text-[1.1em] font-semibold;
+}
+.paper-editor a {
+  color: #8a5e10;
+}
+.paper-editor blockquote {
+  @apply pl-4 text-[1em] font-normal;
+}
+.paper-editor li > * + * {
+  margin-top: 0.3em;
+}
+.paper-editor img {
+  @apply max-h-none rounded-none;
+}
+.paper-editor img[data-size="small"] {
+  width: 33%;
+}
+.paper-editor img[data-size="medium"] {
+  width: 60%;
+}
+.paper-editor img[data-place="center"] {
+  margin-inline: auto;
+}
+.paper-editor img[data-place="right"] {
+  margin-left: auto;
+}
+.paper-editor hr {
+  border-color: #cfd6da;
+}
+.paper-editor .tableWrapper {
+  overflow-x: auto;
+}
+.paper-editor th,
+.paper-editor td {
+  border-color: #cfd6da;
+}
+.paper-editor th {
+  @apply bg-[#f3f5f7] font-semibold;
+}
+.paper-editor .column-resize-handle {
+  @apply pointer-events-none absolute -right-px bottom-0 top-0 w-[3px] bg-gold;
+}
+.paper-editor.resize-cursor {
+  cursor: col-resize;
+}
+.paper-editor ul[data-type="taskList"] {
+  @apply list-none pl-0;
+}
+.paper-editor ul[data-type="taskList"] li {
+  @apply flex gap-2.5;
+}
+.paper-editor ul[data-type="taskList"] li > label {
+  @apply pt-[1px];
+}
+.paper-editor ul[data-type="taskList"] li > div {
+  @apply min-w-0 flex-1;
+}
+.paper-editor ul[data-type="taskList"] input {
+  @apply h-4 w-4 accent-gold;
+}
+.paper-editor div[data-type="page-break"] {
+  @apply relative my-5 h-0 border-t border-dashed border-[#8a5e10];
+}
+.paper-editor div[data-type="page-break"]::after {
+  content: "New page";
+  @apply absolute -top-[9px] left-1/2 -translate-x-1/2 bg-white px-2 text-[11px] text-[#8a5e10];
+}
+.paper-editor .ProseMirror-selectednode {
+  outline: 2px solid #dba039;
+}
+
 /* ----- Festivals. Colours that change with the mode come from the drawing: --d0 is dark, --l0 is light. ----- */
 .festival {
   --f0: var(--d0);

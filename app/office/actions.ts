@@ -11,7 +11,8 @@ import { getPage, sections, type Permissions, type SectionKey } from "@/lib/cms/
 import { checkCode, newSecret, qrPicture, turnOff, turnOn } from "@/lib/admin/phone-code";
 import { deleteDownload, saveDownload, shareDownload, type DownloadInput } from "@/lib/office/downloads";
 import { cancelReference, changeReference, makeReference, previewReference, type ReferenceInput } from "@/lib/office/references";
-import { cancelLetter, makeLetter, type LetterInput } from "@/lib/office/letters";
+import { cancelDoc, chatDoc, chatWords, deleteDoc, emailDoc, finishDoc, getDoc, newBoard, newLetter as makeLetter, newMinutes, newVersion, saveDoc, shareDoc, signDoc, unsignDoc } from "@/lib/office/docs";
+import type { DocInput, Kind } from "@/lib/office/doc-words";
 import { removeClient, saveClient, type ClientInput } from "@/lib/office/work";
 import { address } from "@/lib/office/address";
 import { cancelInvoice, makeBill, makeInvoice, getReceipt, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type ReceiveInput, type VendorInput } from "@/lib/office/money";
@@ -33,7 +34,7 @@ import { answerMachine, savePins } from "@/lib/office/machine";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { saveRecord, removeRecord } from "@/lib/office/records";
 import { savePortalLogin, setPortalActive } from "@/lib/office/portal";
-import { getDepartments, saveDepartment, saveHours, saveMail, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
+import { getDepartments, saveDepartment, saveHours, saveLetterhead, saveMail, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Letterhead, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
 import { addAdvance, approveMonth, festivalBonus, payMonth, payUser, removeAdvance, removeSalary, reopenMonth, saveSalary, saveSlip, type SalaryInput, type SlipForm } from "@/lib/office/payroll";
 import { askLeave, checkIn, checkOut, correctDay, decideLeave, forgetStaff, hasRecords, previewLeave, removeHoliday, saveHoliday, saveKind, saveStaff, takeBackLeave, undoCheckOut, type LeaveInput, type StaffInput } from "@/lib/office/team";
 import { deleteItem, getVersion, hideItem, orderItems, saveItem, savePage, setOnHome, type Item, type Mode, type PageRow } from "@/lib/cms/store";
@@ -439,11 +440,48 @@ export async function stopReference(id: number, reason: string) {
 
 // ----- Letters and contracts -----
 
-export async function newLetter(input: LetterInput) {
+// Minutes can be written by anyone who was in the meeting, so docs.ts decides who may do what.
+export async function startLetter(input: { template: string; day: string; values: Record<string, unknown> }) {
   return safely(async () => makeLetter(await mustBeAllowed("letters"), input));
 }
-export async function stopLetter(id: number, reason: string) {
-  return safely(async () => cancelLetter(await mustBeAllowed("letters"), Number(id), reason));
+export async function startPaper(kind: Kind, event: number | null) {
+  return safely(async () => { const user = await mustBeAllowed(null); return kind === "board" ? newBoard(user) : newMinutes(user, event === null ? null : Number(event)); });
+}
+export async function savePaperDraft(id: number, input: DocInput) {
+  return safely(async () => saveDoc(await mustBeAllowed(null), Number(id), input));
+}
+export async function finishPaper(id: number, sign: boolean) {
+  return safely(async () => { finishDoc(await mustBeAllowed(null), Number(id), sign === true); return true; });
+}
+export async function newPaperVersion(id: number) {
+  return safely(async () => newVersion(await mustBeAllowed(null), Number(id)));
+}
+export async function deletePaper(id: number) {
+  return safely(async () => { deleteDoc(await mustBeAllowed(null), Number(id)); return true; });
+}
+export async function cancelPaper(id: number, reason: string) {
+  return safely(async () => { cancelDoc(await mustBeAllowed(null), Number(id), reason); return true; });
+}
+export async function signPaperDoc(id: number) {
+  return safely(async () => { signDoc(await mustBeAllowed(null), Number(id)); return true; });
+}
+export async function unsignPaperDoc(id: number) {
+  return safely(async () => { unsignDoc(await mustBeAllowed(null), Number(id)); return true; });
+}
+export async function emailPaper(id: number) {
+  return safely(async () => { const user = await mustBeAllowed("email"); limit(`send:${user.id}`, 60, 60); return emailDoc(user, Number(id)); });
+}
+export async function chatPaperWords(id: number) {
+  return safely(async () => { const doc = getDoc(await mustBeAllowed(null), Number(id)); if (!doc?.mayWrite) throw new Problem("This paper was not found."); return chatWords(doc); });
+}
+export async function chatPaper(id: number, input: { phone: string; body: string }) {
+  return safely(async () => { const user = await mustBeAllowed(null); limit(`send:${user.id}`, 60, 60); return chatDoc(user, Number(id), input); });
+}
+export async function sharePaper(id: number, on: boolean) {
+  return safely(async () => { shareDoc(await mustBeAllowed(null), Number(id), on === true); return true; });
+}
+export async function setLetterhead(input: Letterhead) {
+  return safely(async () => { saveLetterhead(input, (await mustBeAllowed("admin")).name); return true; });
 }
 
 // ----- Clients and projects -----

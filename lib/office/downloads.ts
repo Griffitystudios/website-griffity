@@ -66,7 +66,7 @@ export async function takeUpload(user: User, name: string, body: WebStream) {
 
 /** Uploads that were never saved, for example because the browser was closed. */
 export function dropUnusedUploads() {
-  for (const { id } of all<{ id: string }>("SELECT id FROM files WHERE download_id IS NULL AND id NOT IN (SELECT file_id FROM project_files) AND id NOT IN (SELECT file_id FROM email_files WHERE file_id IS NOT NULL) AND at < ?", Date.now() - 86_400_000)) {
+  for (const { id } of all<{ id: string }>("SELECT id FROM files WHERE download_id IS NULL AND id NOT IN (SELECT file_id FROM project_files) AND id NOT IN (SELECT file_id FROM email_files WHERE file_id IS NOT NULL) AND id NOT IN (SELECT file_id FROM doc_files) AND at < ?", Date.now() - 86_400_000)) {
     rmSync(path.join(privateDir, id), { force: true });
     run("DELETE FROM files WHERE id = ?", id);
   }

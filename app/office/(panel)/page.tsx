@@ -4,6 +4,7 @@ import { State } from "@/components/admin/ui";
 import { levelOf, requireUser, usesWebsite } from "@/lib/admin/auth";
 import { collections, pages } from "@/lib/cms/schema";
 import { ProjectRows } from "@/components/office/projects";
+import Clock from "@/components/office/clock";
 import CheckIn from "@/components/office/check-in";
 import { festivalNow, festivalsToCheck, iconOf } from "@/lib/festivals/show";
 import { keepsAttendance, now, todayOf, waitingLeaves, whoIsHere } from "@/lib/office/team";
@@ -49,8 +50,10 @@ export default async function StartPage() {
   const news = mine.filter((c) => ["articles", "projects", "jobs", "testimonials"].includes(c.key));
   return (
     <div className="mx-auto max-w-[1100px]">
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4"><div className="min-w-0 max-w-[560px]">
       <h1 className={pageTitle}>Hi {user.name.split(" ")[0]}</h1>
       <p className="mt-1.5 text-soft">You are signed in as {user.role}.{website && " Nothing changes on the website until it is published."}</p>
+      </div><Clock now={Date.now()} /></div>
       {keepsAttendance(user) && <div className="mt-6"><CheckIn today={now().day} row={row ? { came: row.came, went: row.went, place: row.place } : null} door={strict() ? { phone: await myPhone(user), home: homeToday(user), finished: finishedToday(user) } : null} festival={festival && iconOf(festival.key)} /></div>}
       {waiting > 0 && <Link href="/office/leave" className={`${box} mt-3 block px-5 py-4 transition-colors hover:border-gold`}><b className="font-semibold text-label">{waiting}</b> leave {waiting === 1 ? "request is" : "requests are"} waiting for an answer</Link>}
       {patro > 0 && <Link href="/office/festivals" className={`${box} mt-3 block px-5 py-4 transition-colors hover:border-gold`}><b className="font-semibold text-label">{patro}</b> festival {patro === 1 ? "date" : "dates"} to compare with the patro</Link>}

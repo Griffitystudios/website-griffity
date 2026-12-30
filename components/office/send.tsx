@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { chatInvoice, emailInvoice, emailReceipt, payInvoice } from "@/app/office/actions";
 import { call, Dialog, gold, input, Message, plain } from "@/components/admin/ui";
 import { countPayment } from "@/lib/office/parts";
 import { amountText, invoiceSubject, invoiceText, NO_BANK, type ForWords } from "@/lib/office/send-words";
 import type { Bank } from "@/lib/office/banks";
 import type { SendOptions, Sent } from "@/lib/office/send";
+import DatePick, { DateLook, keepLook, lastLook } from "./date-pick";
+import type { DateStyle } from "@/lib/nepali";
 import Dues from "./dues";
 import { SignTick } from "./sign";
 import type { Due } from "@/lib/office/money";
@@ -111,6 +113,8 @@ export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, 
   const [v, setV] = useState({ amount: null as string | null, tds: client.tds, tdsAs: "percent" as "percent" | "rupees", fee: "", other: "", otherName: "", npr: "", paidOn: today(), method: "Bank transfer", note: "" });
   const [mail, setMail] = useState(Boolean(receipts));
   const [signed, setSigned] = useState(false);
+  const [style, setStyle] = useState<DateStyle>("en");
+  useEffect(() => setStyle(lastLook("receipt")), []);
   const [to, setTo] = useState(client.email);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -130,9 +134,10 @@ export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, 
     event.preventDefault();
     if (busy) return;
     setBusy(true); setError("");
-    const r = await call(() => payInvoice(i.id, { ...v, amount: v.amount ?? "", dues: chosen, sign: signed, key: key.current }, mail ? to : null));
+    const r = await call(() => payInvoice(i.id, { ...v, amount: v.amount ?? "", dues: chosen, sign: signed, style, key: key.current }, mail ? to : null));
     setBusy(false);
     if (!r.ok) return setError(r.error);
+    keepLook("receipt", style);
     router.refresh();
     onClose();
   };
@@ -143,7 +148,7 @@ export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, 
         <Label text={`Arrived in your bank (${sign})`} hint={v.amount !== null ? undefined : "Everything that is still to pay. Change it for a part payment."}><input inputMode="decimal" value={v.amount ?? (good ? m(sum.received) : "")} onChange={set("amount")} onFocus={(e) => e.target.select()} onBlur={() => v.amount?.trim() === "" && setV({ ...v, amount: null })} className={`${input} text-[20px]`} /></Label>
         {foreign && <Label text="What the bank gave in rupees (optional)" hint={`For your reports. Empty counts as about Rs ${good ? money(Math.round(sum.received * i.fx)) : "0"}.`}><input inputMode="decimal" value={v.npr} onChange={set("npr")} className={input} /></Label>}
         <div className="grid grid-cols-2 gap-4">
-          <Label text="Date"><input type="date" required value={v.paidOn} onChange={set("paidOn")} className={input} /></Label>
+          <DatePick label="Date" value={v.paidOn} onChange={(paidOn) => setV({ ...v, paidOn })} />
           <Label text="How"><select value={v.method} onChange={set("method")} className={input}>{methods.map((m) => <option key={m}>{m}</option>)}</select></Label>
         </div>
         <details open={Boolean(client.tds)} className="rounded-[10px] border border-ink/15 px-4 py-3">
@@ -157,6 +162,7 @@ export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, 
         </details>
         <Label text="Note (optional)"><input value={v.note} maxLength={200} onChange={set("note")} className={input} /></Label>
         <p className={`text-[15px] font-medium ${bad ? "text-red-500" : ""}`} aria-live="polite">{!good ? "Check the amounts." : left < 0 || sum.received < 0 ? `More than what is still to pay, ${sign} ${m(balance)}.` : left ? `Still to pay after this: ${sign} ${m(left)}` : "Paid in full."}{!bad && open.length > 1 && <span className="mt-1.5 block text-[13px] font-normal text-soft">{open.map((o, n) => <span key={o.number} className="block">{o.number}: {sign} {m(sum.each[n].amount)}{sum.each[n].amount < o.balance ? `, ${sign} ${m(o.balance - sum.each[n].amount)} left` : ", paid in full"}</span>)}</span>}</p>
+        <DateLook value={style} onChange={setStyle} day={v.paidOn} />
         <SignTick ready={signature} checked={signed} onChange={setSigned} />
         <div>
           <label className="flex items-center gap-3 text-[14px] font-medium"><input type="checkbox" checked={mail} disabled={!receipts} onChange={(e) => setMail(e.target.checked)} className="h-4 w-4 accent-gold" />Email the receipt to the client</label>

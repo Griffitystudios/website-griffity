@@ -3,10 +3,11 @@ import { levelOf, type User } from "@/lib/admin/auth";
 import { Problem } from "@/lib/cms/clean";
 import { log } from "@/lib/cms/db";
 import { all, one, run, together } from "./db";
+import { asStyle } from "@/lib/nepali";
 import { getSetting } from "./settings";
 
 export type Reference = { id: number; number: string; department: string; departmentId: number; type: string; year: number; date: string; title: string; recipient: string; note: string; cancelled: string | null; by: string; byId: number; at: number };
-export type ReferenceInput = { department: number; type: string; date: string; title: string; recipient: string; note: string; /** Only for numbers that were already used before this register */ count?: number | null };
+export type ReferenceInput = { department: number; type: string; date: string; title: string; recipient: string; note: string; /** Only for numbers that were already used before this register */ count?: number | null; /** How its date is written on the paper */ style?: string };
 
 const text = (value: unknown, label: string, max: number) => {
   const clean = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
@@ -23,8 +24,8 @@ export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "A
 /** People who only work with their own department see and make only those numbers. */
 const mayUse = (user: User, department: number) => levelOf(user, "references") >= 2 || user.department === department;
 
-/** GS-BS-DOC-2027-01: company, department, kind of paper, year, count */
-const write = (company: string, department: string, type: string, year: number, count: number) => [company, department, type, year, String(count).padStart(2, "0")].join("-");
+/** GS-BS-DOC-2027-01-15-07: company, department, kind of paper, date, and a count that goes on through the whole year. Older numbers had only the year. */
+const write = (company: string, department: string, type: string, date: string, count: number) => [company, department, type, date, String(count).padStart(2, "0")].join("-");
 
 /** `trusted`: the caller already checked the department, for example for an invoice */
 function place(user: User, input: Pick<ReferenceInput, "department" | "type" | "date">, trusted = false) {
@@ -42,7 +43,7 @@ const nextCount = (department: number, type: string, year: number) => one<{ next
 /** The number that would come next. It is only taken when it is made. */
 export function previewReference(user: User, input: Pick<ReferenceInput, "department" | "type" | "date">) {
   const { department, type, year } = place(user, input);
-  return write(getSetting("paper").code, department.code, type.code, year, nextCount(department.id, type.code, year));
+  return write(getSetting("paper").code, department.code, type.code, input.date, nextCount(department.id, type.code, year));
 }
 
 export function makeReference(user: User, input: ReferenceInput, trusted = false): Reference {
@@ -56,9 +57,9 @@ export function makeReference(user: User, input: ReferenceInput, trusted = false
   const id = together(() => {
     const { department, type, year } = place(user, input, trusted);
     const count = old ?? nextCount(department.id, type.code, year);
-    const number = write(getSetting("paper").code, department.code, type.code, year, count);
+    const number = write(getSetting("paper").code, department.code, type.code, input.date, count);
     if (one("SELECT id FROM reference_numbers WHERE number = ? OR (department_id = ? AND type = ? AND year = ? AND count = ?)", number, department.id, type.code, year, count)) throw new Problem(`${number} is already in the register.`);
-    return Number(run("INSERT INTO reference_numbers (number, department_id, type, year, count, date, title, recipient, note, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", number, department.id, type.code, year, count, input.date, info.title, info.recipient, info.note, user.name, user.id, Date.now()).lastInsertRowid);
+    return Number(run("INSERT INTO reference_numbers (number, department_id, type, year, count, date, title, recipient, note, style, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", number, department.id, type.code, year, count, input.date, info.title, info.recipient, info.note, asStyle(input.style), user.name, user.id, Date.now()).lastInsertRowid);
   });
   const made = find(id)!;
   log(user.name, `Made the reference number ${made.number} for “${made.title}”`);

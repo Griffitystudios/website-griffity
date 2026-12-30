@@ -30,12 +30,12 @@ export type Receipt = Head & { kind: "receipt"; facts: Facts; about: [string, st
 export type Payslip = Head & { kind: "payslip"; facts: Facts; numbers: [string, string][]; earnings: [string, string][]; deductions: [string, string][]; earned: string; taken: string; net: string; words: string; extra?: string; signer: string };
 export type Document = Sheet | Bill | Receipt | Payslip;
 
-const ink = "#04202f", soft = "#5b6b74", brown = "#8a5e10", line = "#d9dee1", gold = "#dba039", red = "#c62828";
-const dir = path.join(process.cwd(), "app/fonts/pdf");
+export const ink = "#04202f", soft = "#5b6b74", brown = "#8a5e10", line = "#d9dee1", gold = "#dba039", red = "#c62828";
+export const dir = path.join(process.cwd(), "app/fonts/pdf");
 const M = 42;
 
 // Poppins has separate files for English, other Latin letters and Nepali. Each piece of text uses the one that has it.
-const script = (c: string) => { const n = c.codePointAt(0)!; return (n >= 0x900 && n <= 0x97f) || n === 0x20b9 || n === 0x200c || n === 0x200d || n === 0x25cc ? "devanagari" : (n >= 0x100 && n <= 0x2af && n !== 0x131 && n !== 0x152 && n !== 0x153) || (n >= 0x1e00 && n <= 0x1eff) ? "latin-ext" : "latin"; };
+export const script = (c: string) => { const n = c.codePointAt(0)!; if (n >= 0x966 && n <= 0x96f) return "digits"; return (n >= 0x900 && n <= 0x97f) || n === 0x20b9 || n === 0x200c || n === 0x200d || n === 0x25cc ? "devanagari" : (n >= 0x100 && n <= 0x2af && n !== 0x131 && n !== 0x152 && n !== 0x153) || (n >= 0x1e00 && n <= 0x1eff) ? "latin-ext" : "latin"; };
 type Run = { font: string; text: string };
 function runs(text: string, weight: Weight): Run[] {
   const out: Run[] = [];
@@ -50,15 +50,41 @@ function runs(text: string, weight: Weight): Run[] {
 }
 type Look = { w?: Weight; color?: string; side?: Side; width?: number; /** Letter spacing as a share of the size */ gap?: number; /** Line height as a share of the size */ high?: number };
 
+/** The gold leaves with the awards, from the left edge of the first one */
+export const laurel = { w: 67, h: 45, step: 83 };
+export function drawAwards(doc: PDFKit.PDFDocument, awards: { year: string; lines: string[] }[], start: number, top: number) {
+  awards.forEach((a, n) => {
+    const x = start + n * laurel.step;
+    doc.image(path.join(dir, "laurel.png"), x, top, { width: laurel.w });
+    const big = a.lines.length === 1 ? 7.6 : a.lines.length === 2 ? 6.2 : 4.9;
+    const size = (t: string, s: number, most = 41) => { while (s > 3 && doc.font("award").fontSize(s).widthOfString(t) > most) s -= 0.1; return s; };
+    const small = a.lines.length === 1 ? 5.4 : 4.4;
+    const rows: [string, number][] = [["BEST", a.lines.length === 3 ? 5.2 : 6], ...a.lines.map((t): [string, number] => [t, size(t, big)]), ["COMPANY", small], [/nepal/i.test(a.year) ? a.year.toUpperCase() : `NEPAL ${a.year}`, small]];
+    let at = top + 21.3 - rows.reduce((h, [, s]) => h + s * 1.07, 0) / 2;
+    for (const [t, s] of rows) { const w = doc.font("award").fontSize(s).widthOfString(t); at += s * 1.07; doc.fillColor(ink).text(t, x + (laurel.w - w) / 2, at - s * 0.18, { lineBreak: false, baseline: "alphabetic" }); }
+  });
+}
+/** The QR code, `size` points wide */
+export function drawCode(doc: PDFKit.PDFDocument, link: string, x: number, top: number, size: number) {
+  const code = QRCode.create(link, { errorCorrectionLevel: "M" }).modules, step = size / code.size;
+  for (let r = 0; r < code.size; r++) for (let c = 0; c < code.size; c++) if (code.get(r, c)) doc.rect(x + c * step, top + r * step, step + 0.03, step + 0.03);
+  doc.fillColor(ink).fill();
+}
+export function addFonts(doc: PDFKit.PDFDocument) {
+  for (const s of ["latin", "latin-ext", "devanagari"]) for (const w of [400, 500, 600, 700]) doc.registerFont(`${s}-${w}`, path.join(dir, `poppins-${s}-${w}.ttf`));
+  // Poppins draws Nepali digits like English ones, so they come from Mukta
+  for (const w of [400, 500, 600, 700]) doc.registerFont(`digits-${w}`, path.join(dir, `mukta-digits-${w}.ttf`));
+  doc.registerFont("mark-600", path.join(dir, "montserrat-latin-600.ttf"));
+  doc.registerFont("mark-300", path.join(dir, "montserrat-latin-300.ttf"));
+  doc.registerFont("award", path.join(dir, "bellefair-latin-400.ttf"));
+}
+
 export async function makePdf(d: Document): Promise<Buffer> {
   const paper = getSetting("paper");
   const awards = await getAwards();
   // A5 lying down is half of an A4 page
   const doc = new PDFDocument({ size: d.kind === "receipt" && !d.list ? [595.28, 419.53] : "A4", layout: d.kind === "sheet" && d.wide ? "landscape" : "portrait", margin: 0, bufferPages: true, font: path.join(dir, "poppins-latin-400.ttf"), info: { Title: d.title, Author: paper.name } });
-  for (const s of ["latin", "latin-ext", "devanagari"]) for (const w of [400, 500, 600, 700]) doc.registerFont(`${s}-${w}`, path.join(dir, `poppins-${s}-${w}.ttf`));
-  doc.registerFont("mark-600", path.join(dir, "montserrat-latin-600.ttf"));
-  doc.registerFont("mark-300", path.join(dir, "montserrat-latin-300.ttf"));
-  doc.registerFont("award", path.join(dir, "bellefair-latin-400.ttf"));
+  addFonts(doc);
   const parts: Buffer[] = [];
   const ready = new Promise<Buffer>((done, fail) => { doc.on("data", (c: Buffer) => parts.push(c)); doc.on("end", () => done(Buffer.concat(parts))); doc.on("error", fail); });
   const W = doc.page.width, H = doc.page.height, right = W - M, full = W - M * 2, foot = H - 95;
@@ -102,10 +128,8 @@ export async function makePdf(d: Document): Promise<Buffer> {
 
   /** Bottom right: the code, and beside it either the signature or why there is none. `s` is the line, `up` the free space above it. */
   function proof(p: Proof, about: string, s: number, up: number, size: number, low: number) {
-    const code = QRCode.create(p.link, { errorCorrectionLevel: "M" }).modules, step = size / code.size;
     const x = right - size, top = s + low - size, w = 118, from = x - 12 - w;
-    for (let r = 0; r < code.size; r++) for (let c = 0; c < code.size; c++) if (code.get(r, c)) doc.rect(x + c * step, top + r * step, step + 0.03, step + 0.03);
-    doc.fillColor(ink).fill();
+    drawCode(doc, p.link, x, top, size);
     if (!p.sign) {
       const say = (t: string, at: number, most: number, o: Look = {}) => { const f = fit(t, w + 20, most, 6, o); put(t, from - 20, at, f, { ...o, side: "right", width: w + 20 }); };
       say("Made by Griffity's System.", top + size / 2 - 21, 9, { w: 500 });
@@ -131,22 +155,11 @@ export async function makePdf(d: Document): Promise<Buffer> {
     put(paper.address, M, top + 13, 8.5, { color: soft, side: "right", width: full });
     if (paper.pan) put(`PAN ${paper.pan}`, M, top + 26, 8.5, { color: soft, side: "right", width: full });
   }
-  const laurel = { w: 67, h: 45, step: 83 };
   function footer(top: number) {
     rule(top);
     paper.phones.split(",").map((p) => p.trim()).slice(0, 3).forEach((p, i) => put(p, M, top + 25.9 + i * 12, 8, { color: soft }));
     [d.mail ?? paper.email, paper.website].forEach((p, i) => put(p, M, top + 25.9 + i * 12, 8, { color: soft, side: "right", width: full }));
-    const start = W / 2 - (laurel.w + laurel.step * (awards.length - 1)) / 2;
-    awards.forEach((a, n) => {
-      const x = start + n * laurel.step;
-      doc.image(path.join(dir, "laurel.png"), x, top + 13, { width: laurel.w });
-      const big = a.lines.length === 1 ? 7.6 : a.lines.length === 2 ? 6.2 : 4.9;
-      const size = (t: string, s: number, most = 41) => { while (s > 3 && doc.font("award").fontSize(s).widthOfString(t) > most) s -= 0.1; return s; };
-      const small = a.lines.length === 1 ? 5.4 : 4.4;
-      const rows: [string, number][] = [["BEST", a.lines.length === 3 ? 5.2 : 6], ...a.lines.map((t): [string, number] => [t, size(t, big)]), ["COMPANY", small], [/nepal/i.test(a.year) ? a.year.toUpperCase() : `NEPAL ${a.year}`, small]];
-      let at = top + 13 + 21.3 - rows.reduce((h, [, s]) => h + s * 1.07, 0) / 2;
-      for (const [t, s] of rows) { const w = doc.font("award").fontSize(s).widthOfString(t); at += s * 1.07; doc.fillColor(ink).text(t, x + (laurel.w - w) / 2, at - s * 0.18, { lineBreak: false, baseline: "alphabetic" }); }
-    });
+    drawAwards(doc, awards, W / 2 - (laurel.w + laurel.step * (awards.length - 1)) / 2, top + 13);
   }
   /** The next page of a long paper */
   const page = () => { doc.addPage(); put(d.title, M, 36, 10, { w: 600 }); y = 56; rule(y); y += 18; };
@@ -173,7 +186,7 @@ export async function makePdf(d: Document): Promise<Buffer> {
     const at = y + 42.8 + (names.length - 1) * 16;
     const lines = f.lines.filter(Boolean).flatMap((t) => wrap(t, 187, 9));
     lines.forEach((t, i) => put(t, M, at + i * 14, 9, { color: soft }));
-    f.rest.forEach(([name, v, more], i) => { const x = 245 + i * 108; label(name, x, y + 12.8); value(v, x, y + 24.8, 100); if (more) wrap(more, 92, 8).slice(0, 2).forEach((t, n) => put(t, x, y + 39.8 + n * 12, 8, { color: soft })); });
+    f.rest.forEach(([name, v, more], i) => { const x = [245, 387, 475][i] ?? 245; label(name, x, y + 12.8); value(v, x, y + 24.8, i ? 80 : 134); if (more) wrap(more, 80, 8).slice(0, 2).forEach((t, n) => put(t, x, y + 39.8 + n * 12, 8, { color: soft })); });
     y = Math.max(at + lines.length * 14, y + 56.8);
   }
 
@@ -344,7 +357,5 @@ export async function makePdf(d: Document): Promise<Buffer> {
 
 export const fileName = (name: string) => `${name.replace(/[^\p{L}\p{M}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Griffity"}.pdf`;
 /** The file as an answer to the browser. It opens there; the person can save it. */
-export async function pdfAnswer(d: Document, name: string) {
-  const file = fileName(name);
-  return new Response(new Uint8Array(await makePdf(d)), { headers: { "content-type": "application/pdf", "content-disposition": `inline; filename="${file.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(file)}`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
-}
+export const pdfFile = (data: Buffer, file: string) => new Response(new Uint8Array(data), { headers: { "content-type": "application/pdf", "content-disposition": `inline; filename="${file.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(file)}`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
+export const pdfAnswer = async (d: Document, name: string) => pdfFile(await makePdf(d), fileName(name));

@@ -40,7 +40,7 @@ export function projectsByStatus(user: User) {
 export function lettersByKind(user: User, year: string) {
   if (levelOf(user, "letters") < 1) return null;
   const scope = levelOf(user, "letters") >= 2 ? { sql: "", args: [] as (number | string)[] } : { sql: " AND r.department_id = ?", args: [user.department ?? -1] };
-  return all<{ type: string; name: string; count: number }>(`SELECT r.type, t.name, COUNT(*) AS count FROM letters l JOIN reference_numbers r ON r.id = l.reference_id JOIN reference_types t ON t.code = r.type WHERE substr(r.date, 1, 4) = ?${scope.sql} GROUP BY r.type ORDER BY count DESC`, year, ...scope.args);
+  return all<{ type: string; name: string; count: number }>(`SELECT r.type, t.name, COUNT(*) AS count FROM docs l JOIN reference_numbers r ON r.id = l.reference_id AND l.kind = 'letter' AND l.version = 1 JOIN reference_types t ON t.code = r.type WHERE substr(r.date, 1, 4) = ?${scope.sql} GROUP BY r.type ORDER BY count DESC`, year, ...scope.args);
 }
 
 export function payrollByMonth(user: User, year: string) {

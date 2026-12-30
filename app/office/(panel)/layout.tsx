@@ -36,6 +36,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     { title: "Papers and company", links: [
       ...(levelOf(user, "references") ? [{ href: "/office/references", label: "Reference numbers", icon: "references" as const }] : []),
       ...(levelOf(user, "letters") ? [{ href: "/office/letters", label: "Letters and contracts", icon: "letters" as const }] : []),
+      { href: "/office/minutes", label: "Minutes", icon: "minutes" as const },
+      ...(levelOf(user, "board") ? [{ href: "/office/board", label: "Board meetings", icon: "board" as const }] : []),
       ...(levelOf(user, "downloads") ? [{ href: "/office/downloads", label: "Downloads", icon: "downloads" as const }] : []),
       ...(levelOf(user, "records") ? [{ href: "/office/announcements", label: "Announcements", icon: "announcements" as const }, { href: "/office/assets", label: "Assets", icon: "assets" as const }, { href: "/office/sops", label: "Procedures", icon: "sops" as const }] : []),
       ...((levelOf(user, "overview") || levelOf(user, "money") >= 2 || levelOf(user, "work") >= 1 || levelOf(user, "letters") >= 1 || levelOf(user, "payroll") >= 2) ? [{ href: "/office/reports", label: "Reports", icon: "reports" as const }] : []),

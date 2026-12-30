@@ -334,6 +334,7 @@ export const sections = [
   { key: "payroll", label: "Payroll", group: "Office", levels: ["Only their own payslips", "See everyone's salary", "Also prepare payroll", "Also approve and mark as paid"] },
   { key: "references", label: "Reference numbers", group: "Office", levels: ["No access", "For their own department", "For every department", "Also cancel, and add old numbers"] },
   { key: "letters", label: "Letters and contracts", group: "Office", levels: ["No access", "Make letters for their own department", "See every department's letters", "Also cancel any letter"] },
+  { key: "board", label: "Board meetings", group: "Office", levels: ["No access", "Read and sign", "Also write and finish", "Also write and finish"] },
   { key: "work", label: "Clients and projects", group: "Office", levels: ["Only projects and tasks they are in", "Clients and projects of their own department", "Clients and projects of every department", "Also remove clients and projects"] },
   { key: "money", label: "Invoices, bills and vendors", group: "Office", levels: ["No access", "Make and see their own department's", "Make for any client, see all, record payments", "Also cancel invoices and remove vendors"] },
   { key: "records", label: "Assets, announcements and procedures", group: "Office", levels: ["No access", "See and add for their own department", "See and change every department", "Also remove"] },

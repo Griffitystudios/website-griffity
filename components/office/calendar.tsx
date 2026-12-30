@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LuCalendarDays, LuFlag, LuPartyPopper, LuSquareCheckBig, LuUserX, LuUsers } from "react-icons/lu";
-import { answerInvitation, disconnectGoogle, dropMeeting, saveDecided, saveMeetingRecord } from "@/app/office/actions";
+import { startPaper, answerInvitation, disconnectGoogle, dropMeeting, saveDecided, saveMeetingRecord } from "@/app/office/actions";
 import { box, danger, Dialog, gold, input, Message, pageTitle, plain } from "@/components/admin/ui";
 import type { Entry, Meeting, MeetingInput } from "@/lib/office/calendar";
 import { clock, day as dayName, Label, monthName, Tick, useSend } from "./form";
@@ -109,6 +109,7 @@ export default function Calendar({ ym, first, today, entries, meetings, open, pe
 
 function MeetingView({ meeting: m, people, projects, departments, me, onClose }: { meeting: Meeting; people: Person[]; projects: Person[]; departments: Person[]; me: number; onClose: () => void }) {
   const [editing, setEditing] = useState(false);
+  const router = useRouter();
   const [decided, setDecided] = useState(m.decided);
   const { busy, error, send } = useSend();
   if (editing) return <MeetingForm meeting={m} day={m.day} people={people} projects={projects} departments={departments} me={me} onClose={onClose} />;
@@ -124,6 +125,7 @@ function MeetingView({ meeting: m, people, projects, departments, me, onClose }:
         {mine && m.byId !== me && <div className="flex flex-wrap gap-2.5"><button type="button" disabled={busy} onClick={() => send(() => answerInvitation(m.id, true), onClose)} className={mine.answer === "yes" ? gold : plain}>I will come</button><button type="button" disabled={busy} onClick={() => send(() => answerInvitation(m.id, false), onClose)} className={mine.answer === "no" ? gold : plain}>I cannot come</button></div>}
         {m.mayWrite ? <form onSubmit={(e) => { e.preventDefault(); send(() => saveDecided(m.id, decided), onClose); }}><Label text="What was decided"><textarea rows={4} value={decided} onChange={(e) => setDecided(e.target.value)} className={input} /></Label>{decided !== m.decided && <button disabled={busy} className={`${gold} mt-2.5`}>Save</button>}</form> : m.decided && <div><h3 className="mb-1.5 text-[14px] font-semibold">What was decided</h3><p className="whitespace-pre-line">{m.decided}</p></div>}
         {error && <Message bad text={error} />}
+        {m.mayWrite && <button type="button" disabled={busy} onClick={() => { let id = 0; send(async () => { if (decided !== m.decided) { const kept = await saveDecided(m.id, decided); if (!kept.ok) return kept; } const r = await startPaper("minutes", m.id); if (r.ok) id = r.value; return r; }, () => router.push(`/office/minutes/${id}`)); }} className={plain}>Write minutes</button>}
         {m.mayChange && <div className="flex gap-2.5 border-t border-ink/10 pt-4"><button type="button" onClick={() => setEditing(true)} className={plain}>Change</button><button type="button" disabled={busy} onClick={() => confirm("Remove this meeting? The people who were invited are told.") && send(() => dropMeeting(m.id), onClose)} className={danger}>Remove</button></div>}
       </div>
     </Dialog>

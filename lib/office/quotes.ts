@@ -10,7 +10,7 @@ import { makeReference } from "./references";
 
 export type Step = { share: number; when: string };
 export type Quote = { id: number; number: string; date: string; until: string; client: string; clientId: number; department: string; departmentId: number; lines: Line[]; discount: number; subtotal: number; vat: number; total: number; vatOn: boolean; currency: string; fx: number; off: string; plan: Step[]; notes: string; answer: "" | "accepted" | "declined"; cancelled: string | null; invoice: number | null; by: string; byId: number };
-export type QuoteInput = { client: number; date: string; until: string; lines: LineInput[]; plan: { share: string; when: string }[]; notes: string } & Discount & InCurrency;
+export type QuoteInput = { client: number; date: string; until: string; lines: LineInput[]; plan: { share: string; when: string }[]; notes: string; style?: string } & Discount & InCurrency;
 
 type Raw = Omit<Quote, "lines" | "plan" | "vatOn"> & { lines: string; plan: string; vatOn: number };
 const select = "SELECT r.id, r.number, r.date, q.until, c.name AS client, c.id AS clientId, d.name AS department, r.department_id AS departmentId, q.lines, q.discount, q.subtotal, q.vat, q.total, q.vat_on AS vatOn, q.currency, q.fx, q.off, q.plan, q.notes, q.answer, r.cancelled, (SELECT i.reference_id FROM invoices i JOIN reference_numbers x ON x.id = i.reference_id WHERE i.quote_id = r.id AND x.cancelled IS NULL ORDER BY i.reference_id DESC LIMIT 1) AS invoice, r.by, r.by_id AS byId FROM quotes q JOIN reference_numbers r ON r.id = q.reference_id JOIN clients c ON c.id = q.client_id JOIN departments d ON d.id = r.department_id";
@@ -38,7 +38,7 @@ export function makeQuote(user: User, input: QuoteInput) {
   if (plan.length && Math.abs(plan.reduce((t, p) => t + p.share, 0) - 100) > 0.01) throw new Problem("The payments have to add up to 100%.");
   const notes = String(input.notes ?? "").replace(/\r\n?/g, "\n").split("\n").map((l) => l.trim()).filter(Boolean).join("\n");
   if (notes.length > 800) throw new Problem("“Good to know” is too long.");
-  const made = makeReference(user, { department: client.departmentId, type: "QUO", date, title: `Quotation for ${client.name}`.slice(0, 200), recipient: client.name, note: "" }, true);
+  const made = makeReference(user, { department: client.departmentId, type: "QUO", date, title: `Quotation for ${client.name}`.slice(0, 200), recipient: client.name, note: "", style: input.style }, true);
   run("INSERT INTO quotes (reference_id, client_id, until, lines, discount, subtotal, vat, total, vat_on, currency, fx, off, plan, notes, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", made.id, client.id, until, JSON.stringify(lines), discount, subtotal, vat, total, on ? 1 : 0, currency, fx, off, JSON.stringify(plan), notes, user.name, user.id, Date.now());
   return made.id;
 }

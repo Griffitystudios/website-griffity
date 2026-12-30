@@ -1,5 +1,8 @@
 import "server-only";
 import { addColumn, openDb } from "@/lib/cms/db";
+import { newCode } from "./code";
+import { emptyBody } from "./doc-words";
+import { letterFrom } from "./letter-templates";
 
 /** Company records. A separate file from the website, so the two never mix. */
 export const { db, all, one, run, together } = openDb("office.db", (open) => {
@@ -91,6 +94,16 @@ CREATE TABLE IF NOT EXISTS signatures (id INTEGER PRIMARY KEY, user_id INTEGER N
 CREATE TABLE IF NOT EXISTS signed (reference_id INTEGER PRIMARY KEY REFERENCES reference_numbers(id), signature_id INTEGER NOT NULL REFERENCES signatures(id), name TEXT NOT NULL, by_id INTEGER NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS checks (reference_id INTEGER PRIMARY KEY REFERENCES reference_numbers(id), code TEXT NOT NULL UNIQUE);
 `);
+  // Letters, minutes and board papers. A draft has no number. Every version is a row of its own; they share the number of the first one.
+  open.exec(`
+CREATE TABLE IF NOT EXISTS docs (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, root_id INTEGER, version INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'draft', reference_id INTEGER REFERENCES reference_numbers(id), type TEXT NOT NULL, title TEXT NOT NULL DEFAULT '', day TEXT NOT NULL, style TEXT NOT NULL DEFAULT 'both+day', html TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '{}', code TEXT UNIQUE, department_id INTEGER, client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL, event_id INTEGER REFERENCES events(id) ON DELETE SET NULL, shared_at INTEGER, answer TEXT NOT NULL DEFAULT '', answer_note TEXT NOT NULL DEFAULT '', answer_at INTEGER, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL, updated_at INTEGER NOT NULL, done_at INTEGER);
+CREATE INDEX IF NOT EXISTS docs_kind ON docs (kind, root_id);
+CREATE TABLE IF NOT EXISTS doc_signs (doc_id INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE, user_id INTEGER NOT NULL, signature_id INTEGER NOT NULL REFERENCES signatures(id), name TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (doc_id, user_id));
+CREATE TABLE IF NOT EXISTS doc_files (id INTEGER PRIMARY KEY, doc_id INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE, file_id TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS doc_links (token TEXT PRIMARY KEY, doc_id INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE, until INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS doc_sends (id INTEGER PRIMARY KEY, doc_id INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE, way TEXT NOT NULL, recipient TEXT NOT NULL DEFAULT '', by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);
+`);
+  addColumn(open, "reference_numbers", "style", "TEXT NOT NULL DEFAULT 'en'"); // how its date is written on the paper
   // Emails written in the office. Attachments are in the private folder, and are removed after 90 days.
   open.exec(`
 CREATE TABLE IF NOT EXISTS emails (id INTEGER PRIMARY KEY, state TEXT NOT NULL DEFAULT 'draft', sender_id INTEGER, sender TEXT NOT NULL DEFAULT '', shared INTEGER NOT NULL DEFAULT 0, recipients TEXT NOT NULL DEFAULT '', cc TEXT NOT NULL DEFAULT '', own_copy TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT '', html TEXT NOT NULL DEFAULT '', words TEXT NOT NULL DEFAULT '', client_id INTEGER, problem TEXT NOT NULL DEFAULT '', files_gone INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);
@@ -101,6 +114,7 @@ CREATE INDEX IF NOT EXISTS email_files_email ON email_files (email_id);
 CREATE TABLE IF NOT EXISTS email_templates (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, subject TEXT NOT NULL DEFAULT '', html TEXT NOT NULL, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS email_people (user_id INTEGER PRIMARY KEY, address TEXT NOT NULL DEFAULT '', waiting TEXT NOT NULL DEFAULT '', code TEXT NOT NULL DEFAULT '', until INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0);
 `);
+  addColumn(open, "emails", "doc_id", "INTEGER"); // the letter or minutes this email was made for
   addColumn(open, "senders", "title", "TEXT NOT NULL DEFAULT ''"); // the name in the signature
   addColumn(open, "senders", "phone", "TEXT NOT NULL DEFAULT ''");
   for (const table of ["invoices", "quotes"]) {
@@ -154,5 +168,20 @@ PRAGMA user_version = 2;`);
   if (user_version < 5) {
     for (const [name, title, phone] of [["sales", "Sales", ""], ["business", "Business Development", ""], ["brand", "Brand Development", ""], ["noreply", "Griffity Studios", ""], ["prasiddha", "Prasiddha Sharma", "+977 9861292675"], ["tarzan", "Tarzan Ghimire", "+977 9810967545"], ["samrat", "Samrat Neupane", "+977 9842750382"], ["sujit", "Sujit Raj Thapa", "+977 9803429572"], ["susan", "Susan Shrestha", "+977 9806701688"]]) open.prepare("UPDATE senders SET title = ?, phone = ? WHERE address = ? AND title = ''").run(title, phone, `${name}@griffitystudios.com`);
     open.exec("PRAGMA user_version = 5;");
+  }
+  if (user_version < 6) {
+    open.exec("INSERT OR IGNORE INTO reference_types (code, name) VALUES ('MIN', 'Minutes'), ('BRD', 'Board meeting')");
+    // The full address on every paper, unless someone wrote another one
+    const paper = open.prepare("SELECT data FROM settings WHERE key = 'paper'").get() as { data: string } | undefined;
+    if (paper) { const p = JSON.parse(paper.data) as { address?: string }; if (p.address === "Mahalaxmisthan, Lalitpur, Nepal") open.prepare("UPDATE settings SET data = ? WHERE key = 'paper'").run(JSON.stringify({ ...p, address: "Shovahiti, Mahalaxmisthan, Lalitpur 44600, Nepal" })); }
+    // Letters made with the old form become finished letters with the same words and number
+    const letters = open.prepare("SELECT l.template, l.fields, l.by, l.by_id, l.at, r.id, r.type, r.title, r.date, r.recipient, r.department_id, d.name AS department FROM letters l JOIN reference_numbers r ON r.id = l.reference_id JOIN departments d ON d.id = r.department_id").all() as { template: string; fields: string; by: string; by_id: number; at: number; id: number; type: string; title: string; date: string; recipient: string; department_id: number; department: string }[];
+    for (const l of letters) {
+      const made = letterFrom(l.template, JSON.parse(l.fields), { company: paper ? (JSON.parse(paper.data).name ?? "Griffity Studios Pvt. Ltd.") : "Griffity Studios Pvt. Ltd.", department: l.department, day: l.date });
+      if (!made) continue;
+      const id = Number(open.prepare("INSERT INTO docs (kind, state, reference_id, type, title, day, style, html, body, code, department_id, by, by_id, at, updated_at, done_at) VALUES ('letter', 'done', ?, ?, ?, ?, 'en', ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(l.id, l.type, l.title, l.date, made.html, JSON.stringify({ ...emptyBody, to: l.recipient, subject: made.title, close: "", signers: [{ user: null, name: "", role: "For Griffity Studios Pvt. Ltd." }, { user: null, name: l.recipient, role: "Received by" }] }), newCode(), l.department_id, l.by, l.by_id, l.at, l.at, l.at).lastInsertRowid);
+      open.prepare("UPDATE docs SET root_id = id WHERE id = ?").run(id);
+    }
+    open.exec("PRAGMA user_version = 6;");
   }
 });

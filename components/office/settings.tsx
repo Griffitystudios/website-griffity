@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { setCodeForAll, setDepartment, setPaper, setType, setVat } from "@/app/office/actions";
+import { setLetterhead, setCodeForAll, setDepartment, setPaper, setType, setVat } from "@/app/office/actions";
 import { box, call, Dialog, gold, input, Message, pageTitle, plain } from "@/components/admin/ui";
 import { Banks, Senders } from "./mail-settings";
 import type { Bank } from "@/lib/office/banks";
 import type { Sender } from "@/lib/office/mailer";
-import type { Department, Paper, ReferenceType, Vat } from "@/lib/office/settings";
+import type { Letterhead, Department, Paper, ReferenceType, Vat } from "@/lib/office/settings";
 import { day } from "./references";
 
 type Note = { text: string; bad?: boolean } | null;
@@ -53,6 +53,19 @@ function Company({ first }: { first: Paper }) {
           {field("name", "Company name")}{field("code", "Company code")}{field("address", "Address", true)}{field("phones", "Phone numbers")}{field("email", "Email")}{field("website", "Website")}{field("pan", "PAN")}
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-4"><button disabled={busy} className={gold}>{busy ? "Saving…" : "Save"}</button>{note && <Message {...note} />}</div>
+      </form>
+    </Part>
+  );
+}
+
+function LetterheadPart({ first }: { first: Letterhead }) {
+  const { busy, note, save } = useSave();
+  const [form, setForm] = useState(first);
+  return (
+    <Part title="Letterhead" about="For letters, minutes and board papers. Address, phones, email and website are the company details above. The awards are the ones on the website.">
+      <form onSubmit={(e) => { e.preventDefault(); save(() => setLetterhead(form)); }} className="space-y-3">
+        {([["mark", "The big light g behind the text"], ["awards", "The three awards at the top"]] as const).map(([key, label]) => <label key={key} className="flex items-center gap-3 text-[14px]"><input type="checkbox" checked={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.checked })} className="h-4 w-4 accent-gold" />{label}</label>)}
+        <div className="flex flex-wrap items-center gap-4 pt-2"><button disabled={busy} className={gold}>{busy ? "Saving…" : "Save"}</button><a href="/office/pdf/letterhead" target="_blank" className="text-[14px] text-label underline underline-offset-4">Look at it</a>{note && <Message {...note} />}</div>
       </form>
     </Part>
   );
@@ -116,13 +129,14 @@ function Security({ on }: { on: boolean }) {
   );
 }
 
-export default function Settings({ banks, senders, bcc, invoices, mailbox, paper, vat, codeForAll, departments, types, people, today }: { banks: Bank[]; senders: Sender[]; bcc: string; invoices: string; mailbox: { address: string; ready: boolean }; people: Person[]; paper: Paper; vat: Vat; codeForAll: boolean; departments: Department[]; types: ReferenceType[]; today: string }) {
+export default function Settings({ banks, senders, bcc, invoices, letterhead, mailbox, paper, vat, codeForAll, departments, types, people, today }: { banks: Bank[]; senders: Sender[]; bcc: string; invoices: string; letterhead: Letterhead; mailbox: { address: string; ready: boolean }; people: Person[]; paper: Paper; vat: Vat; codeForAll: boolean; departments: Department[]; types: ReferenceType[]; today: string }) {
   return (
     <div className="mx-auto max-w-[760px]">
       <h1 className={pageTitle}>Settings</h1>
       <p className="mb-6 mt-1.5 text-soft">For the whole company. Only admins see this page.</p>
       <Company first={paper} />
       <Banks banks={banks} />
+      <LetterheadPart first={letterhead} />
       <Senders senders={senders} people={people} bcc={bcc} invoices={invoices} mailbox={mailbox} />
       <VatPart vat={vat} today={today} />
       <Codes title="Departments" one="a department" about="The short code is the second part of a reference number." people={people} rows={departments.map((d) => ({ key: d.id, ...d }))} onSave={(key, value) => setDepartment(key as number | null, value)} />

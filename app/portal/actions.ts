@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { limit } from "@/lib/admin/auth";
 import { Problem } from "@/lib/cms/clean";
+import { answerDoc } from "@/lib/office/docs";
 import { clientAnswer, clientComment } from "@/lib/office/projects";
 import { portalAccount, portalSignIn as signIn, portalSignOut as signOut } from "@/lib/portal/auth";
 
@@ -33,6 +34,10 @@ export async function portalComment(project: number, text: string) {
 }
 export async function portalAnswer(milestone: number, yes: boolean, text: string) {
   return safely(async () => clientAnswer(await client(), Number(milestone), yes === true, String(text ?? "")));
+}
+
+export async function portalMinutes(id: number, yes: boolean, text: string) {
+  return safely(async () => answerDoc(await client(), Number(id), yes === true, String(text ?? "")));
 }
 
 export async function portalSignOut() {

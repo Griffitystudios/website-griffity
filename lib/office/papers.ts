@@ -3,9 +3,9 @@ import { levelOf, type User } from "@/lib/admin/auth";
 import { cash, clock, money, monthName } from "@/components/office/time";
 import { portalInvoice, portalProject } from "@/lib/portal/data";
 import { activeBanks, invoiceBank, type Bank } from "./banks";
-import { all } from "./db";
+import { asStyle, dateParts, type DateStyle } from "@/lib/nepali";
+import { all, one } from "./db";
 import { foreignWords } from "./currencies";
-import { getLetter } from "./letters";
 import { duesOf, getInvoice, getReceipt, openInvoices, listBills, listInvoices, partsOf, VAT_RATE, type Payment } from "./money";
 import { getQuote } from "./quotes";
 import { getPayMonth, getPayslip, inWords, payAccess, type Slip } from "./payroll";
@@ -23,6 +23,11 @@ import { getClient } from "./work";
 
 type Made = { document: Document; name: string } | null;
 const date = (day: string) => (day ? new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "–");
+/** In the calendar that was chosen for this paper. With both, the Nepali one stands below. */
+function dated(name: string, day: string, reference: number, weekday = true): [string, string, string] {
+  const style = asStyle(one<{ style: string }>("SELECT style FROM reference_numbers WHERE id = ?", reference)?.style);
+  return [name, ...dateParts(day, weekday ? style : (style.split("+")[0] as DateStyle), true)];
+}
 const hours = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 const right = (name: string, width: number) => ({ name, width, side: "right" as const });
 const col = (name: string, width: number) => ({ name, width });
@@ -52,7 +57,7 @@ function invoicePaper(i: InvoiceData): Made {
   const all = left + dues.reduce((t, d) => t + d.balance, 0);
   return { name: `${title} ${i.number}`, document: {
     kind: "bill", mail: getSetting("mail").invoices, title, amount: dues.length ? ["Total to pay", Rs(all)] : i.paid && left ? ["Still to pay", Rs(left)] : i.paid ? ["Paid in full", Rs(i.total)] : ["Total to pay", Rs(i.total)], stamp: i.cancelled ? `Cancelled: ${i.cancelled}` : undefined,
-    facts: { who: "Billed to", ...who(i), rest: [["Invoice no", i.number], ["Date", date(i.date)], ...(i.due ? [["Pay before", date(i.due)] as [string, string]] : [])] },
+    facts: { who: "Billed to", ...who(i), rest: [["Invoice no", i.number], dated("Date", i.date, i.id), ...(i.due ? [dated("Pay before", i.due, i.id, false)] : [])] },
     items: items(i.lines, i.currency), words: spoken(i.total, i.currency), sums: sums(i), total: Rs(i.total), after: i.paid ? [["Paid so far", money(i.paid, i.currency)], ["Still to pay", Rs(left)]] : undefined,
     dues: dues.length ? { rows: dues.map((d) => [`Past due, ${d.number}`, money(d.balance, i.currency)]), total: Rs(all) } : undefined,
     bank: i.bank ? ([["Name", i.bank.holder], ["Account", i.bank.account], ["Bank", [i.bank.bank, i.bank.branch].filter(Boolean).join(", ")], ["Location", i.bank.place], ["SWIFT", [i.bank.swift, i.bank.swiftLong].filter(Boolean).join(" or ")]] as [string, string][]).filter(([, v]) => v) : [], proof: proofOf(i.id, i.as),
@@ -63,7 +68,7 @@ function quotePaper(user: User, id: number): Made {
   if (!f) return null;
   const q = f.quote;
   return { name: `Quotation ${q.number}`, document: { kind: "bill", mail: getSetting("mail").invoices, title: "Quotation", amount: ["Total", cash(q.total, q.currency)], stamp: q.cancelled ? `Cancelled: ${q.cancelled}` : undefined,
-    facts: { who: "Prepared for", ...who({ ...f.client, client: q.client }), rest: [["Quotation no", q.number], ["Date", date(q.date)], ...(q.until ? [["Valid until", date(q.until)] as [string, string]] : [])] },
+    facts: { who: "Prepared for", ...who({ ...f.client, client: q.client }), rest: [["Quotation no", q.number], dated("Date", q.date, q.id), ...(q.until ? [dated("Valid until", q.until, q.id, false)] : [])] },
     items: items(q.lines, q.currency), words: spoken(q.total, q.currency), sums: sums(q), total: cash(q.total, q.currency), plan: q.plan.map((p) => [`${p.share}%`, p.when]), notes: [...q.notes.split("\n").filter(Boolean), q.vatOn ? "VAT is included." : "VAT is not charged."], accept: true, proof: proofOf(q.id) } };
 }
 function receiptPaper(user: User, id: number): Made {
@@ -74,7 +79,7 @@ function receiptPaper(user: User, id: number): Made {
   const parts = partsOf(p);
   const received = p.amount - parts.reduce((t, [, v]) => t + v, 0);
   return { name: `Receipt ${p.receipt}`, document: { kind: "receipt", mail: getSetting("mail").invoices, title: "Receipt", amount: ["Amount received", Rs(received)],
-    facts: { who: "Received from", ...who({ ...f.client, client: i.client, contact: "", pan: "" }), rest: [["Receipt no", p.receipt!], ["Date", date(p.paidOn)], ["Paid by", p.method, p.note]] },
+    facts: { who: "Received from", ...who({ ...f.client, client: i.client, contact: "", pan: "" }), rest: [["Receipt no", p.receipt!], dated("Date", p.paidOn, p.receiptId!), ["Paid by", p.method, p.note]] },
     about: f.covers.length > 1 ? [["For", `${f.covers.length} invoices`], ["Paid now", Rs(p.amount)], ["Still to pay", Rs(f.left)]] : [["For invoice", i.number], ["Invoice total", Rs(i.total)], ["Paid so far", Rs(f.covers[0].paidUntil)], ["Still to pay", Rs(f.left)]],
     list: f.covers.length > 1 ? f.covers.map((c) => [c.number, money(c.total, i.currency), money(c.now, i.currency), money(c.left, i.currency)]) : undefined, parts: parts.length ? [["Received", Rs(received)], ...parts.map(([k, v]): [string, string] => [k, Rs(v)]), ["Together", Rs(p.amount)]] : [], words: spoken(received, i.currency), proof: proofOf(p.receiptId!) } };
 }
@@ -101,7 +106,7 @@ function statementPaper(client: { id: number; name: string; contact?: string; ad
     const rows = own.map((x) => { balance += x.charge - x.paid; return [date(x.day), x.what, x.more, x.charge ? m(x.charge) : "", x.paid ? m(x.paid) : "", m(balance)]; });
     const sum = (key: "charge" | "paid") => own.reduce((t, x) => t + x[key], 0);
     due.push(cash(balance, currency));
-    return [...(kinds.length > 1 || currency !== "NPR" ? [{ kind: "heading", text: `In ${currency}` } as Block] : []), { kind: "table", columns: [col("Date", 1.5), col("What", 2.2), col("Invoice", 2.6), right("Invoiced", 1.6), right("Paid", 1.6), right("Balance", 1.7)], rows, total: ["Total", "", "", m(sum("charge")), m(sum("paid")), m(balance)], empty: "No invoices yet." }];
+    return [...(kinds.length > 1 || currency !== "NPR" ? [{ kind: "heading", text: `In ${currency}` } as Block] : []), { kind: "table", columns: [col("Date", 1.75), col("What", 1.7), col("Invoice", 3.35), right("Invoiced", 1.6), right("Paid", 1.6), right("Balance", 1.7)], rows, total: ["Total", "", "", m(sum("charge")), m(sum("paid")), m(balance)], empty: "No invoices yet." }];
   });
   return { name: `Statement ${client.name}`, document: { kind: "sheet", mail: getSetting("mail").invoices, title: "Statement", about: `All invoices and payments until ${date(today())}`, amount: ["Balance due", due.join(" + ")], blocks: [
     { kind: "facts", items: [["Client", client.name], ["Contact", client.contact ?? ""], ["Address", client.address ?? ""], ["PAN / VAT", client.pan ?? ""]] },
@@ -207,10 +212,6 @@ export function officePaper(user: User, what: string, q: URLSearchParams): Made 
       numbers: [["PAN", s.details.pan], ["SSF no", s.details.ssf], ["Bank account", s.details.account && `•••• ${s.details.account.slice(-4)}`], ["Working days", String(s.days.working)], ["Worked", String(s.days.worked)], ["Paid leave", String(s.days.paidLeave)]],
       earnings: show(s.earnings, 1), deductions: show(s.deductions, 2), earned: money(s.earned), taken: money(s.taken), net: `Rs ${money(s.net)}`, words: inWords(s.net),
       extra: s.companySsf > 0 ? `Griffity Studios also ${f.paidOn ? "paid" : "pays"} Rs ${money(s.companySsf)} into your SSF account this month. This is not taken from your salary.` : undefined, signer: getSetting("pay").signer } };
-  }
-  if (what === "letter" && ranks("letters")) {
-    const f = getLetter(user, id);
-    return f && { name: `${f.title} ${f.letter.number}`, document: { kind: "sheet", title: f.title, stamp: f.letter.cancelled !== null ? `Cancelled: ${f.letter.cancelled}` : undefined, about: f.letter.department, amount: ["Reference", f.letter.number], blocks: [...f.paragraphs.map((text): Block => ({ kind: "text", text })), { kind: "signatures", people: [[f.signer, `For ${f.paper.name}`], [f.letter.recipient, "Received by"]] }] } };
   }
   if (what === "references" && ranks("references")) {
     const list = listReferences(user).filter((r) => r.date.startsWith(year));

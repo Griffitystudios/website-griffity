@@ -89,3 +89,18 @@ export const templates: Template[] = [
 ];
 
 export const templateFor = (key: string) => templates.find((t) => t.key === key) ?? null;
+
+const longDay = (value: string) => new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const safe = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** The template's wording with the answers filled in, ready for the editor */
+export function letterFrom(key: string, values: Record<string, string>, company: { company: string; department: string; day: string }) {
+  const template = templateFor(key);
+  if (!template) return null;
+  const filled: Record<string, string> = {
+    ...values, company: company.company, department: company.department, date: longDay(company.day), end_clause: values.end ? ` It ends on ${longDay(values.end)}.` : "",
+    // Dates in the text read as 1 January 2027, not as 2027-01-01
+    ...Object.fromEntries(template.fields.filter((f) => f.kind === "date" && values[f.key]).map((f) => [f.key, longDay(values[f.key])])),
+  };
+  const lines = template.body.map((line) => line.replace(/\{(\w+)\}/g, (whole, name: string) => (name in filled ? filled[name] : whole))).flatMap((line) => line.split("\n")).filter((line) => line.trim());
+  return { title: template.title, type: template.type, html: lines.map((l) => `<p>${safe(l)}</p>`).join("") };
+}

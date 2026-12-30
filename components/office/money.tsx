@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addReceipt, dropPayment, dropBill, dropVendor, newBill, newInvoice, payBillRecord, saveVendorRecord, stopInvoice } from "@/app/office/actions";
 import { plain, box, call, danger, gold, input, Message, pageTitle } from "@/components/admin/ui";
 import Currency from "./currency";
 import type { ClientOption } from "@/lib/office/work";
 import Lines, { emptyLine, type LineRow, type Off } from "./lines";
+import DatePick, { DateLook, keepLook, lastLook } from "./date-pick";
+import type { DateStyle } from "@/lib/nepali";
 import Dues from "./dues";
 import { SignLine, SignTick } from "./sign";
 import type { SignedBy } from "@/lib/office/sign";
@@ -43,6 +45,8 @@ export function InvoiceList({ from, invoices, open, clients, hasDepartment, leve
   const [rate, setRate] = useState("");
   const [ticked, setDues] = useState<number[]>([]);
   const [sign, setSign] = useState(false);
+  const [style, setStyle] = useState<DateStyle>("en");
+  useEffect(() => setStyle(lastLook("invoice")), []);
   const older = open.filter((o) => o.clientId === Number(client) && o.currency === currency);
   const dues = older.filter((o) => ticked.includes(o.id));
   const [date, setDate] = useState(today());
@@ -53,9 +57,10 @@ export function InvoiceList({ from, invoices, open, clients, hasDepartment, leve
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true); setError("");
-    const r = await call(() => newInvoice({ client: Number(client), date, due, lines: rows, ...off, currency, rate, dues: dues.map((d) => d.id), quote: from?.id ?? null, sign }));
+    const r = await call(() => newInvoice({ client: Number(client), date, due, lines: rows, ...off, currency, rate, dues: dues.map((d) => d.id), quote: from?.id ?? null, sign, style }));
     setBusy(false);
     if (!r.ok) return setError(r.error);
+    keepLook("invoice", style);
     router.push(`/office/invoices/${r.value.id}`);
   };
   return (
@@ -70,7 +75,8 @@ export function InvoiceList({ from, invoices, open, clients, hasDepartment, leve
         <form onSubmit={submit} className={`${box} mb-8 grid gap-5 p-5 md:grid-cols-2 md:p-7`}>
           {from && <p className="text-[14px] text-soft md:col-span-2">Filled in from quotation {from.number}. Check it, then make the invoice.</p>}
           <Field text="Client"><select value={client} onChange={(e) => { setClient(e.target.value); if (!from) { setCurrency(clients.find((c) => c.id === Number(e.target.value))?.currency ?? "NPR"); setRate(""); } }} className={input}>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-          <div className="grid grid-cols-2 gap-4"><Field text="Invoice date"><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={input} /></Field><Field text="Due (optional)"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={input} /></Field></div>
+          <div className="grid grid-cols-2 gap-4"><DatePick label="Invoice date" value={date} onChange={setDate} /><DatePick label="Due" optional value={due} onChange={setDue} /></div>
+          <DateLook value={style} onChange={setStyle} day={date} />
           <Currency key={client} currency={currency} setCurrency={setCurrency} rate={rate} setRate={setRate} date={date} />
           <Lines rows={rows} setRows={setRows} off={off} setOff={setOff} currency={currency} past={dues.reduce((t, d) => t + d.balance, 0)}><Dues title="Past due from this client" about="Tick what you want to ask for again. It is shown under the total, not as a line, so it is never counted twice." open={older} chosen={ticked} setChosen={setDues} /></Lines>
           <div className="md:col-span-2"><SignTick ready={signature} checked={sign} onChange={setSign} /></div>

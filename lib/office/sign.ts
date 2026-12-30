@@ -1,10 +1,10 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { levelOf, type User } from "@/lib/admin/auth";
 import { Problem } from "@/lib/cms/clean";
 import { log } from "@/lib/cms/db";
 import { address } from "./address";
+import { newCode } from "./code";
 import { all, one, run } from "./db";
 import { getInvoice, getReceipt } from "./money";
 import type { Proof } from "./pdf";
@@ -64,16 +64,17 @@ export async function readSignature(form: FormData): Promise<{ data: Buffer; wid
 const asPicture = (data: Uint8Array) => `data:image/png;base64,${Buffer.from(data).toString("base64")}`;
 export const previewOf = async (form: FormData) => asPicture((await readSignature(form)).data);
 
-type Row = { id: number; picture: Uint8Array; width: number; height: number };
-const current = (user: User) => one<Row>("SELECT id, picture, width, height FROM signatures WHERE user_id = ? AND current = 1", user.id);
+export type SignatureRow = { id: number; picture: Uint8Array; width: number; height: number };
+type Row = SignatureRow;
+export const currentSignature = (user: User) => one<Row>("SELECT id, picture, width, height FROM signatures WHERE user_id = ? AND current = 1", user.id);
 export const hasSignature = (user: User) => Boolean(one("SELECT 1 FROM signatures WHERE user_id = ? AND current = 1", user.id));
 /** Only for the page of the person it belongs to */
-export const ownSignature = (user: User) => { const row = current(user); return row ? asPicture(row.picture) : ""; };
+export const ownSignature = (user: User) => { const row = currentSignature(user); return row ? asPicture(row.picture) : ""; };
 
 /** Signatures on papers stay, because those papers were signed with them */
 export function dropSignature(userId: number) {
   run("UPDATE signatures SET current = 0 WHERE user_id = ?", userId);
-  run("DELETE FROM signatures WHERE user_id = ? AND id NOT IN (SELECT signature_id FROM signed)", userId);
+  run("DELETE FROM signatures WHERE user_id = ? AND id NOT IN (SELECT signature_id FROM signed) AND id NOT IN (SELECT signature_id FROM doc_signs)", userId);
 }
 export async function saveSignature(user: User, form: FormData) {
   const s = await readSignature(form);
@@ -113,7 +114,7 @@ export function signPaper(user: User, id: number) {
   const known = signedRow(id);
   if (known?.byId === user.id) return;
   if (known) throw new Problem(`${known.name} has signed it already.`);
-  const own = current(user);
+  const own = currentSignature(user);
   if (!own) throw new Problem("Add your signature under My account first.");
   run("INSERT INTO signed (reference_id, signature_id, name, by_id, day, at) VALUES (?, ?, ?, ?, ?, ?)", id, own.id, user.name, user.id, today(), Date.now());
   log(user.name, `Signed the ${paper.what} ${paper.number}`);
@@ -122,7 +123,7 @@ export function unsignPaper(user: User, id: number) {
   const paper = paperOf(user, id);
   if (signedRow(id)?.byId !== user.id) throw new Problem("Only the person who signed it can take the signature off.");
   run("DELETE FROM signed WHERE reference_id = ?", id);
-  run("DELETE FROM signatures WHERE current = 0 AND user_id = ? AND id NOT IN (SELECT signature_id FROM signed)", user.id);
+  run("DELETE FROM signatures WHERE current = 0 AND user_id = ? AND id NOT IN (SELECT signature_id FROM signed) AND id NOT IN (SELECT signature_id FROM doc_signs)", user.id);
   log(user.name, `Took their signature off the ${paper.what} ${paper.number}`);
 }
 export function signsOf(user: User, ids: (number | null | undefined)[]): Record<number, SignedBy> {
@@ -132,14 +133,10 @@ export function signsOf(user: User, ids: (number | null | undefined)[]): Record<
 
 // ----- The code on every paper -----
 
-const letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 function codeFor(id: number) {
   const known = one<{ code: string }>("SELECT code FROM checks WHERE reference_id = ?", id)?.code;
   if (known) return known;
-  // 14 letters out of 56: nobody finds a paper by trying
-  let code = "";
-  while (code.length < 14) for (const b of randomBytes(20)) if (b < 224 && code.length < 14) code += letters[b % 56];
-  run("INSERT OR IGNORE INTO checks (reference_id, code) VALUES (?, ?)", id, code);
+  run("INSERT OR IGNORE INTO checks (reference_id, code) VALUES (?, ?)", id, newCode());
   return one<{ code: string }>("SELECT code FROM checks WHERE reference_id = ?", id)!.code;
 }
 /** What is drawn at the bottom right. `as` shows how it would look signed by this person, before it is. */
@@ -147,7 +144,7 @@ export function proofOf(id: number, as?: User): Proof {
   const link = `${address()}/check/${codeFor(id)}`;
   const row = one<Row & { name: string; day: string }>("SELECT s.id, s.picture, s.width, s.height, d.name, d.day FROM signed d JOIN signatures s ON s.id = d.signature_id WHERE d.reference_id = ?", id);
   if (row) return { link, sign: { name: row.name, day: row.day, picture: Buffer.from(row.picture), width: row.width, height: row.height } };
-  const own = as && current(as);
+  const own = as && currentSignature(as);
   return { link, sign: own ? { name: as.name, day: today(), picture: Buffer.from(own.picture), width: own.width, height: own.height } : undefined };
 }
 
