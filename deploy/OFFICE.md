@@ -196,5 +196,6 @@ Invoice, tax invoice, quotation, receipt and payslip are drawn after the frames 
 - On 1 January (Nepal time) the homepage opens with "The new Griffity is open", once for every visitor. From 2 January it never shows. Nothing has to be switched.
 - The old website runs on the same server and shows the countdown until then (branch `countdown`, merged into `main`). With `NEW_SITE_READY=1` in its `.env` it shows "Enter the new site" from midnight; without it "opens very soon".
 - To open the new website before that day but keep its homepage closed, put an address of the old website in `.env` here: `COUNTDOWN_OLD_SITE=https://…/old-site`.
+- The switch to the new website is done by `deploy/launch.sh` (its first lines say how). The new website runs in `/home/deploy/griffity-new` on port 3102, the old one in `/home/deploy/griffity` on 3100. `bash deploy/launch.sh back` shows the old one again.
 - To look at it early on the test site: `/?time=2026-12-31T23:59:45` or `/?time=2027-01-01T09:00`. This does nothing on the real website.
 - After that week, `components/launch`, `lib/launch.ts` and their lines in `app/page.tsx` can be removed.
