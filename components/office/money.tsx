@@ -73,10 +73,10 @@ export function InvoiceList({ from, invoices, clients, hasDepartment, level }: {
       {invoices.length ? (
         <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>
           {invoices.map((i) => (
-            <li key={i.id}><Link href={`/office/invoices/${i.id}`} className="grid gap-x-6 gap-y-1 px-5 py-3.5 hover:text-label md:grid-cols-[230px_minmax(0,1fr)_150px_120px] md:items-center">
+            <li key={i.id}><Link href={`/office/invoices/${i.id}`} className="grid gap-x-6 gap-y-1 px-5 py-3.5 hover:text-label md:grid-cols-[230px_minmax(0,1fr)_170px_120px] md:items-center">
               <span className={`font-medium tabular-nums ${i.cancelled !== null ? "text-soft line-through" : ""}`}>{i.number}</span>
               <span className="min-w-0"><span className="block [overflow-wrap:anywhere]">{i.client}</span><span className="block text-[13px] text-soft">{i.department}</span></span>
-              <span className="text-[14px] tabular-nums md:text-right">{cash(i.total, i.currency)}</span>
+              <span className="text-[14px] tabular-nums md:text-right">{cash(i.total, i.currency)}{i.cancelled === null && i.paid > 0 && i.paid < i.total && <span className="block text-[13px] text-soft">{cash(i.paid, i.currency)} paid<span className="block text-label">{cash(i.total - i.paid, i.currency)} left</span></span>}</span>
               <span className="text-[13px] text-soft md:text-right">{stateOf(i)}{i.cancelled === null && i.paid < i.total && <span className="block">{i.sent ? "Sent" : "Not sent yet"}</span>}</span>
             </Link></li>
           ))}
