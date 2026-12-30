@@ -24,20 +24,23 @@ const lineWidth = (text: string, size: number) => (poppins().layout(text).advanc
 
 type Shapes = { w: number; h: number; path: string; back: string; ink: string };
 /** In units of 1/100 of the code's side. The words are at the left, and take a third of its height. */
-function shapes(link: string, look: Pick<CodeLook, "words" | "back" | "light">): Shapes {
+function shapes(link: string, look: Pick<CodeLook, "words" | "number" | "back" | "light">, number: string): Shapes {
   const m = QRCode.create(link, { errorCorrectionLevel: "M" }).modules, s = 100 / m.size, pad = look.back ? s * 3 : 0;
-  const size = 17, gap = 16, left = look.words ? Math.max(...VERIFY.map((t) => lineWidth(t, size))) + gap : 0;
+  const gap = 16, rows: [string, number][] = [...(look.words ? VERIFY.map((t): [string, number] => [t, 17]) : []), ...(look.number && number ? [[number, 10.5] as [string, number]] : [])];
+  const left = rows.length ? Math.max(...rows.map(([t, size]) => lineWidth(t, size))) + gap : 0;
   let d = "";
   // Squares next to each other become one, so no thin lines show between them
   for (let r = 0; r < m.size; r++) for (let c = 0; c < m.size; c++) if (m.get(r, c)) { let n = 1; while (c + n < m.size && m.get(r, c + n)) n++; const f = (v: number) => +v.toFixed(3); d += `M${f(pad + left + c * s)} ${f(pad + r * s)}h${f(n * s)}v${f(s)}h${f(-n * s)}Z`; c += n; }
-  if (look.words) VERIFY.forEach((t, i) => { d += textPath(t, pad + left - gap, pad + 47 + i * 24, size); });
+  // In the middle of the code's height
+  let y = pad + 50 - rows.reduce((h, [, size]) => h + size * 1.4, 0) / 2;
+  for (const [t, size] of rows) { d += textPath(t, pad + left - gap, y + size * 1.05, size); y += size * 1.4; }
   return { w: pad * 2 + left + 100, h: pad * 2 + 100, path: d, back: look.back ? (look.light ? "#04202f" : "#ffffff") : "", ink: look.light ? "#ffffff" : "#04202f" };
 }
 const svgOf = (s: Shapes, width: number) => `<svg xmlns="http://www.w3.org/2000/svg" width="${+width.toFixed(2)}" height="${+((width * s.h) / s.w).toFixed(2)}" viewBox="0 0 ${+s.w.toFixed(3)} ${+s.h.toFixed(3)}">${s.back ? `<rect width="100%" height="100%" fill="${s.back}"/>` : ""}<path fill="${s.ink}" d="${s.path}"/></svg>`;
 
-export const codeSvg = (link: string, look: CodeLook) => { const s = shapes(link, look); return svgOf(s, (s.w / 100) * 300); };
+export const codeSvg = (link: string, look: CodeLook, number: string) => { const s = shapes(link, look, number); return svgOf(s, (s.w / 100) * 300); };
 /** Big enough for print: the code itself is 1200 dots wide */
-export const codePng = (link: string, look: CodeLook) => { const s = shapes(link, look); return sharp(Buffer.from(svgOf(s, s.w * 12)), { limitInputPixels: false }).png().toBuffer(); };
+export const codePng = (link: string, look: CodeLook, number: string) => { const s = shapes(link, look, number); return sharp(Buffer.from(svgOf(s, s.w * 12)), { limitInputPixels: false }).png().toBuffer(); };
 
 /** Where it stands, from the top left of a page of `W` by `H` */
 function spot(s: Shapes, look: CodeLook, W: number, H: number, mm: number) {
@@ -47,8 +50,8 @@ function spot(s: Shapes, look: CodeLook, W: number, H: number, mm: number) {
 }
 const colour = (hex: string) => rgb(...([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]));
 
-export async function ontoPdf(file: Buffer, link: string, look: CodeLook) {
-  const pdf = await PDFDocument.load(file, { updateMetadata: false }), all = pdf.getPages(), s = shapes(link, look);
+export async function ontoPdf(file: Buffer, link: string, look: CodeLook, number: string) {
+  const pdf = await PDFDocument.load(file, { updateMetadata: false }), all = pdf.getPages(), s = shapes(link, look, number);
   for (const page of look.pages === "all" ? all : [look.pages === "first" ? all[0] : all[all.length - 1]]) {
     // A page can be stored lying on its side and only be shown upright
     const box = page.getCropBox(), turn = ((page.getRotation().angle % 360) + 360) % 360, side = turn % 180 !== 0;
@@ -60,9 +63,9 @@ export async function ontoPdf(file: Buffer, link: string, look: CodeLook) {
   }
   return Buffer.from(await pdf.save());
 }
-export async function ontoPicture(file: Buffer, link: string, look: CodeLook) {
+export async function ontoPicture(file: Buffer, link: string, look: CodeLook, number: string) {
   const { data, info } = await sharp(file, { limitInputPixels: 120_000_000 }).rotate().toBuffer({ resolveWithObject: true });
-  const s = shapes(link, look), p = spot(s, look, info.width, info.height, info.width / (info.width > info.height ? 297 : 210));
+  const s = shapes(link, look, number), p = spot(s, look, info.width, info.height, info.width / (info.width > info.height ? 297 : 210));
   const code = await sharp(Buffer.from(svgOf(s, p.w))).png().toBuffer();
   const made = sharp(data, { limitInputPixels: 120_000_000 }).keepIccProfile().composite([{ input: code, left: Math.max(0, Math.round(p.x)), top: Math.max(0, Math.round(p.y)) }]);
   return info.format === "png" ? made.png().toBuffer() : info.format === "webp" ? made.webp({ quality: 95 }).toBuffer() : made.jpeg({ quality: 95, chromaSubsampling: "4:4:4" }).toBuffer();

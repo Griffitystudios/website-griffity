@@ -87,7 +87,8 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 
 - **QR codes** in the menu, only for super admins. For certificates and other files that were made in another program.
 - Write what it is, for whom and the date. Then download the code as PNG or SVG, or add the file (PDF, PNG, JPG, WebP, 40 MB) and the code is put on it: place, size, distance from the edge, which page, dark or white code, with or without a box.
-- A scan opens `/check/…` and shows what, who, date and note. The file itself is only shown when "Everyone who scans can open the file" is ticked.
+- Each code gets a new reference number (department and kind of paper), uses one from the register, or has none. The number can stand beside the code. Cancelling the code also cancels a number that was made with it, and a code stops counting when its number is cancelled in the register.
+- A scan opens `/check/…` and shows the number, what, who, date and note. The file itself is only shown when "Everyone who scans can open the file" is ticked.
 - A cancelled code stays in the list, and a scan says that it was cancelled. The reason is only shown in the office.
 - The code opens the website it was made on. Codes for real papers are made on the live site, never on the test site.
 - The added files are in the private folder. They belong in the backup like the other private files.

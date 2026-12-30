@@ -21,7 +21,7 @@ export default async function CheckPage({ params }: { params: Promise<{ code: st
   const { phones, email: office } = getSetting("paper"), email = doc || file ? office : getSetting("mail").invoices;
   const phone = phones.split(",")[0].trim();
   const good = file ? !file.cancelled : doc ? !doc.cancelled && !doc.newer : Boolean(paper && !paper.cancelled);
-  const rows = file ? ([["What", file.title], ["For", file.person], ["Date", day(file.day)], ["Note", file.note]].filter(([, v]) => v) as [string, string][]) : doc ? ([
+  const rows = file ? ([["Number", file.number], ["What", file.title], ["For", file.person], ["Date", day(file.day)], ["Note", file.note]].filter(([, v]) => v) as [string, string][]) : doc ? ([
     ["Number", doc.number], ["Date", day(doc.date)], ["Version", String(doc.version)],
     ...doc.signed.map((s) => ["Signed by", `${s.name}, ${day(s.day)}`]),
   ] as [string, string][]) : paper ? ([
