@@ -128,14 +128,15 @@ const Page = async ({ searchParams }: Props) => {
   };
 
   // Until the new website opens, the homepage is the countdown. "Visit old site" sets the cookie.
-  const now = timeNow(process.env.VERCEL_ENV === "production", (await searchParams).time);
+  // NEW_SITE_READY=1: this address opens the new website from midnight, so the button to it can show.
+  const now = timeNow(process.env.COUNTDOWN_PREVIEW !== "1", (await searchParams).time);
   const phase = phaseAt(now);
   if (phase === "day" || (phase === "before" && !(await cookies()).has("old-site"))) {
     return (
       <>
         <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
         <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(websiteJsonLd)} />
-        <Countdown now={now} oldSite="/old-site" next="soon" brand="Griffity Studios. Creative branding, web design and web development agency in Nepal." />
+        <Countdown now={now} oldSite="/old-site" next={process.env.NEW_SITE_READY === "1" ? "visit" : "soon"} brand="Griffity Studios. Creative branding, web design and web development agency in Nepal." />
       </>
     );
   }
