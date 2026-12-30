@@ -190,3 +190,10 @@ Invoice, tax invoice, quotation, receipt and payslip are drawn after the frames 
 - The portal uses its own cookie (`griffity_portal`, 14 days), so it never opens `/office`. `/portal` is kept out of search engines in `robots.ts` and the page metadata.
 - New tables (`records`, `portal_accounts`, `portal_sessions`) are created on start. No manual step is needed, but back up `data` first as usual.
 - Reports and the client portal show the same figures as the invoice and payroll records. The accountant should still check those records before real use.
+
+## The first day: 1 January 2027
+
+- On 1 January (Nepal time) the homepage opens with "The new Griffity is open", once for every visitor. From 2 January it never shows. Nothing has to be switched.
+- When this server gets the domain **before** that day, put the address of the old website in `.env`: `COUNTDOWN_OLD_SITE=https://<the vercel address>/old-site`. The homepage is then the countdown, and turns into the welcome by itself at midnight. Other pages of the new website are already open.
+- To look at it early on the test site: `/?time=2026-12-31T23:59:45` or `/?time=2027-01-01T09:00`. This does nothing on the real website.
+- After that week, `components/launch`, `lib/launch.ts` and their lines in `app/page.tsx` can be removed.
