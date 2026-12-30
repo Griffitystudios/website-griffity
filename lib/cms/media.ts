@@ -24,9 +24,10 @@ async function look(input: string | Buffer) {
 }
 
 /** Pictures that came with the website itself, so they can be chosen in the library too. */
-export async function addWebsiteFiles() {
+const folders = ["images/works", "images/products", "images/careers", "images/clientLogo", "images/blogs", "video"];
+export async function addWebsiteFiles(only = folders) {
   const root = path.join(process.cwd(), "public");
-  for (const folder of ["images/works", "images/careers", "images/clientLogo", "images/blogs", "video"]) {
+  for (const folder of only) {
     for (const file of readdirSync(path.join(root, folder)).sort()) {
       const full = path.join(root, folder, file);
       const url = `/${folder}/${file}`;
@@ -42,6 +43,11 @@ export async function addWebsiteFiles() {
       }
     }
   }
+}
+
+/** Pictures that came with a later version of the website */
+export async function addNewWebsiteFiles() {
+  if (!one("SELECT 1 FROM media WHERE url LIKE '/images/products/%'")) await addWebsiteFiles(["images/products"]);
 }
 
 /** SVG files can carry scripts. These only need shapes and colours. */

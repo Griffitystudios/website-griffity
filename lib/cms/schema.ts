@@ -71,10 +71,16 @@ export function current(data: Record<string, unknown>, name: string): string {
   const value = data[name];
   if (typeof value === "string" && value) return value;
   if (name === "cover") return data.image ? OWN : AUTO;
+  if (name === "layout") return SYSTEM;
+  if (name === "order") return orderWays[0];
   if (name === "look") return data.logo ? "Logo" : "Name";
   return "";
 }
 export const isShown = (f: Field, data: Record<string, unknown>) => !f.when || Object.entries(f.when).every(([name, values]) => values.includes(current(data, name)));
+
+/** The two kinds of product pages */
+export const SYSTEM = "System or app", THING = "Printed or made to hold";
+export const orderWays = ["WhatsApp", "The form on the page"] as const;
 
 export const collections: Collection[] = [
   {
@@ -145,6 +151,42 @@ export const collections: Collection[] = [
         { name: "name", label: "Name", type: "text", half: true, max: 80 },
       ] },
       { name: "article", label: "Article about it", type: "article", help: "Adds a “Read the full story” button." },
+    ],
+  },
+  {
+    key: "products", label: "Products", one: "product", about: "Things Griffity makes and sells. “Products” comes into the menu, and the part on the homepage shows, when the first one is published.",
+    title: "name", subtitle: "kind", image: "image", path: "/products/", order: "manual",
+    fields: [
+      { name: "name", label: "Name", type: "text", required: true, max: 60 },
+      { name: "gold", label: "Last words in gold", type: "text", half: true, max: 40, help: "If empty, the last word is gold." },
+      { name: "kind", label: "Small word above the name", type: "text", required: true, half: true, max: 24, suggestions: ["SYSTEM", "APP", "WEBSITE", "PRINT", "TEMPLATE"] },
+      { name: "layout", label: "What is it?", type: "pills", options: [SYSTEM, THING], help: "They have different pages. The first is for screens, the second for things with a picture, details and a number to order." },
+      { name: "summary", label: "One line about it", type: "textarea", required: true, max: 200 },
+      { name: "home", label: "Show on the homepage", type: "switch", half: true, on: true, help: "The first three are shown." },
+      { name: "image", label: "Main picture", type: "image", required: true, half: true, section: "Pictures", focus: "focus" },
+      { name: "imageLight", label: "For light mode", type: "image", half: true, help: "Optional. Good for screens that have a light version." },
+      { name: "phone", label: "The same on a phone", type: "image", half: true, when: { layout: [SYSTEM] }, help: "Optional. Visitors on a phone see this one." },
+      { name: "phoneLight", label: "On a phone, for light mode", type: "image", half: true, when: { layout: [SYSTEM] } },
+      { name: "pictures", label: "More pictures", type: "images", limit: 12, help: "Shown two in a row." },
+      { name: "price", label: "Price", type: "text", half: true, max: 30, section: "Price and order", placeholder: "Rs 500", help: "If empty, no price is shown and people ask for it." },
+      { name: "priceNote", label: "Small words under the price", type: "text", half: true, max: 40, placeholder: "a month" },
+      { name: "order", label: "Where does the button go?", type: "pills", options: orderWays, help: "WhatsApp opens with a message that is written already. It goes to the WhatsApp link in Company details." },
+      { name: "button", label: "Words on the button", type: "text", half: true, max: 24, placeholder: "ORDER", help: "If empty: ASK FOR A DEMO, ORDER, or ASK US when there is no price." },
+      { name: "out", label: "Not available right now", type: "switch", half: true, help: "The page stays, without the button." },
+      { name: "delivery", label: "How payment and delivery work", type: "textarea", max: 200, when: { layout: [THING] } },
+      { name: "about", label: "Two or three sentences about it", type: "textarea", max: 600, section: "About it", help: "Shown large." },
+      { name: "details", label: "Details", type: "group", item: "line", limit: 8, when: { layout: [THING] }, fields: [
+        { name: "name", label: "Name", type: "text", half: true, max: 30, placeholder: "Pages" },
+        { name: "value", label: "Value", type: "text", half: true, max: 60, placeholder: "64" },
+      ] },
+      { name: "points", label: "What it does", type: "group", item: "part", limit: 8, when: { layout: [SYSTEM] }, fields: [
+        { name: "title", label: "Title", type: "text", max: 60 },
+        { name: "text", label: "Text", type: "textarea", max: 400, help: "A new line starts a new paragraph." },
+        { name: "picture", label: "Picture", type: "image", half: true },
+        { name: "light", label: "For light mode", type: "image", half: true },
+      ] },
+      { name: "inside", label: "What is inside", type: "list", item: "thing", limit: 40, when: { layout: [SYSTEM] }, help: "Short names, like Invoices or Calendar." },
+      ...seo,
     ],
   },
   {
@@ -239,6 +281,7 @@ export const pages: Page[] = [
       { name: "film1", label: "First strip", type: "images", limit: 14, section: "Film strips" },
       { name: "film2", label: "Second strip", type: "images", limit: 14 },
       ...words("portfolio", "Title", "Portfolio"),
+      ...words("products", "Title", "Products", [{ name: "productsText", label: "Text", type: "textarea", max: 120 }]),
       ...words("testimonials", "Title", "Testimonials"),
       ...words("insights", "Title", "Insights", [{ name: "insightsText", label: "Text", type: "textarea", max: 200 }]),
       ...words("faqs", "Title", "Questions", [{ name: "faqsText", label: "Text", type: "textarea", max: 200 }]),
@@ -257,6 +300,10 @@ export const pages: Page[] = [
       ] },
       ...seo,
     ],
+  },
+  {
+    key: "productsPage", label: "Products page", about: "Title and text above the products.", path: "/products", group: "Pages", section: "pages",
+    fields: [...words("page", "Title", "Top of the page", [{ name: "intro", label: "Text", type: "textarea", max: 200 }]), ...seo],
   },
   {
     key: "insightsPage", label: "Insights page", about: "Title and text above the articles.", path: "/blogs", group: "Pages", section: "pages",
@@ -343,6 +390,7 @@ export const sections = [
   { key: "downloads", label: "Downloads", group: "Office", levels: ["No access", "Can download", "Can also add and change files", "Can also delete files"] },
   { key: "articles", label: "Articles", group: "Website" },
   { key: "projects", label: "Portfolio", group: "Website" },
+  { key: "products", label: "Products", group: "Website" },
   { key: "jobs", label: "Jobs", group: "Website" },
   { key: "testimonials", label: "Testimonials", group: "Website" },
   { key: "clients", label: "Clients", group: "Website" },
@@ -378,5 +426,5 @@ export const startRoles: { name: string; about: string; admin?: boolean; permiss
   { name: "Owner", about: "Partners of the company. Sees everything and makes invoices for any client, but cannot change people, roles or settings.", permissions: { ...every(3), payroll: 0 } },
   { name: "Editor", about: "Publishes everything on the website, but cannot manage people.", permissions: { ...Object.fromEntries(sections.filter((s) => s.group === "Website").map((s) => [s.key, 3])), policies: 1, company: 2, ...officeStart } },
   { name: "HR", about: "Attendance and leave of everyone, jobs and the careers page.", permissions: { jobs: 3, careers: 2, media: 1, ...officeStart, team: 3, staffpapers: 3 } },
-  { name: "Staff", about: "Writes drafts. An editor or admin publishes them.", permissions: { articles: 1, projects: 1, testimonials: 1, media: 1, ...officeStart } },
+  { name: "Staff", about: "Writes drafts. An editor or admin publishes them.", permissions: { articles: 1, projects: 1, products: 1, testimonials: 1, media: 1, ...officeStart } },
 ];

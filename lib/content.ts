@@ -7,6 +7,7 @@ import type { ArticleItem } from "@/types";
 import type { Data } from "./cms/clean";
 import { one } from "./cms/db";
 import { img, type Img } from "./cms/media";
+import { current, orderWays, SYSTEM } from "./cms/schema";
 import { getItem, getPageRow, listItems } from "./cms/store";
 import { coversOf, shortName, specOf } from "./covers/spec";
 
@@ -44,8 +45,11 @@ export function movedTo(collection: string, slug: string): string | null {
 export type Company = { legalName: string; email: string; careersEmail: string; phones: string[]; address: string; map: string; hours: string; techBehemoths: string; menu: { label: string; href: string }[]; socials: Record<"facebook" | "instagram" | "tiktok" | "youtube" | "x" | "linkedin" | "whatsapp", string> };
 export const getCompany = cache(async (): Promise<Company> => {
   const d = await page("company");
+  // "Products" is in the menu by itself while there is something to show
+  const menu = list<{ label: string; href: string }>(d.menu), after = menu.findIndex((m) => m.href === "/portfolio") + 1 || menu.length;
+  if (!menu.some((m) => m.href === "/products") && (await getProducts()).length) menu.splice(after, 0, { label: "Products", href: "/products" });
   return {
-    legalName: s(d.legalName), email: s(d.email), careersEmail: s(d.careersEmail), phones: list(d.phones), address: s(d.address), map: s(d.map), hours: s(d.hours), techBehemoths: s(d.techBehemoths), menu: list(d.menu),
+    legalName: s(d.legalName), email: s(d.email), careersEmail: s(d.careersEmail), phones: list(d.phones), address: s(d.address), map: s(d.map), hours: s(d.hours), techBehemoths: s(d.techBehemoths), menu,
     socials: { facebook: s(d.facebook), instagram: s(d.instagram), tiktok: s(d.tiktok), youtube: s(d.youtube), x: s(d.x), linkedin: s(d.linkedin), whatsapp: s(d.whatsapp) },
   };
 });
@@ -66,6 +70,8 @@ export const getHome = cache(async () => {
     services: title(d, "services"), portfolio: title(d, "portfolio"), testimonials: title(d, "testimonials"), consultation: title(d, "consultation"),
     insights: { ...title(d, "insights"), text: s(d.insightsText) },
     faqs: { ...title(d, "faqs"), text: s(d.faqsText) },
+    // Homepages saved before the products have no words for them yet
+    products: { ...(d.productsTitle || d.productsGold ? title(d, "products") : { white: "Ready for", gold: "You," }), text: "productsText" in d ? s(d.productsText) : "Made in our studio, under our own name." },
     film: [list(d.film1), list(d.film2)].map((strip) => strip.map(img).filter((x): x is Img => Boolean(x))),
     seo: seo(d),
   };
@@ -73,6 +79,10 @@ export const getHome = cache(async () => {
 export const getPortfolioPage = cache(async () => {
   const d = await page("portfolioPage");
   return { title: title(d, "page"), intro: s(d.intro), stepsTitle: s(d.stepsTitle), steps: list<{ title: string; text: string }>(d.steps), seo: seo(d) };
+});
+export const getProductsPage = cache(async () => {
+  const d = await page("productsPage");
+  return { title: title(d, "page"), intro: s(d.intro), seo: seo(d) };
 });
 export const getInsightsPage = cache(async () => {
   const d = await page("insightsPage");
@@ -113,6 +123,26 @@ export const getProjects = cache(async (): Promise<Project[]> => {
     }];
   });
 });
+
+/** One picture for dark, and maybe another one for light */
+export type Both = { dark: Img; light?: Img };
+export type Product = {
+  slug: string; name: string; lines: [string, string]; kind: string; /** A system or app. Everything else is something to hold. */ system: boolean; home: boolean; summary: string; focus: string; picture: Both; phone?: Both; pictures: Img[];
+  price: string; priceNote: string; form: boolean; button: string; out: boolean; delivery: string; about: string; details: { name: string; value: string }[]; points: { title: string; text: string; picture?: Both }[]; inside: string[]; seo: { title: string; description: string };
+};
+const both = (dark: unknown, light: unknown): Both | undefined => { const a = img(dark) ?? img(light); return a && { dark: a, light: img(light) }; };
+export const getProducts = cache(async (): Promise<Product[]> =>
+  (await entries("products")).flatMap(({ slug, data: d }) => {
+    const picture = both(d.image, d.imageLight), name = s(d.name), system = current(d, "layout") === SYSTEM;
+    if (!picture) return []; // a draft without a picture cannot be shown yet
+    const gold = s(d.gold) && name.endsWith(s(d.gold)) && s(d.gold) !== name ? s(d.gold) : name.includes(" ") ? name.split(" ").pop()! : "";
+    const price = ready(s(d.price)) ? s(d.price) : "";
+    return [{
+      slug, name, lines: gold ? [name.slice(0, -gold.length).trim(), gold] : ["", name], kind: s(d.kind).toUpperCase(), system, home: d.home !== false, summary: s(d.summary), focus: s(d.focus) || "50% 50%", picture, phone: system ? both(d.phone, d.phoneLight) : undefined, pictures: list(d.pictures).map(img).filter((x): x is Img => Boolean(x)),
+      price, priceNote: price ? s(d.priceNote) : "", form: current(d, "order") === orderWays[1], button: s(d.button) || (system ? "ASK FOR A DEMO" : price ? "ORDER" : "ASK US"), out: d.out === true, delivery: system ? "" : s(d.delivery), about: s(d.about),
+      details: system ? [] : list<{ name: string; value: string }>(d.details).filter((x) => x.name && ready(x.value)), points: system ? list<Data>(d.points).map((x) => ({ title: s(x.title), text: s(x.text), picture: both(x.picture, x.light) })).filter((x) => x.title) : [], inside: system ? list(d.inside) : [], seo: seo(d),
+    }];
+  }));
 
 export type Job = { id: string; title: string; type: string; location: string; description: string; aboutRole: string; responsibilities: string[]; requirements: string[] };
 export const getJobs = cache(async (): Promise<Job[]> =>

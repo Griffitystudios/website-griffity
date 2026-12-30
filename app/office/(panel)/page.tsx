@@ -47,7 +47,7 @@ export default async function StartPage() {
   const troubled = running.filter((p) => p.isLate || p.late > 0);
   const team = owner && levelOf(user, "team") >= 2 ? whoIsHere(user) : [];
   const here = team.filter((t) => t.came);
-  const news = mine.filter((c) => ["articles", "projects", "jobs", "testimonials"].includes(c.key));
+  const news = mine.filter((c) => ["articles", "projects", "products", "jobs", "testimonials"].includes(c.key));
   return (
     <div className="mx-auto max-w-[1100px]">
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4"><div className="min-w-0 max-w-[560px]">

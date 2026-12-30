@@ -83,6 +83,15 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - What can be edited, and every permission, is listed in `lib/cms/schema.ts`. Add a field there and it appears in the form.
 - Messages from the forms still go to the addresses in `.env`.
 
+## Products
+
+- Website → **Products**. Two kinds of page: "System or app" (screens, what it does, what is inside) and "Printed or made to hold" (picture, details, how many, order).
+- After the update there are three drafts: Griffity Office, Griffity Magazine, Griffity Calendar. **Nothing is public until one is published.** Then "Products" comes into the menu by itself, the part on the homepage shows (the first three with "Show on the homepage"), and `/products` works. Take the last one off, and all of it goes away again.
+- Texts in [brackets] never show on the real website, only on the test site.
+- No price: the button asks instead of ordering. The button opens WhatsApp (the link in Company details) with a written message, or fills in the form on the page. No payment is taken on the website.
+- The names and numbers in the pictures of Griffity Office are invented.
+- Permission: Roles → Products. After the update every role has the same as for the portfolio.
+
 ## QR codes for other files
 
 - **QR codes** in the menu, only for super admins. For certificates and other files that were made in another program.

@@ -1,4 +1,5 @@
 import "server-only";
+import { products, productsPage } from "@/content/start/products";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
@@ -64,7 +65,7 @@ const pageData: Record<string, Data> = {
     aboutTitle: "Every Dream", aboutGold: "needs a Team,", aboutText: "We’re a tech studio from Nepal, creating digital products that mean something, not just to us, but to the people who dreamt it.", numbers,
     servicesTitle: "Bringing vision to", servicesGold: "Life,",
     film1: works("magazine bizcards calendar aitc socials wardrobe eureka"), film2: works("felt-cactus mystique cards grizza ghutghut eureka wardrobe"),
-    portfolioTitle: "Built by", portfolioGold: "Griffity,", testimonialsTitle: "Words from our", testimonialsGold: "Clients.",
+    portfolioTitle: "Built by", portfolioGold: "Griffity,", productsTitle: "Ready for", productsGold: "You,", productsText: "Made in our studio, under our own name.", testimonialsTitle: "Words from our", testimonialsGold: "Clients.",
     insightsTitle: "The", insightsGold: "Insights,", insightsText: "Writing about design, code, and everything in between.",
     faqsTitle: "Questions,", faqsGold: "answered.", faqsText: "Ask us like you would ask a friend. Pick a question and we answer.",
     consultationTitle: "Book a free", consultationGold: "Consultation.",
@@ -101,7 +102,7 @@ const aboutAi = (d: Data) => d.topic === "Tech" && /^How AI is Changing/i.test(S
 /** Changes to databases made by an earlier version of the panel. */
 export function updateOldDatabase() {
   const { user_version: version } = one<{ user_version: number }>("PRAGMA user_version")!;
-  if (version < 1 || version >= 10) return;
+  if (version < 1 || version >= 11) return;
   together(() => {
     // The first hero videos had a slow camera zoom. Until the real ones are uploaded, the still pictures show instead
     const page = one<{ draft: string; live: string }>("SELECT draft, live FROM pages WHERE key = 'home'");
@@ -152,8 +153,19 @@ export function updateOldDatabase() {
     if (owner && version < 9) { const has = one<{ permissions: string }>("SELECT permissions FROM roles WHERE id = ?", owner.id)!.permissions; run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ board: 3, ...JSON.parse(has) }), owner.id); }
     // Offers, contracts, salary papers and warnings: owners and HR
     if (version < 10) for (const role of all<{ id: number; permissions: string }>("SELECT id, permissions FROM roles WHERE name IN ('Owner', 'HR') AND admin = 0")) run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ staffpapers: 3, ...JSON.parse(role.permissions) }), role.id);
-    db().exec("PRAGMA user_version = 10");
+    // Products, with their permission. The first three are drafts, so nothing on the website changes.
+    if (version < 11) {
+      for (const role of all<{ id: number; name: string; permissions: string }>("SELECT id, name, permissions FROM roles WHERE admin = 0")) { const has = JSON.parse(role.permissions); run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ products: has.projects ?? 0, ...has }), role.id); }
+      addProducts("Update");
+    }
+    db().exec("PRAGMA user_version = 11");
   });
+}
+function addProducts(by: string) {
+  const now = Date.now();
+  products.forEach(({ slug, ...data }, i) => run("INSERT OR IGNORE INTO items (collection, slug, position, draft, created_at, updated_at, updated_by) VALUES ('products', ?, ?, ?, ?, ?, ?)", slug, i, JSON.stringify(clean(data as Data, getCollection("products")!.fields, false)), now, now, by));
+  const json = JSON.stringify(clean(productsPage, getPage("productsPage")!.fields, true));
+  run("INSERT OR IGNORE INTO pages (key, draft, live, updated_at, updated_by) VALUES ('productsPage', ?, ?, ?, ?)", json, json, now, by);
 }
 
 /** Copies the website's content into an empty database. Runs once. */
@@ -191,7 +203,8 @@ export async function firstImport() {
       const json = JSON.stringify(clean(data, getPage(key)!.fields, true));
       run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
     }
-    db().exec("PRAGMA user_version = 10");
+    addProducts(by);
+    db().exec("PRAGMA user_version = 11");
   });
   console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
 }

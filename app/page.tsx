@@ -8,6 +8,7 @@ import FilmStrips from "@/components/home/film-strips";
 import Hero from "@/components/home/hero";
 import Insights from "@/components/home/insights";
 import Portfolio from "@/components/home/portfolio";
+import Products from "@/components/home/products";
 import Services from "@/components/home/services";
 import Testimonials from "@/components/home/testimonials";
 import Countdown from "@/components/launch/countdown";
@@ -15,7 +16,7 @@ import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import Loader from "@/components/site/loader";
-import { getAwards, getClients, getCompany, getFaqs, getHome, getProjects, getServices, getTestimonials } from "@/lib/content";
+import { getAwards, getClients, getCompany, getFaqs, getHome, getProducts, getProjects, getServices, getTestimonials } from "@/lib/content";
 import { festivalNow, festivalOf } from "@/lib/festivals/show";
 import { phaseAt, timeNow } from "@/lib/launch";
 import { jsonLdHtml } from "@/lib/json-ld";
@@ -100,7 +101,7 @@ const Page = async ({ searchParams }: Props) => {
   const brand = "Griffity Studios. Branding, design and web development in Nepal.";
   if (phase === "before" && oldSite) return <Countdown now={moment} oldSite={oldSite} next="visit" brand={brand} />;
   const welcome = phase === "day" && !(await cookies()).has("welcomed");
-  const [home, awards, services, projects, clients, testimonials, faqs, company] = await Promise.all([getHome(), getAwards(), getServices(), getProjects(), getClients(), getTestimonials(), getFaqs(), getCompany()]);
+  const [home, awards, services, projects, clients, testimonials, faqs, company, products] = await Promise.all([getHome(), getAwards(), getServices(), getProjects(), getClients(), getTestimonials(), getFaqs(), getCompany(), getProducts()]);
   const now = festivalNow();
   const festival = now && festivalOf(now.key, now.name);
   const jsonLd = {
@@ -161,6 +162,7 @@ const Page = async ({ searchParams }: Props) => {
           <Services title={home.services} services={services} />
           <FilmStrips strips={home.film} />
           <Portfolio title={home.portfolio} works={projects.filter((p) => p.home)} />
+          <Products {...home.products} list={products.filter((p) => p.home).slice(0, 3)} />
           <Clients {...clients} />
           <Testimonials title={home.testimonials} list={testimonials} />
           <Insights />
