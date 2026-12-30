@@ -79,6 +79,8 @@ Set up once, under **Settings** (admins only):
 - **Currency**: every invoice and quotation has its own, rupees first. It is on the PDF, in the email and on the receipt. The next invoice for the same client starts with the last currency.
 - For other currencies the rate of Nepal Rastra Bank for that day is filled in (buying rate) and can be changed. It is only for reports, which are always in rupees. When money arrives, the rupees the bank really gave can be typed in. Statements keep every currency apart.
 - **Discount**: an amount or a percent. A percent is also printed on the paper.
+- **Past due**: when a client still owes something, the older invoices show under the lines of a new invoice and in the Send window. Tick the ones to ask for again. They stand under the total on the PDF and in the message, never as a line, so nothing is counted twice. One that is paid or cancelled drops off by itself. Only the same client and the same currency.
+- Money for such an invoice pays the oldest invoice first. The client gets one receipt with every invoice on it. Removing that payment removes it from all of them.
 - **Send by email**: the subject, message and PDF are ready. Choose the bank account, check, send. The bank account is also printed on the PDF and stays with that invoice.
 - **WhatsApp** opens the chat with the message and a private link to the PDF. The link works for 90 days and stops when the invoice is cancelled. The office cannot see if the message was really sent there.
 - **Mark as received**: the full amount is filled in. Confirm saves the payment, makes the receipt and emails it from noreply@. Type a smaller amount for a part payment.

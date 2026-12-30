@@ -22,8 +22,8 @@ type Head = { title: string; amount?: [string, string]; /** Big and red, for pap
 export type Sheet = Head & { kind: "sheet"; about?: string; wide?: boolean; facts?: [string, string][]; blocks: Block[]; note?: string };
 type Facts = { who: string; name: string; lines: string[]; rest: [string, string, string?][] };
 /** Invoice, tax invoice and quotation */
-export type Bill = Head & { kind: "bill"; facts: Facts; items: { name: string; detail: string; qty: string; rate: string; amount: string }[]; words: string; sums: [string, string][]; total: string; after?: [string, string][]; plan?: [string, string][]; notes?: string[]; bank?: [string, string][]; accept?: boolean; signer: string };
-export type Receipt = Head & { kind: "receipt"; facts: Facts; about: [string, string][]; /** When TDS or a fee was taken off */ parts: [string, string][]; words: string; signer: string };
+export type Bill = Head & { kind: "bill"; facts: Facts; items: { name: string; detail: string; qty: string; rate: string; amount: string }[]; words: string; sums: [string, string][]; total: string; after?: [string, string][]; /** What is still open on older invoices, and everything together */ dues?: { rows: [string, string][]; total: string }; plan?: [string, string][]; notes?: string[]; bank?: [string, string][]; accept?: boolean; signer: string };
+export type Receipt = Head & { kind: "receipt"; facts: Facts; about: [string, string][]; /** When one payment is for more invoices: number, total, paid now, still to pay. The receipt is a whole page then. */ list?: string[][]; /** When TDS or a fee was taken off */ parts: [string, string][]; words: string; signer: string };
 export type Payslip = Head & { kind: "payslip"; facts: Facts; numbers: [string, string][]; earnings: [string, string][]; deductions: [string, string][]; earned: string; taken: string; net: string; words: string; extra?: string; signer: string };
 export type Document = Sheet | Bill | Receipt | Payslip;
 
@@ -51,7 +51,7 @@ export async function makePdf(d: Document): Promise<Buffer> {
   const paper = getSetting("paper");
   const awards = await getAwards();
   // A5 lying down is half of an A4 page
-  const doc = new PDFDocument({ size: d.kind === "receipt" ? [595.28, 419.53] : "A4", layout: d.kind === "sheet" && d.wide ? "landscape" : "portrait", margin: 0, bufferPages: true, font: path.join(dir, "poppins-latin-400.ttf"), info: { Title: d.title, Author: paper.name } });
+  const doc = new PDFDocument({ size: d.kind === "receipt" && !d.list ? [595.28, 419.53] : "A4", layout: d.kind === "sheet" && d.wide ? "landscape" : "portrait", margin: 0, bufferPages: true, font: path.join(dir, "poppins-latin-400.ttf"), info: { Title: d.title, Author: paper.name } });
   for (const s of ["latin", "latin-ext", "devanagari"]) for (const w of [400, 500, 600, 700]) doc.registerFont(`${s}-${w}`, path.join(dir, `poppins-${s}-${w}.ttf`));
   doc.registerFont("mark-600", path.join(dir, "montserrat-latin-600.ttf"));
   doc.registerFont("mark-300", path.join(dir, "montserrat-latin-300.ttf"));
@@ -167,16 +167,23 @@ export async function makePdf(d: Document): Promise<Buffer> {
       put(i.qty, 337, y + 9.7, 9.5, { side: "right", width: 42 }); put(i.rate, 389, y + 9.7, 9.5, { side: "right", width: 72 }); put(i.amount, 471, y + 9.7, 9.5, { w: 500, side: "right", width: 82 });
       y += h;
     }
-    room(60 + b.sums.length * 19 + (b.after?.length ?? 0) * 17);
+    room(60 + b.sums.length * 19 + (b.after?.length ?? 0) * 17 + (b.dues ? 58 + b.dues.rows.length * 19 : 0));
     rule(y, M, right, ink, 1);
-    label("In words", M, y + 13);
+    label(b.dues ? "This invoice in words" : "In words", M, y + 13);
     wrap(b.words, 247, 9.5).forEach((t, i) => put(t, M, y + 26 + i * 14, 9.5));
     let at = y + 13;
     for (const [name, v] of b.sums) { put(name, 325, at, 9.5, { color: soft }); put(v, 325, at, 9.5, { side: "right", width: 228 }); at += 19; }
     rule(at, 325, right, gold, 1.5);
-    put("Total", 325, at + 11.5, 11, { w: 600 }); put(b.total, 325, at + 9.5, 14, { w: 600, gap: -0.01, side: "right", width: 228 });
+    put(b.dues ? "This invoice" : "Total", 325, at + 11.5, 11, { w: 600 }); put(b.total, 325, at + 9.5, 14, { w: 600, gap: -0.01, side: "right", width: 228 });
     at += 30.5;
     for (const [name, v] of b.after ?? []) { put(name, 325, at + 4, 9.5, { color: soft }); put(v, 325, at + 4, 9.5, { w: 500, side: "right", width: 228 }); at += 17; }
+    if (b.dues) {
+      at += 10; rule(at, 325); at += 11;
+      for (const [name, v] of b.dues.rows) { put(name, 325, at, fit(name, 140, 9.5, 7), { color: soft }); put(v, 325, at, 9.5, { side: "right", width: 228 }); at += 19; }
+      rule(at, 325, right, gold, 1.5);
+      put("Total to pay", 325, at + 11.5, 11, { w: 600 }); put(b.dues.total, 325, at + 9.5, 14, { w: 600, gap: -0.01, side: "right", width: 228 });
+      at += 34;
+    }
     y = Math.max(at, y + 26 + wrap(b.words, 247, 9.5).length * 14);
 
     if (b.plan?.length || b.notes?.length) {
@@ -207,6 +214,23 @@ export async function makePdf(d: Document): Promise<Buffer> {
     const words = wrap(r.words, 260, 9).slice(0, 2), top = 291.9 - (words.length - 1) * 9;
     label("In words", M, top); words.forEach((t, i) => put(t, M, top + 13 + i * 13, 9));
     sign(r.signer, `Received for ${paper.name}`, 363, 286.2, 190);
+  }
+  /** For more than one invoice: a whole page with a table */
+  function longReceipt(r: Receipt) {
+    header(36); title(115); facts(r.facts);
+    y += 16; rule(y);
+    r.about.forEach(([name, v], i) => { const x = M + i * 131.8; label(name, x, y + 12.8); value(v, x, y + 24.8, 124); });
+    y += 78;
+    const at = [[M, 200], [262, 90], [362, 90], [463.28, 90]];
+    const cells = (row: string[], size: number, o: Look = {}) => row.forEach((t, i) => (i ? put(t, at[i][0], y + 9.7, size, { side: "right", width: at[i][1], ...o }) : put(t, M, y + 9.7, size, { w: 500, ...o })));
+    ["Invoice", "Invoice total", "Paid now", "Still to pay"].forEach((t, i) => label(t, at[i][0], y, i ? { side: "right", width: at[i][1] } : {})); y += 17;
+    for (const row of r.list!) { room(34); rule(y); cells(row, 9.5); y += 34; }
+    rule(y, M, right, ink, 1); y += 24;
+    if (r.parts.length) { room(70); const w = full / r.parts.length; r.parts.forEach(([name, v], i) => { const x = M + i * w; put(name.toUpperCase(), x, y, fit(name.toUpperCase(), w - 8, 7.5, 5, { w: 600, gap: 0.03 }), { w: 600, color: brown, gap: 0.03 }); value(v, x, y + 12, w - 8); }); y += 48; }
+    if (y > foot - 104) page();
+    const s = foot - 58.8;
+    label("In words", M, s - 4); wrap(r.words, 300, 9.5).slice(0, 3).forEach((t, i) => put(t, M, s + 9 + i * 14, 9.5));
+    sign(r.signer, `Received for ${paper.name}`, 383, s, 170);
   }
 
   function payslip(p: Payslip) {
@@ -278,14 +302,14 @@ export async function makePdf(d: Document): Promise<Buffer> {
   }
 
   if (d.kind === "bill") bill(d);
-  else if (d.kind === "receipt") receipt(d);
+  else if (d.kind === "receipt") { if (d.list) longReceipt(d); else receipt(d); }
   else if (d.kind === "payslip") payslip(d);
   else sheet(d);
 
   const { count } = doc.bufferedPageRange();
   for (let i = 0; i < count; i++) {
     doc.switchToPage(i);
-    footer(d.kind === "receipt" ? 330.9 : foot);
+    footer(d.kind === "receipt" && !d.list ? 330.9 : foot);
     if (count > 1) put(`Page ${i + 1} of ${count}`, M, i ? 37 : H - 24, 8, { color: soft, side: "right", width: full });
   }
   doc.end();

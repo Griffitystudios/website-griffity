@@ -44,7 +44,7 @@ const mine = (user: User, department: number) => seeAll(user) || user.department
 export type LineInput = { description: string; detail?: string; qty: string | number; rate: string | number };
 export type Discount = { discount?: string | number; discountAs?: "percent" | "amount" };
 export type InCurrency = { currency?: string; rate?: string };
-export type InvoiceInput = { client: number; date: string; due?: string; lines: LineInput[]; quote?: number | null } & Discount & InCurrency;
+export type InvoiceInput = { client: number; date: string; due?: string; lines: LineInput[]; quote?: number | null; /** Older open invoices to ask for again */ dues?: number[] } & Discount & InCurrency;
 
 /** Lines, discount and VAT, the same way for invoices and quotations */
 export function addUp(input: { lines: LineInput[] } & Discount & InCurrency, date: string) {
@@ -86,9 +86,13 @@ export function makeInvoice(user: User, input: InvoiceInput): { id: number; numb
   const due = day(input.due, "Due date");
   if (due && due < date) throw new Problem("The due date is before the invoice date.");
   const { currency, fx, off, lines, subtotal, discount, on, vat, total } = addUp(input, date);
+  // Before a number is taken, so a wrong one never leaves an empty number behind
+  const wanted = Array.isArray(input.dues) ? input.dues.map(Number) : [];
+  if (wanted.length && wanted.some((w) => !openInvoices(user, client.id).some((o) => o.id === w && o.currency === currency))) throw new Problem("One of the past due invoices is not open any more. Reload the page.");
   const quote = input.quote ? (one<{ id: number }>("SELECT reference_id AS id FROM quotes WHERE reference_id = ? AND client_id = ?", Number(input.quote), client.id)?.id ?? null) : null;
   const made = makeReference(user, { department: client.departmentId, type: "INV", date, title: `${on ? "Tax invoice" : "Invoice"} for ${client.name}`.slice(0, 200), recipient: client.name, note: "" }, true);
   run("INSERT INTO invoices (reference_id, client_id, due, lines, subtotal, discount, vat, total, vat_on, currency, fx, off, quote_id, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", made.id, client.id, due, JSON.stringify(lines), subtotal, discount, vat, total, on ? 1 : 0, currency, fx, off, quote, user.name, user.id, Date.now());
+  setDues(user, made.id, wanted);
   if (quote) run("UPDATE quotes SET answer = 'accepted' WHERE reference_id = ?", quote);
   return { id: made.id, number: made.number };
 }
@@ -101,6 +105,27 @@ export function listInvoices(user: User): Invoice[] {
   return rows.map((r) => ({ ...r, vatOn: r.vatOn === 1 }));
 }
 
+// ----- Past due: what is still open on older invoices -----
+
+export type Due = { id: number; number: string; date: string; /** Pay before */ due: string; balance: number; net: number; clientId: number; currency: string; fx: number };
+const dueSelect = "SELECT r.id, r.number, r.date, i.due, i.client_id AS clientId, i.currency, i.fx, i.total - (SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.invoice_ref = r.id) AS balance, CAST(i.subtotal - i.discount AS REAL) / i.total AS net FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id";
+/** Every invoice with something still to pay, oldest first */
+export function openInvoices(user: User, client?: number): Due[] {
+  if (levelOf(user, "money") < 1) return [];
+  return all<Due>(`${dueSelect} WHERE r.cancelled IS NULL AND balance > 0 AND (? = 1 OR r.department_id = ?) AND (? IS NULL OR i.client_id = ?) ORDER BY r.date, r.id`, seeAll(user) ? 1 : 0, user.department ?? -1, client ?? null, client ?? null);
+}
+/** The older invoices on this one that are still open. One that was paid or cancelled drops off by itself. */
+export const duesOf = (id: number) => all<Due>(`${dueSelect} JOIN invoice_dues d ON d.old_ref = r.id WHERE d.invoice_ref = ? AND r.cancelled IS NULL AND balance > 0 ORDER BY r.date, r.id`, id);
+export function setDues(user: User, id: number, list: number[]) {
+  const invoice = getInvoice(user, id)?.invoice;
+  if (!invoice) throw new Problem("This invoice was not found.");
+  const wanted = [...new Set((Array.isArray(list) ? list : []).map(Number))].slice(0, 20);
+  const possible = openInvoices(user, invoice.clientId).filter((o) => o.id < id && o.currency === invoice.currency);
+  if (wanted.some((w) => !possible.some((o) => o.id === w))) throw new Problem("One of the past due invoices is not open any more. Reload the page.");
+  run("DELETE FROM invoice_dues WHERE invoice_ref = ?", id);
+  for (const w of wanted) run("INSERT INTO invoice_dues (invoice_ref, old_ref) VALUES (?, ?)", id, w);
+}
+
 export function getInvoice(user: User, id: number) {
   const row = one<InvoiceRow>(`${invoiceSelect} WHERE r.id = ?`, id);
   if (!row || !mine(user, row.departmentId)) return null;
@@ -108,7 +133,7 @@ export function getInvoice(user: User, id: number) {
   const lines = JSON.parse(more.lines) as Line[];
   const payments = all<Payment>("SELECT p.id, p.amount, p.tds, p.fee, p.other, p.other_name AS otherName, p.npr, p.paid_on AS paidOn, p.method, p.note, p.by, r.number AS receipt FROM payments p LEFT JOIN reference_numbers r ON r.id = p.receipt_id WHERE p.direction = 'in' AND p.invoice_ref = ? ORDER BY p.paid_on, p.id", id);
   const client = one<{ address: string; pan: string; contact: string; email: string; phone: string; tds: string }>("SELECT address, pan, contact, email, phone, tds FROM clients WHERE id = ?", row.clientId)!;
-  return { invoice: { ...row, vatOn: row.vatOn === 1 }, lines, payments, client, bank: invoiceBank(more.bank), paper: getSetting("paper"), vat: getSetting("vat") };
+  return { invoice: { ...row, vatOn: row.vatOn === 1 }, lines, payments, dues: duesOf(id), client, bank: invoiceBank(more.bank), paper: getSetting("paper"), vat: getSetting("vat") };
 }
 
 export function cancelInvoice(user: User, id: number, reason: string) {
@@ -127,7 +152,7 @@ export function cancelInvoice(user: User, id: number, reason: string) {
 
 export type PaymentInput = { amount: string | number; paidOn: string; method?: string; note?: string };
 /** An empty amount closes the invoice. `tdsAs` says if `tds` is a percent or rupees. */
-export type ReceiveInput = PaymentInput & { tds?: string; tdsAs?: "percent" | "rupees"; fee?: string; other?: string; otherName?: string; /** What the bank gave in rupees */ npr?: string; key: string };
+export type ReceiveInput = PaymentInput & { tds?: string; tdsAs?: "percent" | "rupees"; fee?: string; other?: string; otherName?: string; /** What the bank gave in rupees */ npr?: string; /** Older invoices that this money is also for. They are paid first. */ dues?: number[]; key: string };
 /** The parts of a payment that never reached the bank, with their names */
 export const partsOf = (p: Pick<Payment, "tds" | "fee" | "other" | "otherName">): [string, number][] => ([["TDS", p.tds], ["Bank fee", p.fee], [p.otherName || "Other", p.other]] as [string, number][]).filter(([, v]) => v > 0);
 export const netShare = (i: Pick<Invoice, "subtotal" | "discount" | "total">) => (i.subtotal - i.discount) / i.total;
@@ -156,8 +181,13 @@ export function receivePayment(user: User, invoice: number, input: ReceiveInput)
     const found = getInvoice(user, invoice);
     if (!found) throw new Problem("This invoice was not found.");
     if (found.invoice.cancelled !== null) throw new Problem("This invoice is cancelled.");
-    const balance = found.invoice.total - found.invoice.paid;
-    if (balance <= 0) throw new Problem("This invoice is already paid.");
+    if (found.invoice.total <= found.invoice.paid) throw new Problem("This invoice is already paid.");
+    const wanted = (Array.isArray(input.dues) ? input.dues : []).map(Number);
+    const older = found.dues.filter((d) => wanted.includes(d.id));
+    if (older.length !== new Set(wanted).size) throw new Problem("One of the past due invoices is not open any more. Reload the page.");
+    if (older.some((d) => !getInvoice(user, d.id))) throw new Problem("One of the past due invoices is from another department.");
+    const open = [...older, { id: invoice, number: found.invoice.number, balance: found.invoice.total - found.invoice.paid, net: netShare(found.invoice) }];
+    const balance = open.reduce((t, o) => t + o.balance, 0);
     const shown = (value: number) => cash(value, found.invoice.currency);
     const npr = found.invoice.currency !== "NPR" && String(input.npr ?? "").trim() ? paisa(input.npr, "In rupees") : null;
     const percent = input.tdsAs !== "rupees";
@@ -165,37 +195,58 @@ export function receivePayment(user: User, invoice: number, input: ReceiveInput)
     const fee = paisa(input.fee, "Bank fee"), other = paisa(input.other, "Something else"), otherName = text(input.otherName, "Name", 40);
     if (other && !otherName) throw new Problem("Write what the other amount is for.");
     const typed = String(input.amount ?? "").trim();
-    const sum = countPayment({ received: typed ? paisa(typed, "Received") : null, rate, tds: percent ? 0 : paisa(input.tds, "TDS"), fee, other }, balance, netShare(found.invoice));
+    const sum = countPayment({ received: typed ? paisa(typed, "Received") : null, rate, tds: percent ? 0 : paisa(input.tds, "TDS"), fee, other }, open);
     if (sum.received < 0 || sum.total > balance) throw new Problem(`Together this is more than what is still to pay, ${shown(balance)}. Check the amounts.`);
     if (sum.total <= 0) throw new Problem("Write an amount.");
-    const made = Number(run("INSERT INTO payments (direction, invoice_ref, amount, tds, fee, other, other_name, npr, key, paid_on, method, note, by, by_id, at) VALUES ('in', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", invoice, sum.total, sum.tds, fee, other, other ? otherName : "", npr, key, paidOn, method, note, user.name, user.id, Date.now()).lastInsertRowid);
+    // One row for each invoice it pays, so every invoice keeps its own balance. They share one receipt.
+    const paid = open.map((o, i) => ({ ...o, ...sum.each[i] })).filter((o) => o.amount > 0);
+    if (paid.reduce((t, o) => t + o.fee + o.other + o.tds, 0) !== sum.tds + fee + other) throw new Problem("TDS and fees are more than the payment. Check the amounts.");
+    let nprLeft = npr ?? 0;
+    const ids = paid.map((o, i) => {
+      const share = npr === null ? null : i === paid.length - 1 ? nprLeft : Math.round((npr * (o.amount - o.tds - o.fee - o.other)) / (sum.received || 1));
+      nprLeft -= share ?? 0;
+      return Number(run("INSERT INTO payments (direction, invoice_ref, amount, tds, fee, other, other_name, npr, key, paid_on, method, note, by, by_id, at) VALUES ('in', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", o.id, o.amount, o.tds, o.fee, o.other, o.other ? otherName : "", share, i ? `${key}+${i}` : key, paidOn, method, note, user.name, user.id, Date.now()).lastInsertRowid);
+    });
+    const made = ids[0];
     // The percent is filled in the next time for this client
     if (percent) run("UPDATE clients SET tds = ? WHERE id = ?", rate ? String(rate) : "", found.invoice.clientId);
     const parts = [sum.tds && `TDS ${shown(sum.tds)}`, fee && `bank fee ${shown(fee)}`, other && `${otherName} ${shown(other)}`].filter(Boolean);
-    log(user.name, `Received ${shown(sum.received)} for ${found.invoice.number}${parts.length ? ` (and ${parts.join(", ")})` : ""}`);
+    log(user.name, `Received ${shown(sum.received)} for ${paid.map((o) => o.number).join(" and ")}${parts.length ? ` (and ${parts.join(", ")})` : ""}`);
     return made;
   });
   makeReceipt(user, id);
   return id;
 }
+/** All rows of one payment. It has more than one when it also paid older invoices. */
+const rowsOf = (p: { id: number; key: string | null; receipt_id: number | null }) => all<{ id: number; invoice_ref: number }>("SELECT id, invoice_ref FROM payments WHERE id = ? OR (? IS NOT NULL AND receipt_id = ?) OR (? IS NOT NULL AND substr(key, 1, instr(key || '+', '+') - 1) = ?) ORDER BY id", p.id, p.receipt_id, p.receipt_id, p.key, (p.key ?? "").split("+")[0]);
 /** A receipt has its own number, like every paper that leaves the office */
 export function makeReceipt(user: User, id: number) {
   if (levelOf(user, "money") < 2) throw new Problem("Only people who record payments can do this.");
-  const p = one<{ invoice_ref: number; paid_on: string; receipt_id: number | null }>("SELECT invoice_ref, paid_on, receipt_id FROM payments WHERE id = ? AND direction = 'in'", id);
+  const p = one<{ id: number; key: string | null; invoice_ref: number; paid_on: string; receipt_id: number | null }>("SELECT id, key, invoice_ref, paid_on, receipt_id FROM payments WHERE id = ? AND direction = 'in'", id);
   const found = p && getInvoice(user, p.invoice_ref);
   if (!found) throw new Problem("This payment was not found.");
   if (p.receipt_id) return;
-  const made = makeReference(user, { department: found.invoice.departmentId, type: "REC", date: p.paid_on, title: `Receipt for ${found.invoice.number}`, recipient: found.invoice.client, note: "" }, true);
-  run("UPDATE payments SET receipt_id = ? WHERE id = ? AND receipt_id IS NULL", made.id, id);
+  const rows = rowsOf(p);
+  const numbers = rows.map((r) => getInvoice(user, r.invoice_ref)?.invoice.number).filter(Boolean);
+  const made = makeReference(user, { department: found.invoice.departmentId, type: "REC", date: p.paid_on, title: `Receipt for ${numbers.join(" and ")}`.slice(0, 200), recipient: found.invoice.client, note: "" }, true);
+  for (const r of rows) run("UPDATE payments SET receipt_id = ? WHERE id = ? AND receipt_id IS NULL", made.id, r.id);
 }
 /** One payment with everything that is printed on its receipt */
 export function getReceipt(user: User, id: number) {
-  const p = one<{ invoice_ref: number; receipt_id: number | null }>("SELECT invoice_ref, receipt_id FROM payments WHERE id = ? AND direction = 'in'", id);
+  const p = one<{ id: number; key: string | null; invoice_ref: number; receipt_id: number | null }>("SELECT id, key, invoice_ref, receipt_id FROM payments WHERE id = ? AND direction = 'in'", id);
   const found = p?.receipt_id ? getInvoice(user, p.invoice_ref) : null;
-  if (!found) return null;
-  const at = found.payments.findIndex((x) => x.id === id);
-  // What was paid until this payment, so an old receipt never changes
-  return { ...found, payment: found.payments[at], paidUntil: found.payments.slice(0, at + 1).reduce((t, x) => t + x.amount, 0) };
+  if (!p || !found) return null;
+  const covers = rowsOf(p).flatMap((r) => {
+    const f = getInvoice(user, r.invoice_ref);
+    const at = f ? f.payments.findIndex((x) => x.id === r.id) : -1;
+    if (!f || at < 0) return [];
+    // What was paid until this payment, so an old receipt never changes
+    const paidUntil = f.payments.slice(0, at + 1).reduce((t, x) => t + x.amount, 0);
+    return [{ payment: f.payments[at], number: f.invoice.number, total: f.invoice.total, now: f.payments[at].amount, paidUntil, left: f.invoice.total - paidUntil }];
+  });
+  const sum = (key: "amount" | "tds" | "fee" | "other") => covers.reduce((t, c) => t + c.payment[key], 0);
+  const payment: Payment = { ...found.payments.find((x) => x.id === id)!, amount: sum("amount"), tds: sum("tds"), fee: sum("fee"), other: sum("other"), otherName: covers.find((c) => c.payment.otherName)?.payment.otherName ?? "" };
+  return { ...found, payment, covers, left: covers.reduce((t, c) => t + c.left, 0) };
 }
 export function payBill(user: User, id: number, input: PaymentInput) {
   if (levelOf(user, "money") < 2) throw new Problem("Only people who record payments can pay bills.");
@@ -219,13 +270,16 @@ export function removePayment(user: User, id: number, reason: string) {
   if (levelOf(user, "money") < 3) throw new Problem("Your role does not allow this.");
   const why = text(reason, "Reason", 200);
   if (!why) throw new Problem("Write why the payment is removed.");
-  const found = one<{ amount: number; invoice_ref: number | null; bill_id: number | null; receipt_id: number | null }>("SELECT amount, invoice_ref, bill_id, receipt_id FROM payments WHERE id = ?", id);
+  const found = one<{ id: number; key: string | null; amount: number; invoice_ref: number | null; bill_id: number | null; receipt_id: number | null }>("SELECT id, key, amount, invoice_ref, bill_id, receipt_id FROM payments WHERE id = ?", id);
   if (!found) throw new Problem("This payment was not found.");
-  const of = found.invoice_ref ? getInvoice(user, found.invoice_ref)?.invoice.number : getBill(user, found.bill_id!)?.vendor;
+  // Money that paid more than one invoice goes away as a whole, because it has one receipt
+  const rows = found.invoice_ref ? rowsOf(found) : [];
+  const of = found.invoice_ref ? rows.map((r) => getInvoice(user, r.invoice_ref)?.invoice.number).filter(Boolean).join(" and ") : getBill(user, found.bill_id!)?.vendor;
   if (!of) throw new Problem("This payment was not found.");
-  run("DELETE FROM payments WHERE id = ?", id);
+  const amount = rows.length ? one<{ t: number }>(`SELECT SUM(amount) AS t FROM payments WHERE id IN (${rows.map((r) => r.id).join(",")})`)!.t : found.amount;
+  together(() => { for (const r of rows.length ? rows : [{ id }]) run("DELETE FROM payments WHERE id = ?", r.id); });
   if (found.receipt_id) run("UPDATE reference_numbers SET cancelled = ? WHERE id = ? AND cancelled IS NULL", why, found.receipt_id);
-  log(user.name, `Removed a payment of ${found.amount / 100} for ${of}: ${why}`);
+  log(user.name, `Removed a payment of ${amount / 100} for ${of}: ${why}`);
 }
 
 // ----- Vendors -----

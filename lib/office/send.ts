@@ -7,7 +7,7 @@ import { address } from "./address";
 import { activeBanks, chooseBank } from "./banks";
 import { all, one, run } from "./db";
 import { recipients, receiptSender, sendersFor, sendFrom, sendReceiptMail, type State } from "./mailer";
-import { getInvoice, getReceipt, partsOf } from "./money";
+import { getInvoice, getReceipt, partsOf, setDues } from "./money";
 import { invoiceFor, receiptFor } from "./papers";
 import { fileName, makePdf } from "./pdf";
 import { receiptSubject, receiptText } from "./send-words";
@@ -15,8 +15,8 @@ import { getSetting } from "./settings";
 
 // Invoices and receipts on their way to the client.
 
-export type SendInput = { key: string; sender: number; bank: number; to: string; subject: string; body: string };
-export type ChatInput = { key: string; bank: number; phone: string; body: string };
+export type SendInput = { key: string; sender: number; bank: number; to: string; subject: string; body: string; dues: number[] };
+export type ChatInput = { key: string; bank: number; phone: string; body: string; dues: number[] };
 export type Sent = { id: number; payment: number | null; way: "email" | "whatsapp"; sender: string; to: string; state: State; problem: string; by: string; at: number };
 
 const oneLine = (value: unknown) => String(value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
@@ -49,6 +49,7 @@ export async function sendInvoice(user: User, id: number, input: SendInput) {
   if (!subject || subject.length > 200) throw new Problem(subject ? "The subject is too long." : "Write a subject.");
   const body = checkBody(input.body, Number(input.bank));
   if (!sendersFor(user).some((s) => s.id === Number(input.sender))) throw new Problem("Choose the address it is sent from.");
+  setDues(user, id, input.dues);
   chooseBank(id, Number(input.bank));
   const made = invoiceFor(user, id)!;
   const result = await sendFrom(user, Number(input.sender), { key: String(input.key), invoice: id, to, subject, body, file: { filename: fileName(made.name), content: await makePdf(made.document) } });
@@ -63,6 +64,7 @@ export function openChat(user: User, id: number, input: ChatInput): string {
   if (!phone) throw new Problem("Check the WhatsApp number. Start with the country code, like +977.");
   const body = checkBody(input.body, Number(input.bank));
   if (!/^[\w-]{10,60}$/.test(String(input.key))) throw new Problem("Reload the page and try again.");
+  setDues(user, id, input.dues);
   chooseBank(id, Number(input.bank));
   const link = `${address()}/share/paper/${linkFor(id)}`;
   if (!one("SELECT 1 FROM mails WHERE key = ?", input.key)) {
@@ -100,15 +102,15 @@ export async function sendReceipt(user: User, payment: number, key: string, to: 
   if (!f) throw new Problem("Make the receipt first.");
   const list = recipients(to);
   const parts = partsOf(f.payment);
-  const words = { receipt: f.payment.receipt!, number: f.invoice.number, client: f.invoice.client, contact: f.client.contact, day: dayWords(f.payment.paidOn), received: f.payment.amount - parts.reduce((t, [, v]) => t + v, 0), parts, left: f.invoice.total - f.paidUntil, currency: f.invoice.currency, email: getSetting("paper").email };
+  const words = { receipt: f.payment.receipt!, number: f.invoice.number, client: f.invoice.client, contact: f.client.contact, day: dayWords(f.payment.paidOn), received: f.payment.amount - parts.reduce((t, [, v]) => t + v, 0), parts, left: f.left, covers: f.covers, currency: f.invoice.currency, email: getSetting("paper").email };
   const made = receiptFor(user, payment)!;
   const result = await sendReceiptMail(user, { key: String(key), invoice: f.invoice.id, payment, to: list, subject: receiptSubject(words), body: receiptText(words), file: { filename: fileName(made.name), content: await makePdf(made.document) } });
   if (result.state === "sent") log(user.name, `Emailed the receipt ${words.receipt} to ${list.join(", ")}`);
   return result;
 }
 
-/** Everything that was sent for an invoice, newest first */
-export const listSent = (invoice: number) => all<Sent>("SELECT id, payment_id AS payment, way, sender, recipient AS 'to', state, problem, by, at FROM mails WHERE invoice_ref = ? ORDER BY id DESC", invoice).map((m) => (m.state === "sending" && m.at < Date.now() - 120_000 ? { ...m, state: "unsure" as const } : m));
+/** Everything that was sent for an invoice, newest first. A receipt for more invoices shows on each of them. */
+export const listSent = (invoice: number) => all<Sent>("SELECT m.id, COALESCE(o.id, m.payment_id) AS payment, m.way, m.sender, m.recipient AS 'to', m.state, m.problem, m.by, m.at FROM mails m LEFT JOIN payments p ON p.id = m.payment_id LEFT JOIN payments o ON o.receipt_id = p.receipt_id AND o.invoice_ref = ? WHERE m.invoice_ref = ? OR o.id IS NOT NULL ORDER BY m.id DESC", invoice, invoice).map((m) => (m.state === "sending" && m.at < Date.now() - 120_000 ? { ...m, state: "unsure" as const } : m));
 /** What the windows on the invoice page need */
 export const sendOptions = (user: User) => ({
   senders: sendersFor(user).map(({ id, address }) => ({ id, address })),

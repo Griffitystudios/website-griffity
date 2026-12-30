@@ -5,10 +5,12 @@ import { useRef, useState } from "react";
 import { chatInvoice, emailInvoice, emailReceipt, payInvoice } from "@/app/office/actions";
 import { call, Dialog, gold, input, Message, plain } from "@/components/admin/ui";
 import { countPayment } from "@/lib/office/parts";
-import { invoiceSubject, invoiceText, NO_BANK, type ForWords } from "@/lib/office/send-words";
+import { amountText, invoiceSubject, invoiceText, NO_BANK, type ForWords } from "@/lib/office/send-words";
 import type { Bank } from "@/lib/office/banks";
 import type { SendOptions, Sent } from "@/lib/office/send";
-import { money } from "./time";
+import Dues from "./dues";
+import type { Due } from "@/lib/office/money";
+import { cash, money } from "./time";
 
 const Label = ({ text, hint, children }: { text: string; hint?: string; children: React.ReactNode }) => <label className="block text-[14px] font-medium"><span className="mb-1.5 block">{text}</span>{children}{hint && <span className="mt-1.5 block text-[13px] font-normal text-soft">{hint}</span>}</label>;
 /** Marks one press of the button, so a double click or a slow line never sends or pays twice */
@@ -17,7 +19,7 @@ const bankName = (b: Bank) => `${b.bank}, ending in ${b.account.slice(-4)}${b.ho
 const today = () => new Date(Date.now() + 5.75 * 3600_000).toISOString().slice(0, 10);
 const methods = ["Cash", "Bank transfer", "Cheque", "eSewa or Khalti", "Other"];
 
-type Invoice = { id: number; words: ForWords; email: string; phone: string; bank: number | null };
+type Invoice = { id: number; words: ForWords; email: string; phone: string; bank: number | null; /** Older open invoices of this client in the same currency, and the ones already on it */ older: Due[]; dues: number[] };
 
 /** Email or WhatsApp. The words follow the chosen bank account until someone changes them. */
 export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email" | "whatsapp"; invoice: Invoice; options: SendOptions; onClose: () => void }) {
@@ -28,17 +30,26 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
   const [sender, setSender] = useState(String((o.senders.find((s) => s.id === o.last) ?? o.senders[0])?.id ?? ""));
   const [to, setTo] = useState(way === "email" ? invoice.email : invoice.phone);
   const [subject, setSubject] = useState(invoiceSubject(invoice.words));
-  const [body, setBody] = useState(invoiceText(invoice.words, pick, way));
+  const [body, setBody] = useState(invoiceText({ ...invoice.words, dues: invoice.older.filter((o) => invoice.dues.includes(o.id)) }, pick, way));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [link, setLink] = useState("");
-  const untouched = body === invoiceText(invoice.words, bank, way);
+  const [dues, setChosen] = useState(invoice.dues);
+  const wordsFor = (ids: number[]): ForWords => ({ ...invoice.words, dues: invoice.older.filter((o) => ids.includes(o.id)) });
+  const words = wordsFor(dues);
+  const total = words.balance + words.dues.reduce((t, d) => t + d.balance, 0);
+  const setDues = (ids: number[]) => {
+    setChosen(ids);
+    // Own words stay. Only the amounts in them change.
+    setBody(untouched ? invoiceText(wordsFor(ids), bank, way) : body.replace(amountText(words), () => amountText(wordsFor(ids))));
+  };
+  const untouched = body === invoiceText(words, bank, way);
   const choose = (id: string) => {
     const next = o.banks.find((b) => b.id === Number(id)) ?? null;
     setBank(next);
-    if (untouched) return setBody(invoiceText(invoice.words, next, way));
+    if (untouched) return setBody(invoiceText(words, next, way));
     // Own words stay. Only the account in them changes.
-    const block = (b: Bank | null) => { const t = invoiceText(invoice.words, b, way), start = t.indexOf("below:\n\n") + 8; return t.slice(start, t.indexOf("\n\nAmount due", start)); };
+    const block = (b: Bank | null) => { const t = invoiceText(words, b, way), start = t.indexOf("below:\n\n") + 8; return t.slice(start, t.indexOf(`\n\n${amountText(words)}`, start)); };
     setBody(body.replace(block(bank), () => block(next)));
   };
   const send = async (event: React.FormEvent) => {
@@ -48,7 +59,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
     if (way === "whatsapp") {
       // Opened before the answer comes, otherwise the browser blocks it
       const tab = window.open("", "_blank");
-      const r = await call(() => chatInvoice(invoice.id, { key: key.current, bank: bank?.id ?? 0, phone: to, body }));
+      const r = await call(() => chatInvoice(invoice.id, { key: key.current, bank: bank?.id ?? 0, phone: to, body, dues }));
       setBusy(false);
       if (!r.ok) { tab?.close(); return setError(r.error); }
       router.refresh();
@@ -57,7 +68,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
       tab.location.href = r.value;
       return onClose();
     }
-    const r = await call(() => emailInvoice(invoice.id, { key: key.current, sender: Number(sender), bank: bank?.id ?? 0, to, subject, body }));
+    const r = await call(() => emailInvoice(invoice.id, { key: key.current, sender: Number(sender), bank: bank?.id ?? 0, to, subject, body, dues }));
     setBusy(false);
     if (r.ok && r.value.state === "sent") { router.refresh(); return onClose(); }
     // When nothing came back, the same key stays: pressing again cannot send it twice
@@ -75,9 +86,12 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
           {way === "email" ? <Label text="To" hint={`A copy goes to ${o.bcc}`}><input required value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" className={input} /></Label> : <Label text="WhatsApp number"><input required inputMode="tel" value={to} onChange={(e) => setTo(e.target.value)} placeholder="+977 98…" className={input} /></Label>}
           {way === "email" && <Label text="Subject"><input required maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} className={input} /></Label>}
         </div>
+        <Dues title="Add past due amounts" about="They are added to the message and the PDF. The old invoices stay as they are." open={invoice.older} chosen={dues} setChosen={setDues} />
+        {dues.length > 0 && <p className="text-[15px] font-medium">Total to pay: {cash(total, words.currency)}</p>}
         <Label text="Message"><textarea required rows={14} value={body} onChange={(e) => setBody(e.target.value)} className={input} /></Label>
-        {!untouched && <button type="button" onClick={() => setBody(invoiceText(invoice.words, bank, way))} className="-mt-3 justify-self-start text-[13px] text-soft underline underline-offset-4 hover:text-label">Write it again</button>}
-        <p className="text-[14px] text-soft">{way === "email" ? <>The PDF is attached by itself. <a href={`/office/pdf/invoice?id=${invoice.id}${bank ? `&bank=${bank.id}` : ""}`} target="_blank" className="text-label underline underline-offset-4">Look at it</a>.</> : "A private link to the PDF is added at the end. It works for 90 days. You press send in WhatsApp."}{o.test && way === "email" && " This is the test site, but the email really goes out."}</p>
+        {!untouched && <button type="button" onClick={() => setBody(invoiceText(words, bank, way))} className="-mt-3 justify-self-start text-[13px] text-soft underline underline-offset-4 hover:text-label">Write it again</button>}
+        {!body.includes(money(total, words.currency)) && <p className="text-[14px] text-label">Your message does not mention the total, {cash(total, words.currency)}. The PDF does.</p>}
+        <p className="text-[14px] text-soft">{way === "email" ? <>The PDF is attached by itself. <a href={`/office/pdf/invoice?id=${invoice.id}${bank ? `&bank=${bank.id}` : ""}&dues=${dues.join(",")}`} target="_blank" className="text-label underline underline-offset-4">Look at it</a>.</> : "A private link to the PDF is added at the end. It works for 90 days. You press send in WhatsApp."}{o.test && way === "email" && " This is the test site, but the email really goes out."}</p>
         {error && <Message text={error} bad />}
         {link && <p className="text-[14px]"><a href={link} target="_blank" rel="noreferrer" className="text-label underline underline-offset-4">Open WhatsApp</a></p>}
         <div className="flex flex-wrap gap-3"><button disabled={busy || !bank || body.includes(NO_BANK)} className={gold}>{busy ? (way === "email" ? "Sending…" : "Opening…") : way === "email" ? "Send email" : "Open WhatsApp"}</button><button type="button" onClick={onClose} className={plain}>Cancel</button></div>
@@ -88,7 +102,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
 
 const paisa = (v: string) => { const n = Number(v.replace(/[,\s]/g, "")); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
 /** One press when everything arrived. Everything else can be changed first. */
-export function Receive({ invoice: i, balance, net, client, receipts, bcc, onClose }: { invoice: { id: number; number: string; currency: string; fx: number }; balance: number; net: number; client: { email: string; tds: string }; receipts: string; bcc: string; onClose: () => void }) {
+export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, bcc, onClose }: { invoice: { id: number; number: string; currency: string; fx: number }; own: number; net: number; /** Past due invoices on this one. They are paid first. */ dues: Due[]; client: { email: string; tds: string }; receipts: string; bcc: string; onClose: () => void }) {
   const router = useRouter();
   const key = useRef(newKey());
   const [v, setV] = useState({ amount: null as string | null, tds: client.tds, tdsAs: "percent" as "percent" | "rupees", fee: "", other: "", otherName: "", npr: "", paidOn: today(), method: "Bank transfer", note: "" });
@@ -99,8 +113,12 @@ export function Receive({ invoice: i, balance, net, client, receipts, bcc, onClo
   const set = (name: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setV({ ...v, [name]: e.target.value });
   const foreign = i.currency !== "NPR", sign = foreign ? i.currency : "Rs";
   const m = (value: number) => money(value, i.currency);
+  const [chosen, setChosen] = useState(dues.map((d) => d.id));
+  const open = [...dues.filter((d) => chosen.includes(d.id)), { number: i.number, balance: own, net: ownNet }];
+  const balance = open.reduce((t, o) => t + o.balance, 0);
+  const net = Math.min(...open.map((o) => o.net));
   const percent = v.tdsAs === "percent";
-  const sum = countPayment({ received: v.amount?.trim() ? paisa(v.amount) : null, rate: percent ? Number(v.tds.replace(/[%\s]/g, "")) || null : null, tds: percent ? 0 : paisa(v.tds), fee: paisa(v.fee), other: paisa(v.other) }, balance, net);
+  const sum = countPayment({ received: v.amount?.trim() ? paisa(v.amount) : null, rate: percent ? Number(v.tds.replace(/[%\s]/g, "")) || null : null, tds: percent ? 0 : paisa(v.tds), fee: paisa(v.fee), other: paisa(v.other) }, open);
   const good = Number.isFinite(sum.total) && Number.isFinite(sum.received);
   const left = balance - sum.total;
   const bad = !good || left < 0 || sum.received < 0 || sum.total <= 0;
@@ -108,7 +126,7 @@ export function Receive({ invoice: i, balance, net, client, receipts, bcc, onClo
     event.preventDefault();
     if (busy) return;
     setBusy(true); setError("");
-    const r = await call(() => payInvoice(i.id, { ...v, amount: v.amount ?? "", key: key.current }, mail ? to : null));
+    const r = await call(() => payInvoice(i.id, { ...v, amount: v.amount ?? "", dues: chosen, key: key.current }, mail ? to : null));
     setBusy(false);
     if (!r.ok) return setError(r.error);
     router.refresh();
@@ -117,6 +135,7 @@ export function Receive({ invoice: i, balance, net, client, receipts, bcc, onClo
   return (
     <Dialog title="Money received" onClose={onClose}>
       <form onSubmit={save} className="grid gap-5">
+        <Dues title="Also for past due" open={dues} chosen={chosen} setChosen={setChosen} />
         <Label text={`Arrived in your bank (${sign})`} hint={v.amount !== null ? undefined : "Everything that is still to pay. Change it for a part payment."}><input inputMode="decimal" value={v.amount ?? (good ? m(sum.received) : "")} onChange={set("amount")} onFocus={(e) => e.target.select()} onBlur={() => v.amount?.trim() === "" && setV({ ...v, amount: null })} className={`${input} text-[20px]`} /></Label>
         {foreign && <Label text="What the bank gave in rupees (optional)" hint={`For your reports. Empty counts as about Rs ${good ? money(Math.round(sum.received * i.fx)) : "0"}.`}><input inputMode="decimal" value={v.npr} onChange={set("npr")} className={input} /></Label>}
         <div className="grid grid-cols-2 gap-4">
@@ -133,7 +152,7 @@ export function Receive({ invoice: i, balance, net, client, receipts, bcc, onClo
           </div>
         </details>
         <Label text="Note (optional)"><input value={v.note} maxLength={200} onChange={set("note")} className={input} /></Label>
-        <p className={`text-[15px] font-medium ${bad ? "text-red-500" : ""}`} aria-live="polite">{!good ? "Check the amounts." : left < 0 || sum.received < 0 ? `More than what is still to pay, ${sign} ${m(balance)}.` : left ? `Still to pay after this: ${sign} ${m(left)}` : "Paid in full."}</p>
+        <p className={`text-[15px] font-medium ${bad ? "text-red-500" : ""}`} aria-live="polite">{!good ? "Check the amounts." : left < 0 || sum.received < 0 ? `More than what is still to pay, ${sign} ${m(balance)}.` : left ? `Still to pay after this: ${sign} ${m(left)}` : "Paid in full."}{!bad && open.length > 1 && <span className="mt-1.5 block text-[13px] font-normal text-soft">{open.map((o, n) => <span key={o.number} className="block">{o.number}: {sign} {m(sum.each[n].amount)}{sum.each[n].amount < o.balance ? `, ${sign} ${m(o.balance - sum.each[n].amount)} left` : ", paid in full"}</span>)}</span>}</p>
         <div>
           <label className="flex items-center gap-3 text-[14px] font-medium"><input type="checkbox" checked={mail} disabled={!receipts} onChange={(e) => setMail(e.target.checked)} className="h-4 w-4 accent-gold" />Email the receipt to the client</label>
           {mail && <input required aria-label="Client's email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" className={`${input} mt-2.5`} />}

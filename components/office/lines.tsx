@@ -10,7 +10,7 @@ const amount = (text: string) => Number(text.replace(/,/g, "")) || 0;
 
 export type Off = { discount: string; discountAs: "amount" | "percent" };
 /** What is sold: a line with a small text under it, how many, and the price. For invoices and quotations. */
-export default function Lines({ rows, setRows, off, setOff, currency }: { rows: LineRow[]; setRows: (rows: LineRow[]) => void; off: Off; setOff: (value: Off) => void; currency: string }) {
+export default function Lines({ rows, setRows, off, setOff, currency, past = 0, children }: { /** Added to the total of the form, but not a line */ past?: number; children?: React.ReactNode; rows: LineRow[]; setRows: (rows: LineRow[]) => void; off: Off; setOff: (value: Off) => void; currency: string }) {
   const set = (i: number, key: keyof LineRow, value: string) => setRows(rows.map((r, n) => (n === i ? { ...r, [key]: value } : r)));
   const sum = rows.reduce((t, r) => t + Math.round(amount(r.qty) * amount(r.rate) * 100), 0);
   const percent = off.discountAs === "percent";
@@ -29,9 +29,10 @@ export default function Lines({ rows, setRows, off, setOff, currency }: { rows: 
         </div>
       ))}
       {rows.length < 20 && <button type="button" onClick={() => setRows([...rows, emptyLine])} className="text-[14px] text-label underline underline-offset-4">Add a line</button>}
+      {children}
       <div className="flex flex-wrap items-end justify-between gap-4 border-t border-ink/10 pt-4">
         <div className="flex items-end gap-2.5"><div className="w-[150px]"><Label text="Discount (optional)"><input inputMode="decimal" value={off.discount} onChange={(e) => setOff({ ...off, discount: e.target.value })} className={input} /></Label></div><select aria-label="Discount in" value={off.discountAs} onChange={(e) => setOff({ discount: "", discountAs: e.target.value as Off["discountAs"] })} className={`${input} !w-[96px]`}><option value="amount">{sign}</option><option value="percent">%</option></select></div>
-        <p className="text-right text-[14px] text-soft">{less > 0 && <span className="block">Discount − {cash(less, currency)}</span>}Together, before VAT<span className="block text-[20px] font-medium text-ink tabular-nums">{cash(Math.max(0, sum - less), currency)}</span></p>
+        <p className="text-right text-[14px] text-soft">{less > 0 && <span className="block">Discount − {cash(less, currency)}</span>}Together, before VAT<span className="block text-[20px] font-medium text-ink tabular-nums">{cash(Math.max(0, sum - less), currency)}</span>{past > 0 && <span className="mt-1 block">With past due {cash(past, currency)}: <b className="font-semibold text-ink">{cash(Math.max(0, sum - less) + past, currency)}</b></span>}</p>
       </div>
     </div>
   );

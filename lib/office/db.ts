@@ -83,6 +83,8 @@ CREATE INDEX IF NOT EXISTS mails_invoice ON mails (invoice_ref);
 CREATE TABLE IF NOT EXISTS paper_links (token TEXT PRIMARY KEY, invoice_ref INTEGER NOT NULL, until INTEGER NOT NULL);
 `);
   addColumn(open, "invoices", "bank", "TEXT NOT NULL DEFAULT ''"); // the account as it was when it was chosen
+  // Older invoices that are asked for again on a newer one. Only the link is kept: what is still open is counted each time.
+  open.exec("CREATE TABLE IF NOT EXISTS invoice_dues (invoice_ref INTEGER NOT NULL REFERENCES invoices(reference_id), old_ref INTEGER NOT NULL REFERENCES invoices(reference_id), PRIMARY KEY (invoice_ref, old_ref));");
   for (const table of ["invoices", "quotes"]) {
     addColumn(open, table, "currency", "TEXT NOT NULL DEFAULT 'NPR'");
     addColumn(open, table, "fx", "REAL NOT NULL DEFAULT 1"); // rupees for one, on the day it was made

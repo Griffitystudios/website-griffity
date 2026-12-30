@@ -8,11 +8,12 @@ import { plain, box, call, danger, gold, input, Message, pageTitle } from "@/com
 import Currency from "./currency";
 import type { ClientOption } from "@/lib/office/work";
 import Lines, { emptyLine, type LineRow, type Off } from "./lines";
+import Dues from "./dues";
 import { Receive, ReceiptMail, SendInvoice } from "./send";
 import type { SendOptions, Sent } from "@/lib/office/send";
 import { cash, money } from "./time";
 import { day } from "./references";
-import type { Bill, Invoice, Line, Payment, Vendor } from "@/lib/office/money";
+import type { Bill, Due, Invoice, Line, Payment, Vendor } from "@/lib/office/money";
 
 const label = "block text-[14px] font-medium";
 const hint = "mb-1.5 block";
@@ -31,13 +32,16 @@ export function YearPdf({ what, dates }: { what: string; dates: string[] }) {
 // ----- Invoices -----
 
 type From = { id: number; number: string; client: number; off: Off; currency: string; rows: LineRow[] };
-export function InvoiceList({ from, invoices, clients, hasDepartment, level }: { from: From | null; invoices: Invoice[]; clients: ClientOption[]; hasDepartment: boolean; level: number }) {
+export function InvoiceList({ from, invoices, open, clients, hasDepartment, level }: { from: From | null; invoices: Invoice[]; open: Due[]; clients: ClientOption[]; hasDepartment: boolean; level: number }) {
   const router = useRouter();
   const [adding, setAdding] = useState(Boolean(from));
   const [client, setClient] = useState(String(from?.client ?? clients[0]?.id ?? ""));
   const [off, setOff] = useState<Off>(from?.off ?? { discount: "", discountAs: "amount" });
   const [currency, setCurrency] = useState(from?.currency ?? clients[0]?.currency ?? "NPR");
   const [rate, setRate] = useState("");
+  const [ticked, setDues] = useState<number[]>([]);
+  const older = open.filter((o) => o.clientId === Number(client) && o.currency === currency);
+  const dues = older.filter((o) => ticked.includes(o.id));
   const [date, setDate] = useState(today());
   const [due, setDue] = useState("");
   const [rows, setRows] = useState<LineRow[]>(from?.rows ?? [emptyLine]);
@@ -46,7 +50,7 @@ export function InvoiceList({ from, invoices, clients, hasDepartment, level }: {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true); setError("");
-    const r = await call(() => newInvoice({ client: Number(client), date, due, lines: rows, ...off, currency, rate, quote: from?.id ?? null }));
+    const r = await call(() => newInvoice({ client: Number(client), date, due, lines: rows, ...off, currency, rate, dues: dues.map((d) => d.id), quote: from?.id ?? null }));
     setBusy(false);
     if (!r.ok) return setError(r.error);
     router.push(`/office/invoices/${r.value.id}`);
@@ -65,7 +69,7 @@ export function InvoiceList({ from, invoices, clients, hasDepartment, level }: {
           <Field text="Client"><select value={client} onChange={(e) => { setClient(e.target.value); if (!from) { setCurrency(clients.find((c) => c.id === Number(e.target.value))?.currency ?? "NPR"); setRate(""); } }} className={input}>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-4"><Field text="Invoice date"><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={input} /></Field><Field text="Due (optional)"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={input} /></Field></div>
           <Currency key={client} currency={currency} setCurrency={setCurrency} rate={rate} setRate={setRate} date={date} />
-          <Lines rows={rows} setRows={setRows} off={off} setOff={setOff} currency={currency} />
+          <Lines rows={rows} setRows={setRows} off={off} setOff={setOff} currency={currency} past={dues.reduce((t, d) => t + d.balance, 0)}><Dues title="Past due from this client" about="Tick what you want to ask for again. It is shown under the total, not as a line, so it is never counted twice." open={older} chosen={ticked} setChosen={setDues} /></Lines>
           {error && <div className="md:col-span-2"><Message text={error} bad /></div>}
           <div className="md:col-span-2"><button type="submit" disabled={busy} className={gold}>{busy ? "Making…" : "Make invoice"}</button></div>
         </form>
@@ -88,7 +92,7 @@ export function InvoiceList({ from, invoices, clients, hasDepartment, level }: {
 }
 
 type ClientInfo = { contact: string; email: string; phone: string; tds: string };
-export function InvoiceDetail({ invoice: i, lines, payments, level, client, bank, sent, options }: { invoice: Invoice; lines: Line[]; payments: Payment[]; level: number; client: ClientInfo; bank: number | null; sent: Sent[]; options: SendOptions }) {
+export function InvoiceDetail({ invoice: i, lines, payments, level, client, dues, older, bank, sent, options }: { invoice: Invoice; lines: Line[]; payments: Payment[]; level: number; client: ClientInfo; dues: Due[]; older: Due[]; bank: number | null; sent: Sent[]; options: SendOptions }) {
   const router = useRouter();
   const balance = i.total - i.paid;
   const inOwn = (value: number) => cash(value, i.currency);
@@ -124,8 +128,8 @@ export function InvoiceDetail({ invoice: i, lines, payments, level, client, bank
         <div className="flex flex-wrap gap-2.5"><a href={`/office/pdf/invoice?id=${i.id}`} className={plain}>PDF</a>{open && <><button type="button" onClick={() => setWindow("whatsapp")} className={plain}>WhatsApp</button><button type="button" onClick={() => setWindow("email")} className={mails.length && level >= 2 ? plain : gold}>{mails.some((x) => x.state === "sent") ? "Email again" : "Send by email"}</button>{level >= 2 && <button type="button" onClick={() => setWindow("receive")} className={mails.length ? gold : plain}>Mark as received</button>}</>}</div>
       </div>
       {error && <div className="mb-5"><Message text={error} bad /></div>}
-      {(window === "email" || window === "whatsapp") && <SendInvoice way={window} options={options} onClose={close} invoice={{ id: i.id, email: client.email, phone: client.phone, bank, words: { currency: i.currency, number: i.number, date: i.date, client: i.client, contact: client.contact, lines: lines.map((l) => l.description), balance } }} />}
-      {window === "receive" && <Receive invoice={i} balance={balance} net={(i.subtotal - i.discount) / i.total} client={client} receipts={options.receipts} bcc={options.bcc} onClose={close} />}
+      {(window === "email" || window === "whatsapp") && <SendInvoice way={window} options={options} onClose={close} invoice={{ id: i.id, email: client.email, phone: client.phone, bank, older, dues: dues.map((d) => d.id), words: { dues: [], currency: i.currency, number: i.number, date: i.date, client: i.client, contact: client.contact, lines: lines.map((l) => l.description), balance } }} />}
+      {window === "receive" && <Receive invoice={i} own={balance} dues={dues} net={(i.subtotal - i.discount) / i.total} client={client} receipts={options.receipts} bcc={options.bcc} onClose={close} />}
       {mails.length > 0 && (
         <ul className={`${box} mb-6 divide-y divide-ink/10`}>{mails.slice(0, 6).map((m) => <li key={m.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3 text-[14px]"><span className={`[overflow-wrap:anywhere] ${m.state === "failed" || m.state === "unsure" ? "text-red-500" : ""}`}>{m.state === "sent" ? `Sent to ${m.to} from ${m.sender}` : m.state === "opened" ? `Opened in WhatsApp for ${m.to}` : m.state === "sending" ? `Sending to ${m.to}…` : m.state === "unsure" ? `Not sure if it reached ${m.to}. Look at the copy in ${options.bcc} first.` : `Not sent to ${m.to}. ${m.problem}`}</span><span className="text-[13px] text-soft">{m.by}, {new Date(m.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kathmandu" })}</span></li>)}</ul>
       )}
@@ -140,6 +144,7 @@ export function InvoiceDetail({ invoice: i, lines, payments, level, client, bank
           {i.vatOn && <p>VAT {m(i.vat)}</p>}
           <p className="text-[16px] font-semibold">Total {inOwn(i.total)}</p>
           <p>Paid {m(i.paid)} · Balance {inOwn(balance)}</p>
+          {open && dues.length > 0 && <div className="border-t border-ink/10 pt-2">{dues.map((d) => <p key={d.id}>Past due, <Link href={`/office/invoices/${d.id}`} className="text-label underline underline-offset-4">{d.number}</Link> {inOwn(d.balance)}</p>)}<p className="text-[16px] font-semibold">Total to pay {inOwn(balance + dues.reduce((t, d) => t + d.balance, 0))}</p></div>}
           {i.currency !== "NPR" && <p className="text-[13px] text-soft">1 {i.currency} = Rs {i.fx}. In rupees about {cash(Math.round(i.total * i.fx))}</p>}
         </div>
       </div>
