@@ -2,7 +2,7 @@ import { socials } from "@/content/start/site";
 
 // The signature under every email, as designed in Figma ("Paper"). Email apps only understand tables and styles inside the tags.
 
-export type Sign = { title: string; mail: string; phone: string; /** Receipts lead to info@ instead of the consultation */ receipts?: boolean };
+export type Sign = { title: string; mail: string; phone: string; /** Automatic emails lead to info@ instead of the consultation */ receipts?: boolean };
 /** Pictures in public/images/signature, with the size they are shown at */
 export const signaturePictures = { mark: [32, 65], wordmark: [148, 16], awards: [270, 55], linkedin: [28, 28], instagram: [28, 28], facebook: [28, 28] } as const;
 export type SignaturePicture = keyof typeof signaturePictures;
@@ -21,7 +21,7 @@ export function signatureHtml(s: Sign, src: (picture: SignaturePicture) => strin
   const cell = (label: string, value: string) => `<div style="display:inline-block;width:100%;max-width:290px;vertical-align:top;padding:0 0 14px"><div style="${font}font-size:10px;line-height:15px;font-weight:bold;letter-spacing:.3px;color:#8a5e10">${label}</div><div style="${font}font-size:14px;line-height:21px;color:#04202f">${value}</div></div>`;
   const line = (color: string, high: number, top: number, bottom: number) => `<tr><td style="padding:${top}px 0 ${bottom}px"><div style="height:${high}px;line-height:${high}px;font-size:0;background:${color}">&nbsp;</div></td></tr>`;
   const button = s.receipts ? { text: "Write to us", href: `mailto:${ask}` } : { text: "Get a free consultation", href: `${site}/#consultation` };
-  const words = s.receipts ? "Questions about<br>this payment?" : "Let creativity<br>grow your business";
+  const words = s.receipts ? "Do you have<br>a question?" : "Let creativity<br>grow your business";
   const icons = (["linkedin", "instagram", "facebook"] as const).map((n, i) => `<td style="padding:0 0 0 ${i ? 9 : 0}px"><a href="${socials[n]}">${img(n, { linkedin: "LinkedIn", instagram: "Instagram", facebook: "Facebook" }[n])}</a></td>`).join("");
   const table = `cellpadding="0" cellspacing="0" border="0" role="presentation"`;
   return `<table ${table} width="600" style="width:100%;max-width:600px;margin:28px 0 0;border-collapse:collapse">

@@ -51,7 +51,7 @@ function invoicePaper(i: InvoiceData): Made {
   const dues = left > 0 && !i.cancelled ? i.dues : [];
   const all = left + dues.reduce((t, d) => t + d.balance, 0);
   return { name: `${title} ${i.number}`, document: {
-    kind: "bill", title, amount: dues.length ? ["Total to pay", Rs(all)] : i.paid && left ? ["Still to pay", Rs(left)] : i.paid ? ["Paid in full", Rs(i.total)] : ["Total to pay", Rs(i.total)], stamp: i.cancelled ? `Cancelled: ${i.cancelled}` : undefined,
+    kind: "bill", mail: getSetting("mail").invoices, title, amount: dues.length ? ["Total to pay", Rs(all)] : i.paid && left ? ["Still to pay", Rs(left)] : i.paid ? ["Paid in full", Rs(i.total)] : ["Total to pay", Rs(i.total)], stamp: i.cancelled ? `Cancelled: ${i.cancelled}` : undefined,
     facts: { who: "Billed to", ...who(i), rest: [["Invoice no", i.number], ["Date", date(i.date)], ...(i.due ? [["Pay before", date(i.due)] as [string, string]] : [])] },
     items: items(i.lines, i.currency), words: spoken(i.total, i.currency), sums: sums(i), total: Rs(i.total), after: i.paid ? [["Paid so far", money(i.paid, i.currency)], ["Still to pay", Rs(left)]] : undefined,
     dues: dues.length ? { rows: dues.map((d) => [`Past due, ${d.number}`, money(d.balance, i.currency)]), total: Rs(all) } : undefined,
@@ -62,7 +62,7 @@ function quotePaper(user: User, id: number): Made {
   const f = getQuote(user, id);
   if (!f) return null;
   const q = f.quote;
-  return { name: `Quotation ${q.number}`, document: { kind: "bill", title: "Quotation", amount: ["Total", cash(q.total, q.currency)], stamp: q.cancelled ? `Cancelled: ${q.cancelled}` : undefined,
+  return { name: `Quotation ${q.number}`, document: { kind: "bill", mail: getSetting("mail").invoices, title: "Quotation", amount: ["Total", cash(q.total, q.currency)], stamp: q.cancelled ? `Cancelled: ${q.cancelled}` : undefined,
     facts: { who: "Prepared for", ...who({ ...f.client, client: q.client }), rest: [["Quotation no", q.number], ["Date", date(q.date)], ...(q.until ? [["Valid until", date(q.until)] as [string, string]] : [])] },
     items: items(q.lines, q.currency), words: spoken(q.total, q.currency), sums: sums(q), total: cash(q.total, q.currency), plan: q.plan.map((p) => [`${p.share}%`, p.when]), notes: [...q.notes.split("\n").filter(Boolean), q.vatOn ? "VAT is included." : "VAT is not charged."], accept: true, proof: proofOf(q.id) } };
 }
@@ -73,7 +73,7 @@ function receiptPaper(user: User, id: number): Made {
   const Rs = (value: number) => cash(value, i.currency);
   const parts = partsOf(p);
   const received = p.amount - parts.reduce((t, [, v]) => t + v, 0);
-  return { name: `Receipt ${p.receipt}`, document: { kind: "receipt", title: "Receipt", amount: ["Amount received", Rs(received)],
+  return { name: `Receipt ${p.receipt}`, document: { kind: "receipt", mail: getSetting("mail").invoices, title: "Receipt", amount: ["Amount received", Rs(received)],
     facts: { who: "Received from", ...who({ ...f.client, client: i.client, contact: "", pan: "" }), rest: [["Receipt no", p.receipt!], ["Date", date(p.paidOn)], ["Paid by", p.method, p.note]] },
     about: f.covers.length > 1 ? [["For", `${f.covers.length} invoices`], ["Paid now", Rs(p.amount)], ["Still to pay", Rs(f.left)]] : [["For invoice", i.number], ["Invoice total", Rs(i.total)], ["Paid so far", Rs(f.covers[0].paidUntil)], ["Still to pay", Rs(f.left)]],
     list: f.covers.length > 1 ? f.covers.map((c) => [c.number, money(c.total, i.currency), money(c.now, i.currency), money(c.left, i.currency)]) : undefined, parts: parts.length ? [["Received", Rs(received)], ...parts.map(([k, v]): [string, string] => [k, Rs(v)]), ["Together", Rs(p.amount)]] : [], words: spoken(received, i.currency), proof: proofOf(p.receiptId!) } };
@@ -103,7 +103,7 @@ function statementPaper(client: { id: number; name: string; contact?: string; ad
     due.push(cash(balance, currency));
     return [...(kinds.length > 1 || currency !== "NPR" ? [{ kind: "heading", text: `In ${currency}` } as Block] : []), { kind: "table", columns: [col("Date", 1.5), col("What", 2.2), col("Invoice", 2.6), right("Invoiced", 1.6), right("Paid", 1.6), right("Balance", 1.7)], rows, total: ["Total", "", "", m(sum("charge")), m(sum("paid")), m(balance)], empty: "No invoices yet." }];
   });
-  return { name: `Statement ${client.name}`, document: { kind: "sheet", title: "Statement", about: `All invoices and payments until ${date(today())}`, amount: ["Balance due", due.join(" + ")], blocks: [
+  return { name: `Statement ${client.name}`, document: { kind: "sheet", mail: getSetting("mail").invoices, title: "Statement", about: `All invoices and payments until ${date(today())}`, amount: ["Balance due", due.join(" + ")], blocks: [
     { kind: "facts", items: [["Client", client.name], ["Contact", client.contact ?? ""], ["Address", client.address ?? ""], ["PAN / VAT", client.pan ?? ""]] },
     ...tables,
   ] } };

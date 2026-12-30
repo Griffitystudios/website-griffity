@@ -18,7 +18,7 @@ export type Block =
   | { kind: "table"; columns: Column[]; rows: string[][]; total?: string[]; empty?: string }
   | { kind: "bar"; share: number; text: string }
   | { kind: "signatures"; people: [string, string][] };
-type Head = { title: string; amount?: [string, string]; /** Big and red, for papers that do not count */ stamp?: string };
+type Head = { title: string; /** Another email address at the bottom than the company's */ mail?: string; amount?: [string, string]; /** Big and red, for papers that do not count */ stamp?: string };
 /** Reports, letters and everything else with a free form */
 export type Sheet = Head & { kind: "sheet"; about?: string; wide?: boolean; facts?: [string, string][]; blocks: Block[]; note?: string };
 type Facts = { who: string; name: string; lines: string[]; rest: [string, string, string?][] };
@@ -135,7 +135,7 @@ export async function makePdf(d: Document): Promise<Buffer> {
   function footer(top: number) {
     rule(top);
     paper.phones.split(",").map((p) => p.trim()).slice(0, 3).forEach((p, i) => put(p, M, top + 25.9 + i * 12, 8, { color: soft }));
-    [paper.email, paper.website].forEach((p, i) => put(p, M, top + 25.9 + i * 12, 8, { color: soft, side: "right", width: full }));
+    [d.mail ?? paper.email, paper.website].forEach((p, i) => put(p, M, top + 25.9 + i * 12, 8, { color: soft, side: "right", width: full }));
     const start = W / 2 - (laurel.w + laurel.step * (awards.length - 1)) / 2;
     awards.forEach((a, n) => {
       const x = start + n * laurel.step;

@@ -116,14 +116,14 @@ function Security({ on }: { on: boolean }) {
   );
 }
 
-export default function Settings({ banks, senders, bcc, mailbox, paper, vat, codeForAll, departments, types, people, today }: { banks: Bank[]; senders: Sender[]; bcc: string; mailbox: { address: string; ready: boolean }; people: Person[]; paper: Paper; vat: Vat; codeForAll: boolean; departments: Department[]; types: ReferenceType[]; today: string }) {
+export default function Settings({ banks, senders, bcc, invoices, mailbox, paper, vat, codeForAll, departments, types, people, today }: { banks: Bank[]; senders: Sender[]; bcc: string; invoices: string; mailbox: { address: string; ready: boolean }; people: Person[]; paper: Paper; vat: Vat; codeForAll: boolean; departments: Department[]; types: ReferenceType[]; today: string }) {
   return (
     <div className="mx-auto max-w-[760px]">
       <h1 className={pageTitle}>Settings</h1>
       <p className="mb-6 mt-1.5 text-soft">For the whole company. Only admins see this page.</p>
       <Company first={paper} />
       <Banks banks={banks} />
-      <Senders senders={senders} people={people} bcc={bcc} mailbox={mailbox} />
+      <Senders senders={senders} people={people} bcc={bcc} invoices={invoices} mailbox={mailbox} />
       <VatPart vat={vat} today={today} />
       <Codes title="Departments" one="a department" about="The short code is the second part of a reference number." people={people} rows={departments.map((d) => ({ key: d.id, ...d }))} onSave={(key, value) => setDepartment(key as number | null, value)} />
       <Codes title="Kinds of papers" one="a kind" about="The third part of a reference number, for example DOC." rows={types.map((t) => ({ key: t.code, ...t }))} onSave={(key, value) => setType(key as string | null, value)} />

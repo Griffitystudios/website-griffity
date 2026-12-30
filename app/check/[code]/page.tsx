@@ -16,7 +16,7 @@ export default async function CheckPage({ params }: { params: Promise<{ code: st
   const { code } = await params;
   let paper: Checked | null = null, wait = false;
   try { limit(`check:${await visitor()}`, 60, 15); paper = checkPaper(code); } catch { wait = true; }
-  const { phones, email } = getSetting("paper");
+  const { phones } = getSetting("paper"), email = getSetting("mail").invoices;
   const phone = phones.split(",")[0].trim();
   const rows = paper ? ([
     ["Number", paper.number],

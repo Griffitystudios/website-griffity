@@ -6,7 +6,7 @@ import { log } from "@/lib/cms/db";
 import { address } from "./address";
 import { activeBanks, chooseBank } from "./banks";
 import { all, one, run } from "./db";
-import { recipients, receiptSender, sendersFor, sendFrom, sendReceiptMail, type State } from "./mailer";
+import { invoiceSender, recipients, sendPaper, type State } from "./mailer";
 import { getInvoice, getReceipt, partsOf, setDues } from "./money";
 import { invoiceFor, receiptFor } from "./papers";
 import { fileName, makePdf } from "./pdf";
@@ -16,7 +16,7 @@ import { hasSignature, signPaper } from "./sign";
 
 // Invoices and receipts on their way to the client.
 
-export type SendInput = { key: string; sender: number; bank: number; to: string; subject: string; body: string; dues: number[]; sign?: boolean };
+export type SendInput = { key: string; bank: number; to: string; subject: string; body: string; dues: number[]; sign?: boolean };
 export type ChatInput = { key: string; bank: number; phone: string; body: string; dues: number[]; sign?: boolean };
 export type Sent = { id: number; payment: number | null; way: "email" | "whatsapp"; sender: string; to: string; state: State; problem: string; by: string; at: number };
 
@@ -49,12 +49,11 @@ export async function sendInvoice(user: User, id: number, input: SendInput) {
   const subject = oneLine(input.subject);
   if (!subject || subject.length > 200) throw new Problem(subject ? "The subject is too long." : "Write a subject.");
   const body = checkBody(input.body, Number(input.bank));
-  if (!sendersFor(user).some((s) => s.id === Number(input.sender))) throw new Problem("Choose the address it is sent from.");
   setDues(user, id, input.dues);
   chooseBank(id, Number(input.bank));
   if (input.sign === true) signPaper(user, id);
   const made = invoiceFor(user, id)!;
-  const result = await sendFrom(user, Number(input.sender), { key: String(input.key), invoice: id, to, subject, body, file: { filename: fileName(made.name), content: await makePdf(made.document) } });
+  const result = await sendPaper(user, { key: String(input.key), invoice: id, to, subject, body, file: { filename: fileName(made.name), content: await makePdf(made.document) } });
   if (result.state === "sent") log(user.name, `Emailed the invoice ${found.invoice.number} to ${to.join(", ")}`);
   return result;
 }
@@ -105,9 +104,9 @@ export async function sendReceipt(user: User, payment: number, key: string, to: 
   if (!f) throw new Problem("Make the receipt first.");
   const list = recipients(to);
   const parts = partsOf(f.payment);
-  const words = { receipt: f.payment.receipt!, number: f.invoice.number, client: f.invoice.client, contact: f.client.contact, day: dayWords(f.payment.paidOn), received: f.payment.amount - parts.reduce((t, [, v]) => t + v, 0), parts, left: f.left, covers: f.covers, currency: f.invoice.currency, email: getSetting("paper").email };
+  const words = { receipt: f.payment.receipt!, number: f.invoice.number, client: f.invoice.client, contact: f.client.contact, day: dayWords(f.payment.paidOn), received: f.payment.amount - parts.reduce((t, [, v]) => t + v, 0), parts, left: f.left, covers: f.covers, currency: f.invoice.currency, email: getSetting("mail").invoices };
   const made = receiptFor(user, payment)!;
-  const result = await sendReceiptMail(user, { key: String(key), invoice: f.invoice.id, payment, to: list, subject: receiptSubject(words), body: receiptText(words), file: { filename: fileName(made.name), content: await makePdf(made.document) } });
+  const result = await sendPaper(user, { key: String(key), invoice: f.invoice.id, payment, to: list, subject: receiptSubject(words), body: receiptText(words), file: { filename: fileName(made.name), content: await makePdf(made.document) } });
   if (result.state === "sent") log(user.name, `Emailed the receipt ${words.receipt} to ${list.join(", ")}`);
   return result;
 }
@@ -116,8 +115,7 @@ export async function sendReceipt(user: User, payment: number, key: string, to: 
 export const listSent = (invoice: number) => all<Sent>("SELECT m.id, COALESCE(o.id, m.payment_id) AS payment, m.way, m.sender, m.recipient AS 'to', m.state, m.problem, m.by, m.at FROM mails m LEFT JOIN payments p ON p.id = m.payment_id LEFT JOIN payments o ON o.receipt_id = p.receipt_id AND o.invoice_ref = ? WHERE m.invoice_ref = ? OR o.id IS NOT NULL ORDER BY m.id DESC", invoice, invoice).map((m) => (m.state === "sending" && m.at < Date.now() - 120_000 ? { ...m, state: "unsure" as const } : m));
 /** What the windows on the invoice page need */
 export const sendOptions = (user: User) => ({
-  senders: sendersFor(user).map(({ id, address }) => ({ id, address })),
-  last: one<{ sender_id: number }>("SELECT sender_id FROM mails WHERE by_id = ? AND payment_id IS NULL AND way = 'email' ORDER BY id DESC LIMIT 1", user.id)?.sender_id ?? null,
-  banks: activeBanks(), bcc: user.admin ? getSetting("mail").bcc : "", receipts: receiptSender()?.address ?? "", signature: hasSignature(user), test: process.env.NEXT_PUBLIC_SITE_ENV === "test",
+  from: invoiceSender()?.address ?? "",
+  banks: activeBanks(), bcc: user.admin ? getSetting("mail").bcc : "", signature: hasSignature(user), test: process.env.NEXT_PUBLIC_SITE_ENV === "test",
 });
 export type SendOptions = ReturnType<typeof sendOptions>;

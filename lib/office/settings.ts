@@ -6,8 +6,8 @@ import { all, one, run } from "./db";
 
 /** What is printed on invoices, letters and other papers */
 export type Paper = { name: string; code: string; address: string; phones: string; email: string; website: string; pan: string };
-/** Gets a copy of every invoice and receipt */
-export type Mail = { bcc: string };
+/** `bcc` gets a copy of every email. `invoices` is the one address for everything about money: it sends the invoices and receipts, and is printed on them. */
+export type Mail = { bcc: string; invoices: string };
 export type Mailbox = { address: string; /** Locked, see mailer.ts */ password: string };
 export type Vat = { on: boolean; start: string };
 /** Office hours. Weekdays are 0 (Sunday) to 6. `since` is the first day attendance counts. */
@@ -22,7 +22,7 @@ const first = {
   paper: { name: "Griffity Studios Pvt. Ltd.", code: "GS", address: "Mahalaxmisthan, Lalitpur, Nepal", phones: "+977 9861292675, +977 9810967545", email: "info@griffitystudios.com", website: "griffitystudios.com", pan: "" } as Paper,
   /** The real mailbox. The other addresses are aliases of it. */
   mailbox: { address: "info@griffitystudios.com", password: "" } as Mailbox,
-  mail: { bcc: "griffitystudios@gmail.com" } as Mail,
+  mail: { bcc: "griffitystudios@gmail.com", invoices: "sales@griffitystudios.com" } as Mail,
   vat: { on: false, start: "" } as Vat,
   security: { codeForAll: false } as Security,
   festivals: empty as Festivals,
@@ -73,8 +73,10 @@ export const saveMailbox = (mailbox: Mailbox, by: string) => store("mailbox", ma
 export function saveMail(input: Mail, by: string) {
   const bcc = text(input.bcc, "Copy to", 160).toLowerCase();
   if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(bcc)) throw new Problem("Check the email address for the copies.");
-  store("mail", { bcc }, by);
-  log(by, `Copies of invoices and receipts go to ${bcc}`);
+  const invoices = text(input.invoices, "Invoices and receipts", 160).toLowerCase();
+  if (!one("SELECT 1 FROM senders WHERE address = ? AND kind = 'shared'", invoices)) throw new Problem("Choose the address for invoices and receipts.");
+  store("mail", { bcc, invoices }, by);
+  log(by, `Invoices and receipts go out from ${invoices}, copies go to ${bcc}`);
 }
 
 export const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day));

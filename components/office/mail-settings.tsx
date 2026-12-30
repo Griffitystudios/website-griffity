@@ -44,16 +44,17 @@ export function Banks({ banks }: { banks: Bank[] }) {
   );
 }
 
-const kinds: [Kind, string][] = [["shared", "Everyone who sends invoices"], ["personal", "Only its owner"], ["receipts", "Receipts, sent by themselves"]];
-export function Senders({ senders, people, bcc, mailbox }: { mailbox: { address: string; ready: boolean }; senders: Sender[]; people: { id: number; name: string }[]; bcc: string }) {
+const kinds: [Kind, string][] = [["shared", "Everyone who sends emails"], ["personal", "Only its owner"], ["receipts", "Automatic emails, like codes"]];
+export function Senders({ senders, people, bcc, invoices, mailbox }: { mailbox: { address: string; ready: boolean }; senders: Sender[]; people: { id: number; name: string }[]; bcc: string; invoices: string }) {
   const { busy, error, setError, save } = useSave();
   const [form, setForm] = useState<(SenderInput & { id: number | null; own: boolean }) | null>(null);
   const [copies, setCopy] = useState(bcc);
+  const [money, setMoney] = useState(invoices);
   const [saved, setSaved] = useState(false);
   const [main, setMain] = useState(mailbox.address);
   const [password, setPassword] = useState("");
   const [checked, setChecked] = useState(false);
-  const about = (s: Sender) => [s.kind === "shared" ? "Everyone" : s.kind === "receipts" ? "Receipts" : s.ownerName || "Choose the owner", s.own && "own mailbox"].filter(Boolean).join(" · ");
+  const about = (s: Sender) => [s.address === invoices ? "Everyone · invoices and receipts" : s.kind === "shared" ? "Everyone" : s.kind === "receipts" ? "Automatic emails" : s.ownerName || "Choose the owner", s.own && "own mailbox"].filter(Boolean).join(" · ");
   return (
     <Part title="Email addresses" about="Invoices and receipts go out from these. They are aliases of one mailbox at Hostinger, so one password is enough. It is checked when you save, stored locked, and never shown again.">
       <form className="mb-6" onSubmit={async (e) => { e.preventDefault(); setChecked(false); if (await save(() => setMailbox(main, password))) { setPassword(""); setChecked(true); } }}>
@@ -62,7 +63,7 @@ export function Senders({ senders, people, bcc, mailbox }: { mailbox: { address:
       </form>
       <ul className="divide-y divide-ink/10 border-y border-ink/10">{senders.map((s) => <li key={s.id}><button type="button" onClick={() => { setError(""); setForm({ ...s, password: "" }); }} className="group flex w-full items-center gap-4 py-2.5 text-left"><span className="min-w-0 flex-1 [overflow-wrap:anywhere] group-hover:text-label">{s.address}<span className="block text-[13px] text-soft">{about(s)}</span></span><span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${s.ready && (s.kind !== "personal" || s.owner) ? "bg-emerald-500" : "bg-ink/20"}`} /><span className="text-[13px] text-soft">Change</span></button></li>)}</ul>
       <button type="button" onClick={() => { setError(""); setForm({ id: null, own: false, address: "", kind: "shared", owner: null, mailbox: "", password: "", title: "", phone: "" }); }} className={`${plain} mt-4`}>Add an address</button>
-      <form className="mt-6 flex flex-wrap items-end gap-3" onSubmit={async (e) => { e.preventDefault(); setSaved(await save(() => setCopies(copies))); }}><div className="min-w-[240px] flex-1"><Label text="A copy of everything goes to" hint="Only admins see this address. Everyone who sends emails is told that work emails are saved by the company."><input required type="email" value={copies} onChange={(e) => { setCopy(e.target.value); setSaved(false); }} className={input} /></Label></div><button disabled={busy || copies === bcc} className={plain}>Save</button></form>
+      <form className="mt-6 flex flex-wrap items-end gap-3" onSubmit={async (e) => { e.preventDefault(); setSaved(await save(() => setCopies(copies, money))); }}><div className="w-full"><Label text="Invoices and receipts go out from" hint="It is also printed on invoices, receipts and quotations, and answers from clients come to it."><select value={money} onChange={(e) => { setMoney(e.target.value); setSaved(false); }} className={input}>{!senders.some((s) => s.kind === "shared" && s.address === money) && <option value={money}>{money}</option>}{senders.filter((s) => s.kind === "shared").map((s) => <option key={s.id}>{s.address}</option>)}</select></Label></div><div className="min-w-[240px] flex-1"><Label text="A copy of everything goes to" hint="Only admins see this address. Everyone who sends emails is told that work emails are saved by the company."><input required type="email" value={copies} onChange={(e) => { setCopy(e.target.value); setSaved(false); }} className={input} /></Label></div><button disabled={busy || (copies === bcc && money === invoices)} className={plain}>Save</button></form>
       {!form && (error || saved) && <div className="mt-3"><Message text={error || "Saved."} bad={Boolean(error)} /></div>}
       {form && <Dialog title={form.id === null ? "Add an address" : form.address} onClose={() => setForm(null)}><form className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (await save(() => setSender(form.id, form))) setForm(null); }}>
         <Label text="Address"><input required type="email" autoComplete="off" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className={input} /></Label>

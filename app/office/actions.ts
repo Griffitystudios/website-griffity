@@ -542,8 +542,8 @@ export async function askCopyCode(address: string) {
 export async function confirmCopyCode(code: string) {
   return safely(async () => confirmCopy(await mustBeAllowed("email"), String(code)));
 }
-export async function setCopies(bcc: string) {
-  return safely(async () => saveMail({ bcc }, (await mustBeAllowed("admin")).name));
+export async function setCopies(bcc: string, invoices: string) {
+  return safely(async () => saveMail({ bcc, invoices }, (await mustBeAllowed("admin")).name));
 }
 export async function setMailbox(address: string, password: string) {
   return safely(async () => { const user = await mustBeAllowed("admin"); limit(`sender:${user.id}`, 30, 15); await savePasswordOfMailbox({ address, password }, user.name); });

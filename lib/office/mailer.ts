@@ -99,7 +99,8 @@ export async function saveSender(id: number | null, input: SenderInput, by: stri
   const before = id === null ? undefined : one<Row>("SELECT * FROM senders WHERE id = ?", id);
   if (id !== null && !before) throw new Problem("This address was not found.");
   if (one("SELECT 1 FROM senders WHERE address = ? AND id <> ?", address, id ?? -1)) throw new Problem("This address is already in the list.");
-  if (kind === "receipts" && one("SELECT 1 FROM senders WHERE kind = 'receipts' AND id <> ?", id ?? -1)) throw new Problem("Another address already sends the receipts. Change that one first.");
+  if (kind === "receipts" && one("SELECT 1 FROM senders WHERE kind = 'receipts' AND id <> ?", id ?? -1)) throw new Problem("Another address already sends the automatic emails. Change that one first.");
+  if (before && before.address === getSetting("mail").invoices && (address !== before.address || kind !== "shared")) throw new Problem("Invoices and receipts go out from this address. Choose another one for them first.");
   const password = String(input.password ?? "").trim();
   if (password.length > 200) throw new Problem("The password is too long.");
   if (password) await check(mailbox || address, password);
@@ -125,6 +126,7 @@ export const mainMailbox = () => { const { address, password } = getSetting("mai
 export function removeSender(id: number, by: string) {
   const gone = one<Row>("SELECT * FROM senders WHERE id = ?", id);
   if (!gone) throw new Problem("This address was not found.");
+  if (gone.address === getSetting("mail").invoices) throw new Problem("Invoices and receipts go out from this address. Choose another one for them first.");
   run("DELETE FROM senders WHERE id = ?", id);
   log(by, `Removed the sending address ${gone.address}`);
 }
@@ -193,14 +195,13 @@ async function deliver(user: User, from: Row, mail: Out): Promise<{ state: State
 
 /** The address someone chose, when they may use it */
 export const senderFor = (user: User, id: number) => rows().find((r) => r.id === id && usable(user, r));
-export function sendFrom(user: User, sender: number, mail: Out) {
-  const row = rows().find((r) => r.id === sender && usable(user, r));
-  if (!row) throw new Problem("Choose the address it is sent from.");
-  return deliver(user, row, mail);
-}
-export const receiptSender = () => rows().find((r) => r.kind === "receipts" && login(r));
-export function sendReceiptMail(user: User, mail: Out) {
-  const row = receiptSender();
-  if (!row) throw new Problem("No address sends receipts yet, or the mailbox has no password. An admin can add it under Settings.");
+/** Codes and other emails that nobody writes */
+export const automaticSender = () => rows().find((r) => r.kind === "receipts" && login(r));
+/** The one address for invoices and receipts */
+export const invoiceSender = () => { const { invoices } = getSetting("mail"); return rows().find((r) => r.address === invoices && r.kind === "shared" && login(r)); };
+/** An invoice or a receipt on its way to the client */
+export function sendPaper(user: User, mail: Out) {
+  const row = invoiceSender();
+  if (!row) throw new Problem("The address for invoices and receipts cannot send yet. An admin sets it up under Settings → Email addresses.");
   return deliver(user, row, mail);
 }

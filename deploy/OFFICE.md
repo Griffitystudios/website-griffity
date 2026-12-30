@@ -80,7 +80,8 @@ Set up once, under **Settings** (admins only):
 
 1. **Bank accounts**: add each one. Someone chooses one every time an invoice is sent.
 2. **Email addresses**: type the password of the real mailbox, info@griffitystudios.com. The other addresses are aliases of it, so this one password is enough. It is checked with Hostinger before it is stored. Choose the owner of every personal address. An address with a mailbox of its own can have its own password.
-3. "A copy of everything goes to" is griffitystudios@gmail.com.
+3. "Invoices and receipts go out from" is sales@griffitystudios.com. This address is also printed on invoices, receipts, quotations and statements, and shown on the page behind the QR code. noreply@ is only for codes.
+4. "A copy of everything goes to" is griffitystudios@gmail.com.
 
 - **Currency**: every invoice and quotation has its own, rupees first. It is on the PDF, in the email and on the receipt. The next invoice for the same client starts with the last currency.
 - For other currencies the rate of Nepal Rastra Bank for that day is filled in (buying rate) and can be changed. It is only for reports, which are always in rupees. When money arrives, the rupees the bank really gave can be typed in. Statements keep every currency apart.
@@ -89,11 +90,11 @@ Set up once, under **Settings** (admins only):
 - Money for such an invoice pays the oldest invoice first. The client gets one receipt with every invoice on it. Removing that payment removes it from all of them.
 - **Send by email**: the subject, message and PDF are ready. Choose the bank account, check, send. The bank account is also printed on the PDF and stays with that invoice.
 - **WhatsApp** opens the chat with the message and a private link to the PDF. The link works for 90 days and stops when the invoice is cancelled. The office cannot see if the message was really sent there.
-- **Mark as received**: the full amount is filled in. Confirm saves the payment, makes the receipt and emails it from noreply@. Type a smaller amount for a part payment.
+- **Mark as received**: the full amount is filled in. Confirm saves the payment, makes the receipt and emails it from sales@. Type a smaller amount for a part payment.
 - **TDS** is a percent or rupees. A percent is counted on the amount before VAT and is remembered for the client. Bank fee and "Something else" are optional. What arrived, TDS and fees together can never be more than the balance. In reports, "Received" is only what arrived.
 - If the receipt email fails, the payment is still saved. Press "Send again" on the invoice.
 - "Not sure if it reached…" means the connection broke while sending. Look for the copy before sending again.
-- Personal addresses can only be used by their owner, also not by admins.
+- Invoices and receipts always go out from sales@. Other addresses are for the Email section. Personal ones can only be used by their owner, also not by admins.
 - Who: level 1 in "Invoices, bills and vendors" sends invoices of their own department, level 2 sends all and records payments.
 - Passwords are locked with the key in `data/mail.key`. Without that file they have to be typed again. Never share the data folder.
 - Another mail company: set `MAIL_HOST` and `MAIL_PORT` (465 or 587) in `.env`.

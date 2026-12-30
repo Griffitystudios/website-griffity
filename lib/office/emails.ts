@@ -9,7 +9,7 @@ import { Problem } from "@/lib/cms/clean";
 import { log, privateDir } from "@/lib/cms/db";
 import { all, one, run, together } from "./db";
 import { fileFor } from "./downloads";
-import { isEmail, post, receiptSender, recipients, senderFor, sendersFor, signOf, withTest } from "./mailer";
+import { isEmail, post, automaticSender, recipients, senderFor, sendersFor, signOf, withTest } from "./mailer";
 import { signatureHtml } from "./signature";
 import { getSetting } from "./settings";
 import { listClients } from "./work";
@@ -74,7 +74,7 @@ export async function askCopy(user: User, value: string) {
   const address = String(value ?? "").trim().toLowerCase();
   if (!isEmail(address)) throw new Problem("Check the email address.");
   if (/@(.+\.)?griffitystudios\.com$/.test(address)) throw new Problem("Use your own email here, not one of the company. Those all arrive in the same mailbox.");
-  const from = receiptSender();
+  const from = automaticSender();
   if (!from) throw new Problem("Email is not ready yet. An admin adds the password of the mailbox under Settings → Email addresses.");
   const code = String(randomInt(100_000, 1_000_000));
   run("INSERT INTO email_people (user_id, waiting, code, until, tries) VALUES (?, ?, ?, ?, 0) ON CONFLICT (user_id) DO UPDATE SET waiting = excluded.waiting, code = excluded.code, until = excluded.until, tries = 0", user.id, address, hash(user.id, code), Date.now() + 20 * 60_000);

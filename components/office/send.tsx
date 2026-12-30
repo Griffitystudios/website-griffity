@@ -29,7 +29,6 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
   const key = useRef(newKey());
   const pick = o.banks.find((b) => b.id === invoice.bank) ?? null;
   const [bank, setBank] = useState<Bank | null>(pick);
-  const [sender, setSender] = useState(String((o.senders.find((s) => s.id === o.last) ?? o.senders[0])?.id ?? ""));
   const [to, setTo] = useState(way === "email" ? invoice.email : invoice.phone);
   const [subject, setSubject] = useState(invoiceSubject(invoice.words));
   const [body, setBody] = useState(invoiceText({ ...invoice.words, dues: invoice.older.filter((o) => invoice.dues.includes(o.id)) }, pick, way));
@@ -71,7 +70,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
       tab.location.href = r.value;
       return onClose();
     }
-    const r = await call(() => emailInvoice(invoice.id, { key: key.current, sender: Number(sender), bank: bank?.id ?? 0, to, subject, body, dues, sign }));
+    const r = await call(() => emailInvoice(invoice.id, { key: key.current, bank: bank?.id ?? 0, to, subject, body, dues, sign }));
     setBusy(false);
     if (r.ok && r.value.state === "sent") { router.refresh(); return onClose(); }
     // When nothing came back, the same key stays: pressing again cannot send it twice
@@ -79,12 +78,12 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
     else setError(r.error);
   };
   if (!o.banks.length) return <Dialog title="Send invoice" onClose={onClose}><p className="text-[15px]">Add your bank account first. An admin does this under Settings → Bank accounts.</p></Dialog>;
-  if (way === "email" && !o.senders.length) return <Dialog title="Email invoice" onClose={onClose}><p className="text-[15px]">No address is ready to send yet. An admin adds the password of the mailbox under Settings → Email addresses.</p></Dialog>;
+  if (way === "email" && !o.from) return <Dialog title="Email invoice" onClose={onClose}><p className="text-[15px]">The address for invoices cannot send yet. An admin adds the password of the mailbox under Settings → Email addresses.</p></Dialog>;
   return (
     <Dialog title={`${way === "email" ? "Email" : "WhatsApp"} ${invoice.words.number}`} onClose={onClose} wide>
       <form onSubmit={send} className="grid gap-5">
         <div className="grid gap-5 md:grid-cols-2">
-          {way === "email" && <Label text="From"><select value={sender} onChange={(e) => setSender(e.target.value)} className={input}>{o.senders.map((s) => <option key={s.id} value={s.id}>{s.address}</option>)}</select></Label>}
+          {way === "email" && <Label text="From"><input readOnly tabIndex={-1} value={o.from} className={`${input} text-soft`} /></Label>}
           <Label text="Bank account"><select required value={bank?.id ?? ""} onChange={(e) => choose(e.target.value)} className={input}><option value="">Choose one</option>{o.banks.map((b) => <option key={b.id} value={b.id}>{bankName(b)}</option>)}</select></Label>
           {way === "email" ? <Label text="To" hint={SAVED}><input required value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" className={input} /></Label> : <Label text="WhatsApp number"><input required inputMode="tel" value={to} onChange={(e) => setTo(e.target.value)} placeholder="+977 98…" className={input} /></Label>}
           {way === "email" && <Label text="Subject"><input required maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} className={input} /></Label>}
