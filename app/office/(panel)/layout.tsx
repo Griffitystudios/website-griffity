@@ -3,8 +3,10 @@ import { levelOf, requireUser, usesWebsite } from "@/lib/admin/auth";
 import { all } from "@/lib/cms/db";
 import { collections, pages } from "@/lib/cms/schema";
 import { festivalsToCheck } from "@/lib/festivals/show";
+import { isClosed, opensAt } from "@/lib/maintenance";
 import { unseen } from "@/lib/office/notices";
 import { myTasks } from "@/lib/office/projects";
+import { getSetting } from "@/lib/office/settings";
 import { powers, waitingLeaves } from "@/lib/office/team";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
@@ -47,12 +49,16 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       ...(usesWebsite(user) && levelOf(user, "media") ? [{ href: "/office/website/media", label: "Pictures and videos", icon: "media" as const }] : []),
     ] },
     { title: "Website pages", links: [...(levelOf(user, "pages") ? [{ href: "/office/festivals", label: "Festivals", icon: "festivals" as const, count: levelOf(user, "pages") >= 2 ? festivalsToCheck() || undefined : undefined }] : []), ...page("Pages"), ...page("Company"), ...page("Policies")] },
-    { title: "Team", links: user.admin ? [{ href: "/office/qr", label: "QR codes", icon: "qr" }, { href: "/office/people", label: "People", icon: "people" }, { href: "/office/roles", label: "Roles", icon: "roles" }, { href: "/office/activity", label: "Activity", icon: "activity" }, { href: "/office/settings", label: "Settings", icon: "settings" }] : [] },
+    { title: "Team", links: user.admin ? [{ href: "/office/qr", label: "QR codes", icon: "qr" }, { href: "/office/people", label: "People", icon: "people" }, { href: "/office/roles", label: "Roles", icon: "roles" }, { href: "/office/activity", label: "Activity", icon: "activity" }, { href: "/office/maintenance", label: "Maintenance", icon: "maintenance" }, { href: "/office/settings", label: "Settings", icon: "settings" }] : [] },
   ];
+  const maintenance = getSetting("maintenance"), opens = opensAt(maintenance.until);
   return (
     <div className="min-h-dvh lg:flex">
       <Sidebar groups={groups.filter((g) => g.links.length)} name={user.name} role={user.role} />
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-9">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-9">
+        {isClosed(maintenance) && <p role="status" className="mx-auto mb-6 max-w-[1100px] rounded-[12px] bg-gold px-5 py-3 text-[14.5px] font-medium text-navy">The website is closed for visitors{opens ? `. It opens again ${opens}` : ""}.{user.admin && <a href="/office/maintenance" className="ml-3 font-semibold underline underline-offset-4">Open it again</a>}</p>}
+        {children}
+      </main>
     </div>
   );
 }

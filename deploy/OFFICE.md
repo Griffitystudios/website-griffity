@@ -275,6 +275,27 @@ Invoice, tax invoice, quotation, receipt and payslip are drawn after the frames 
 - The busy Durbar Square: `public/video/durbar-*`, day for light mode and night for dark mode, each for computers and phones. Another one is chosen under Website → Homepage. The first videos (`hero-*`) are still in the library.
 - The drawing is code, in `design/durbar-video`. After a change: `python3 render.py day night day-phone night-phone` (needs Chrome, ffmpeg and Playwright), then raise `VIDEOS` in `lib/content.ts`, because browsers keep a video for a day.
 
+## Maintenance, and the page that is not found
+- **Maintenance** (Team, super admins only) closes the website for visitors. They see "New roof, same Griffity." with the time it opens again, if you filled one in. It can open by itself at that time.
+- The office, the client portal, QR codes on papers and links in emails stay open. Super admins who are signed in still see the website, with a gold line at the bottom.
+- Visitors get code 503, so Google knows it is short and keeps your places. `middleware.ts` does this; when it cannot read the switch, the website stays open.
+- The pictures of both pages are in `public/images/square` and move by themselves. They are code: `node design/square-pages/make.js`, then `node design/square-pages/closed.js`, then raise `EDITION` in `components/site/square.tsx`.
+
+The switch needs a running website. For the moments when it is not running, such as the few seconds of an update, nginx can show the same page from one file:
+
+```bash
+sudo mkdir -p /var/www/griffity && sudo cp deploy/closed/griffity-closed.html /var/www/griffity/
+```
+
+Then in this website's own file in `/etc/nginx/sites-available`, inside `server { … }`:
+
+```nginx
+error_page 502 504 =503 /griffity-closed.html;
+location = /griffity-closed.html { root /var/www/griffity; internal; }
+```
+
+Then `sudo nginx -t && sudo systemctl reload nginx`.
+
 ## The first day: 1 January 2027
 
 - On 1 January (Nepal time) the homepage opens with "The new Griffity is open", once for every visitor. From 2 January it never shows. Nothing has to be switched.

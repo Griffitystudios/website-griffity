@@ -55,6 +55,13 @@ html {
   .menu-grid {
     --edge: 66px;
   }
+  /* The sky of the 404 and maintenance pictures */
+  .square {
+    background: #050d1c;
+  }
+  [data-theme="light"] .square {
+    background: #b4dcf2;
+  }
   .eyebrow {
     @apply text-[14px] font-semibold leading-normal text-label md:text-[16px];
   }

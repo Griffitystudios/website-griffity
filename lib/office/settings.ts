@@ -2,6 +2,7 @@ import "server-only";
 import { log, one as person } from "@/lib/cms/db";
 import { Problem } from "@/lib/cms/clean";
 import { empty, type State as Festivals } from "@/lib/festivals/dates";
+import { isClosed, open, opensAt, untilTime, type Maintenance } from "@/lib/maintenance";
 import { all, one, run } from "./db";
 
 /** What is printed on invoices, letters and other papers */
@@ -29,6 +30,8 @@ const first = {
   vat: { on: false, start: "" } as Vat,
   security: { codeForAll: false } as Security,
   festivals: empty as Festivals,
+  /** Also read by middleware.ts */
+  maintenance: open as Maintenance,
   door: { on: false, wifi: false, networks: [], key: "", pair: "", pairUntil: 0, screen: "" } as Door,
   hours: { start: "10:00", end: "17:00", weekdays: [1, 2, 3, 4, 5], late: 15, since: "" } as Hours,
   pay: {
@@ -105,6 +108,15 @@ export const vatOn = (day: string) => {
 export function saveSecurity(input: Security, by: string) {
   store("security", { codeForAll: input.codeForAll === true }, by);
   log(by, input.codeForAll ? "Made the phone code needed for everyone" : "Made the phone code optional");
+}
+
+export function saveMaintenance(input: Pick<Maintenance, "on" | "until" | "auto">, by: string) {
+  const on = input.on === true, until = on && typeof input.until === "string" ? input.until : "";
+  if (until && (!/^20\d\d-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d$/.test(until) || !(untilTime(until) > Date.now()))) throw new Problem("Choose a time that is still to come.");
+  const before = getSetting("maintenance"), closed = isClosed(before);
+  if (!on && !closed) return;
+  store("maintenance", { on, until, auto: on && Boolean(until) && input.auto === true, at: closed && on ? before.at : Date.now(), by: closed && on ? before.by : by }, by);
+  log(by, !on ? "Opened the website again" : `${closed ? "Changed the maintenance time" : "Closed the website for maintenance"}: opens ${opensAt(until) || "when someone opens it"}`);
 }
 
 export function saveHours(input: Hours, by: string) {

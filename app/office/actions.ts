@@ -35,7 +35,7 @@ import { answerMachine, savePins } from "@/lib/office/machine";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { saveRecord, removeRecord } from "@/lib/office/records";
 import { savePortalLogin, setPortalActive } from "@/lib/office/portal";
-import { getDepartments, saveDepartment, saveHours, saveLetterhead, saveMail, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Letterhead, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
+import { getDepartments, saveDepartment, saveHours, saveMaintenance, saveLetterhead, saveMail, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Letterhead, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
 import { addAdvance, approveMonth, festivalBonus, payMonth, payUser, removeAdvance, removeSalary, reopenMonth, saveSalary, saveSlip, type SalaryInput, type SlipForm } from "@/lib/office/payroll";
 import { askLeave, checkIn, checkOut, correctDay, decideLeave, forgetStaff, hasRecords, previewLeave, removeHoliday, saveHoliday, saveKind, saveStaff, takeBackLeave, undoCheckOut, type LeaveInput, type StaffInput } from "@/lib/office/team";
 import { deleteItem, getVersion, hideItem, orderItems, saveItem, savePage, setOnHome, type Item, type Mode, type PageRow } from "@/lib/cms/store";
@@ -404,6 +404,9 @@ export async function festivalStarted(year: string) {
 
 // ----- Settings. Admins only. -----
 
+export async function setMaintenance(input: { on: boolean; until: string; auto: boolean }) {
+  return safely(async () => saveMaintenance(input, (await mustBeAllowed("admin")).name));
+}
 export async function setPaper(input: Paper) {
   return safely(async () => savePaper(input, (await mustBeAllowed("admin")).name));
 }

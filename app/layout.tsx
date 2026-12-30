@@ -13,7 +13,11 @@ import Script from "next/script";
 import { themeScript } from "@/components/site/theme";
 import type { Metadata, Viewport } from "next";
 import { CompanyProvider } from "@/components/site/company";
+import ClosedBar from "@/components/site/closed-bar";
 import PreviewBar from "@/components/site/preview-bar";
+import { currentUser } from "@/lib/admin/auth";
+import { isClosed } from "@/lib/maintenance";
+import { getSetting } from "@/lib/office/settings";
 import { getCompany, isPreview } from "@/lib/content";
 
 // Pages are made when someone opens them, so changes from the admin panel show at once
@@ -68,6 +72,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {track && <Analytics />}
         <CompanyProvider company={await getCompany()}>{children}</CompanyProvider>
         {(await isPreview()) && <PreviewBar />}
+        {isClosed(getSetting("maintenance")) && (await currentUser())?.admin && <ClosedBar />}
       </body>
     </html>
   );
