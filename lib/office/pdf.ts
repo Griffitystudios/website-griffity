@@ -152,8 +152,9 @@ export async function makePdf(d: Document): Promise<Buffer> {
     const w = doc.widthOfString("GRIFFITY");
     doc.font("mark-300").text("STUDIOS", M + w, top + 14.4, { lineBreak: false, baseline: "alphabetic" });
     put(paper.name, M, top, 8.5, { w: 500, side: "right", width: full });
-    put(paper.address, M, top + 13, 8.5, { color: soft, side: "right", width: full });
-    if (paper.pan) put(`PAN ${paper.pan}`, M, top + 26, 8.5, { color: soft, side: "right", width: full });
+    // A long address goes on two short lines: the street, then the city and the country
+    const place = paper.address.length > 36 ? paper.address.split(/,\s*(?=[^,]*,[^,]*$)/) : [paper.address];
+    [...place, paper.pan && `PAN ${paper.pan}`].filter(Boolean).forEach((t, i) => put(t, M, top + 13 + i * 12, 8.5, { color: soft, side: "right", width: full }));
   }
   function footer(top: number) {
     rule(top);
