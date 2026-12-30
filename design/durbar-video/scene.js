@@ -32,8 +32,6 @@ pag(W*(p?.5:.575),g+8,p?.24:.29);pag(p?W-118:W-190,g+22,k);
 P(`M-46 ${y}Q-44 ${y-90} -14 ${y-158}H14Q44 ${y-90} 46 ${y}Z`,C.st);for(const a of[-26,-9,9,26])L(`M${a} ${y-3}Q${a*.95} ${y-86} ${f(a*.32)} ${y-154}`,C.st2,2.4);r(-19,y-166,38,9,C.st2,4);P(`M-10 ${y-166}Q-7 ${y-180} 0 ${y-200}Q7 ${y-180} 10 ${y-166}Z`,G);S.push('</g>');}
 // the pillar with the king
 const kx=p?122:318;{const by=g+30;S.push(`<g transform="translate(${f(kx)} ${f(by)}) scale(${k})">`);[[74,12],[60,12],[46,12]].forEach(([w],i)=>r(-w/2,-12*(i+1),w,12,i%2?C.st:C.st2));P('M-13 -36L-10 -296H10L13 -36Z',C.st);r(4,-296,5,258,C.st2);P('M-15 -296Q-34 -306 -36 -318H36Q34 -306 15 -296Z',G);E(0,-318,36,7,n?'#f3bd57':'#eebf62');P('M-13 -320Q-15 -340 -4 -344Q-6 -354 2 -357Q9 -354 7 -344Q17 -340 14 -320Z',G);P('M-12 -330Q-34 -352 -18 -386Q-14 -392 -8 -390Q-22 -372 -12 -344Z',n?'#c78a2b':'#c98c2c');S.push('</g>');}
-// a line of flags in the day, lights in the evening
-{const x1=kx,y1=g+30-262*k,x2=(p?W-118:W-190)-150*k,y2=g+22-268*k,sag=p?60:74,N=p?17:31;const X=v=>x1+(x2-x1)*v,Y=v=>y1+(y2-y1)*v+4*sag*v*(1-v);let d='';for(let i=0;i<=20;i++)d+=(i?'L':'M')+f(X(i/20))+' '+f(Y(i/20));L(d,C.ink,1.2);for(let i=1;i<N;i++){const v=i/N,x=X(v),y=Y(v);if(n){const a=.75+.25*Math.sin(ph*3+i*1.3);c(x,y+6,9,'#ffc676',.22*a);c(x,y+6,3.4,'#ffe2a6',a);}else{const w=Math.sin(ph*4+i*.8)*3;P(q(x-7,y+1,x+7,y+1,x+7+w,y+19,x-7+w,y+19),['#2f6fb5','#ffffff','#c94536','#4e9a5a','#e5b93c'][i%5]);}}}
 // everybody in the square. The further away, the smaller
 const sc=y=>(p?.52:.5)+(y-g)/(p?170:150)*(p?.62:.68),folk=[],add=(y,x)=>folk.push([y,x]),K=n?2:0,sh=i=>SH[(i+K+60)%6];
 const walk=(x,s)=>x*.085/s;

@@ -59,7 +59,13 @@ export const getCompany = cache(async (): Promise<Company> => {
 export type Title = { white: string; gold: string };
 const title = (d: Data, name: string): Title => ({ white: s(d[`${name}Title`]), gold: s(d[`${name}Gold`]) });
 export type Scene = { video: string; image: string; videoPhone: string; imagePhone: string };
-const scene = (d: Data, name: string): Scene => ({ video: s(d[`${name}Video`]), image: s(d[`${name}Image`]), videoPhone: s(d[`${name}VideoPhone`]) || s(d[`${name}Video`]), imagePhone: s(d[`${name}ImagePhone`]) || s(d[`${name}Image`]) });
+/** The videos that come with the website keep their names. A new number here makes every browser fetch them again. */
+const VIDEOS = 2;
+const fresh = (url: string) => (url.startsWith("/video/") ? `${url}?v=${VIDEOS}` : url);
+const scene = (d: Data, name: string): Scene => {
+  const video = s(d[`${name}Video`]), image = s(d[`${name}Image`]);
+  return { video: fresh(video), image: fresh(image), videoPhone: fresh(s(d[`${name}VideoPhone`]) || video), imagePhone: fresh(s(d[`${name}ImagePhone`]) || image) };
+};
 const seo = (d: Data) => ({ title: s(d.seoTitle), description: s(d.seoDescription) });
 
 export const getHome = cache(async () => {

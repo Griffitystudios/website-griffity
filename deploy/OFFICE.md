@@ -273,7 +273,7 @@ Invoice, tax invoice, quotation, receipt and payslip are drawn after the frames 
 
 ## The video at the top of the homepage
 - The busy Durbar Square: `public/video/durbar-*`, day for light mode and night for dark mode, each for computers and phones. Another one is chosen under Website → Homepage. The first videos (`hero-*`) are still in the library.
-- The drawing is code, in `design/durbar-video`. After a change: `python3 render.py day night day-phone night-phone` (needs Chrome, ffmpeg and Playwright), then use new file names, because browsers keep a video for a day.
+- The drawing is code, in `design/durbar-video`. After a change: `python3 render.py day night day-phone night-phone` (needs Chrome, ffmpeg and Playwright), then raise `VIDEOS` in `lib/content.ts`, because browsers keep a video for a day.
 
 ## The first day: 1 January 2027
 
