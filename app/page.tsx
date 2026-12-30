@@ -92,9 +92,11 @@ type Props = { searchParams: Promise<{ time?: string | string[] }> };
 const Page = async ({ searchParams }: Props) => {
   // The first day of the website. On 1 January 2027 the homepage opens with a welcome, once for every visitor.
   // When this server gets the domain before that day, COUNTDOWN_OLD_SITE (the address of the old website) shows the countdown first.
-  const moment = timeNow(process.env.NEXT_PUBLIC_SITE_ENV !== "test", (await searchParams).time);
+  const { time } = await searchParams;
+  const test = process.env.NEXT_PUBLIC_SITE_ENV === "test";
+  const moment = timeNow(!test, time);
   const phase = phaseAt(moment);
-  const oldSite = process.env.COUNTDOWN_OLD_SITE;
+  const oldSite = process.env.COUNTDOWN_OLD_SITE || (test && time ? "https://www.griffitystudios.com" : undefined);
   const brand = "Griffity Studios. Branding, design and web development in Nepal.";
   if (phase === "before" && oldSite) return <Countdown now={moment} oldSite={oldSite} next="visit" brand={brand} />;
   const welcome = phase === "day" && !(await cookies()).has("welcomed");

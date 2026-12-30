@@ -194,6 +194,7 @@ Invoice, tax invoice, quotation, receipt and payslip are drawn after the frames 
 ## The first day: 1 January 2027
 
 - On 1 January (Nepal time) the homepage opens with "The new Griffity is open", once for every visitor. From 2 January it never shows. Nothing has to be switched.
-- When this server gets the domain **before** that day, put the address of the old website in `.env`: `COUNTDOWN_OLD_SITE=https://<the vercel address>/old-site`. The homepage is then the countdown, and turns into the welcome by itself at midnight. Other pages of the new website are already open.
+- The old website runs on the same server and shows the countdown until then (branch `countdown`, merged into `main`). With `NEW_SITE_READY=1` in its `.env` it shows "Enter the new site" from midnight; without it "opens very soon".
+- To open the new website before that day but keep its homepage closed, put an address of the old website in `.env` here: `COUNTDOWN_OLD_SITE=https://…/old-site`.
 - To look at it early on the test site: `/?time=2026-12-31T23:59:45` or `/?time=2027-01-01T09:00`. This does nothing on the real website.
 - After that week, `components/launch`, `lib/launch.ts` and their lines in `app/page.tsx` can be removed.
