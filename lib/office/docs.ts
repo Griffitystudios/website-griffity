@@ -31,7 +31,7 @@ type Row = { id: number; kind: Kind; root_id: number; version: number; state: "d
 const select = "SELECT d.*, r.number, r.cancelled FROM docs d LEFT JOIN reference_numbers r ON r.id = d.reference_id";
 const bodyOf = (r: Row): Body => ({ ...emptyBody, ...JSON.parse(r.body) });
 /** Everyone who should sign: the names under a letter or minutes, or the directors who came */
-export const signersOf = (kind: Kind, b: Body): Signer[] => (kind === "board" ? b.directors.filter((d) => d.present && d.name).map((d) => ({ user: d.user, name: d.name, role: d.role })) : b.signers);
+export const signersOf = (kind: Kind, b: Body): Signer[] => (kind === "board" ? b.directors.filter((d) => d.present && d.name).map((d) => ({ user: d.user, name: d.name, role: d.role })) : b.signers.filter((s) => !s.plain));
 /** Someone's pay, or a warning */
 const isPrivate = (r: Pick<Row, "kind" | "type">) => r.kind === "letter" && privateTypes.includes(r.type);
 const isSigner = (r: Row, user: User) => signersOf(r.kind, bodyOf(r)).some((s) => s.user === user.id);
@@ -122,7 +122,7 @@ function clean(kind: Kind, input: Partial<Body>, pictures: number[]): Body {
   const known = getPeople();
   const person = (id: unknown) => known.find((p) => p.id === Number(id))?.id ?? null;
   const base: Body = { ...emptyBody, np: input.np === true };
-  const signers = () => list<Signer>(input.signers, 12, "Signatures").map((s) => ({ user: person(s?.user), name: line(s?.name, "Name", 120), role: line(s?.role, "Role", 120) })).filter((s) => s.name || s.role);
+  const signers = () => list<Signer>(input.signers, 12, "Signatures").map((s) => ({ user: person(s?.user), name: line(s?.name, "Name", 120), role: line(s?.role, "Role", 120), ...(s?.plain === true && { plain: true }) })).filter((s) => s.name || s.role);
   if (kind === "letter") return { ...base, to: lines(input.to, "To", 600), subject: line(input.subject, "Subject", 200), close: line(input.close, "Closing", 120), look: (["title", "wide"] as const).find((l) => l === input.look) ?? "", facts: list<Fact>(input.facts, 24, "Lines under the title").map((f) => ({ label: line(f?.label, "Line", 60), value: f?.day === true ? "" : lines(f?.value, "Line", 400), day: f?.day === true })).filter((f) => f.label || f.value || f.day), signers: signers() };
   const meeting = { ...base, start: clock(input.start), finish: clock(input.finish), place: line(input.place, "Place", 300) };
   if (kind === "minutes") return {

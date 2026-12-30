@@ -3,7 +3,7 @@ import type { DateStyle } from "@/lib/nepali";
 // Letters, minutes and board papers: what they hold, and the words on them. For the screens and for the PDF.
 
 export type Kind = "letter" | "minutes" | "board";
-export type Signer = { user: number | null; name: string; role: string };
+export type Signer = { user: number | null; name: string; role: string; /** Only the name, without a line. Nobody is asked to sign. */ plain?: boolean };
 export type Topic = { title: string; talk: string; decided: string };
 export type Todo = { what: string; user: number | null; who: string; due: string; task: boolean; made?: number };
 export type Director = { user: number | null; name: string; role: string; present: boolean };

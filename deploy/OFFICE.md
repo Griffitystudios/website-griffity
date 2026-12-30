@@ -63,7 +63,7 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - **Dates**: pick the day in the English or the Nepali calendar. On the paper it can be English, Nepali or both, with the day of the week or not. The Nepali calendar in `lib/nepali.ts` goes from 2070 to 2089. Years that are not printed in the official patro yet are a forecast, so compare each new year once.
 - To-dos in minutes become real tasks when "Make a task" is ticked.
 - Sharing: "Send by email" opens the Email section with the PDF attached. WhatsApp gets a private link for 90 days. "Share with client" shows letters and minutes in the portal, where the client can press "Looks right".
-- Signing: everyone can only sign where their own name stands.
+- Signing: everyone can only sign where their own name stands. Without the tick "Line to sign" only the name is written, and nobody is asked to sign.
 - The letterhead: Settings → Company details (address, phones, email, website) and Settings → Letterhead (the big g, the awards).
 
 ## Reference numbers

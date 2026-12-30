@@ -173,11 +173,11 @@ export default function DocScreen({ doc: d, tools: o, me }: { doc: Doc; tools: D
         </Part>}
         {d.kind === "board" && <Decisions list={b.decisions} set={(decisions) => setBody({ decisions })} editor={editor} here={enough(b.directors).here} locked={locked} />}
         {d.kind !== "letter" && (!locked || v.html) && <Part title="Anything else (optional)">{editor(v.html, (html) => set({ html }), "Anything else", true)}</Part>}
-        {d.kind !== "board" && <Part title={d.kind === "letter" ? "Ending and signatures" : "Next meeting and signatures"} about="A person from the office can sign with a button after you finish. Everyone else signs on paper.">
+        {d.kind !== "board" && <Part title={d.kind === "letter" ? "Ending and signatures" : "Next meeting and signatures"} about="A person from the office can sign with a button after you finish. Everyone else signs on paper. Take the tick away to write only the name, without a line.">
           <div className="grid gap-4">
             {d.kind === "letter" ? <Label text={b.look ? "Closing words (optional)" : "Closing words"}><input value={b.close} maxLength={120} onChange={(e) => setBody({ close: e.target.value })} className={input} /></Label> : <Label text="Next meeting (optional)"><input value={b.next} maxLength={200} onChange={(e) => setBody({ next: e.target.value })} placeholder="11 January 2027, 10:30" className={input} /></Label>}
-            {b.signers.map((s, i) => <div key={i} className="grid items-center gap-2 sm:grid-cols-[1fr_1fr_auto]"><Who label={`Signature ${i + 1}`} user={s.user} name={s.name} people={o.people} locked={locked} onChange={(user, name) => setBody({ signers: change<Signer>(latest.current.body.signers, i, { user, name }) })} /><input aria-label={`Role ${i + 1}`} value={s.role} maxLength={120} placeholder="Role" onChange={(e) => setBody({ signers: change<Signer>(b.signers, i, { role: e.target.value }) })} className={small} />{!locked && <button type="button" onClick={() => setBody({ signers: without(b.signers, i) })} className={drop}>Remove</button>}</div>)}
-            {!locked && b.signers.length < 12 && <button type="button" onClick={() => setBody({ signers: [...b.signers, { user: null, name: "", role: "" }] })} className={`${plain} justify-self-start`}>Add a signature</button>}
+            {b.signers.map((s, i) => <div key={i} className="grid items-center gap-2 sm:grid-cols-[1fr_1fr_auto_auto]"><Who label={`Signature ${i + 1}`} user={s.user} name={s.name} people={o.people} locked={locked} onChange={(user, name) => setBody({ signers: change<Signer>(latest.current.body.signers, i, { user, name }) })} /><input aria-label={`Role ${i + 1}`} value={s.role} maxLength={120} placeholder="Role" onChange={(e) => setBody({ signers: change<Signer>(b.signers, i, { role: e.target.value }) })} className={small} /><Tick text="Line to sign" checked={!s.plain} onChange={(on) => setBody({ signers: change<Signer>(b.signers, i, { plain: !on }) })} />{!locked && <button type="button" onClick={() => setBody({ signers: without(b.signers, i) })} className={drop}>Remove</button>}</div>)}
+            {!locked && b.signers.length < 12 && <button type="button" onClick={() => setBody({ signers: [...b.signers, { user: null, name: "", role: "" }] })} className={`${plain} justify-self-start`}>Add a name</button>}
           </div>
         </Part>}
       </fieldset>
@@ -211,7 +211,7 @@ export default function DocScreen({ doc: d, tools: o, me }: { doc: Doc; tools: D
   );
 }
 
-const signersIn = (d: Doc): Signer[] => (d.kind === "board" ? d.body.directors.filter((x) => x.present && x.name).map((x) => ({ user: x.user, name: x.name, role: x.role })) : d.body.signers);
+const signersIn = (d: Doc): Signer[] => (d.kind === "board" ? d.body.directors.filter((x) => x.present && x.name).map((x) => ({ user: x.user, name: x.name, role: x.role })) : d.body.signers.filter((s) => !s.plain));
 
 const Client = ({ doc, tools, onChange }: { doc: DocInput; tools: DocTools; onChange: (client: number | null) => void }) => <Label text="Client (optional)" help={tools.clients.length ? "Needed to show it in the client's portal." : undefined}><select value={doc.client ?? ""} onChange={(e) => onChange(Number(e.target.value) || null)} className={input}><option value="">None</option>{tools.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Label>;
 

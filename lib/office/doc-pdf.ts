@@ -351,11 +351,12 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
         return row;
       }));
       // The last lines go with the signatures, so nobody signs a page without text
+      const lines = b.signers.some((s) => !s.plain);
       const text = rich(d.html.replace(/(<p[^>]*>(\s|&nbsp;|<br[^>]*>)*<\/p>\s*)+$/, ""), full, base), rest = text.at(-1); if (rest) rest.gap = 0;
       let from = Math.max(0, text.length - 4); while (from > 0 && text[from - 1].keep) from--;
       const end = text.slice(from), pairs = Math.ceil(b.signers.length / 2);
       put(text.slice(0, from));
-      if (pairs && y > 113 && y + end.reduce((s, i) => s + i.h + (i.gap ?? 0), 0) + (b.close ? 24 : 0) + 34 + 88 * (pairs - 1) > bottom - 34) page();
+      if (pairs && lines && y > 113 && y + end.reduce((s, i) => s + i.h + (i.gap ?? 0), 0) + (b.close ? 24 : 0) + 34 + 88 * (pairs - 1) > bottom - 34) page();
       put(end);
     } else if (d.kind === "letter") {
       y = Math.max(y, 126);
@@ -408,6 +409,7 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
       put(rows);
       return;
     }
+    if (b.signers.length && b.signers.every((s) => s.plain)) return names();
     if (big) return ending();
     if (d.kind === "letter" && b.close) { y += 10; put(plain(b.close, full, 9.5)); }
     if (!b.signers.length) return;
@@ -417,14 +419,23 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
       if (y + 92 > bottom) page();
       y += 44;
       row.forEach((p, n) => {
-        const x = M + n * (w + 30), s = of(p.user);
+        const x = M + n * (w + 30), s = p.plain ? undefined : of(p.user);
         if (s) draw(s, x, y, Math.min(130, w - 6), 40);
-        doc.moveTo(x, y).lineTo(x + w, y).lineWidth(0.75).strokeColor(ink).stroke();
+        if (!p.plain) doc.moveTo(x, y).lineTo(x + w, y).lineWidth(0.75).strokeColor(ink).stroke();
         let at = y + 5;
         for (const item of [...(p.name ? plain(p.name, w, 9.5, { mid: true }, { high: 1.5 }) : []), ...(p.role ? plain(p.role, w, 8.5, { color: soft }, { high: 1.5 }) : []), ...(s ? plain(when(s.day), w, 8.5, { color: soft }, { high: 1.5 }) : [])]) { item.draw(x, at); at += item.h; }
       });
       y += 52;
     }
+  }
+
+  /** Only names, right under the closing words. No line and no space for a signature. */
+  function names() {
+    y += big ? 6 : 10;
+    const close = b.close ? plain(b.close, full, base) : [], last = close.at(-1); if (last) { last.gap = 2; last.keep = true; }
+    const rows: Item[] = [];
+    b.signers.forEach((p, i) => { const own = [...(p.name ? plain(p.name, full, base, { mid: true }) : []), ...(p.role ? plain(p.role, full, 8.5, { color: soft }, { high: 1.5 }) : [])]; own.forEach((o, n) => { if (n < own.length - 1) o.keep = true; }); if (i < b.signers.length - 1 && own.length) own.at(-1)!.gap = 8; rows.push(...own); });
+    put([...close, ...rows]);
   }
 
   /** Two names in a row, at the bottom of the page when there is room */
@@ -441,9 +452,9 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
       if (y + above > last + 1) page();
       y += above;
       row.forEach((p, n) => {
-        const x = M + n * (w + 30), s = p.user === null ? undefined : d.signs.find((q) => q.user === p.user);
+        const x = M + n * (w + 30), s = p.user === null || p.plain ? undefined : d.signs.find((q) => q.user === p.user);
         if (s) { const k = Math.min(130 / s.width, 38 / s.height); doc.image(s.picture, x, y - s.height * k + 3, { width: s.width * k, height: s.height * k }); }
-        doc.moveTo(x, y).lineTo(x + w, y).lineWidth(0.75).strokeColor(ink).stroke();
+        if (!p.plain) doc.moveTo(x, y).lineTo(x + w, y).lineWidth(0.75).strokeColor(ink).stroke();
         let at = y + 5;
         // Signed here: the day goes after “Date:”, or on the same line
         const role = s ? `${p.role.replace(/[.,।\s]*(Date|मिति):?\s*$/i, "")}${p.role ? ", " : ""}${when(s.day)}` : p.role;
