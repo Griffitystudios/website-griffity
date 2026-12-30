@@ -47,7 +47,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       ...(usesWebsite(user) && levelOf(user, "media") ? [{ href: "/office/website/media", label: "Pictures and videos", icon: "media" as const }] : []),
     ] },
     { title: "Website pages", links: [...(levelOf(user, "pages") ? [{ href: "/office/festivals", label: "Festivals", icon: "festivals" as const, count: levelOf(user, "pages") >= 2 ? festivalsToCheck() || undefined : undefined }] : []), ...page("Pages"), ...page("Company"), ...page("Policies")] },
-    { title: "Team", links: user.admin ? [{ href: "/office/people", label: "People", icon: "people" }, { href: "/office/roles", label: "Roles", icon: "roles" }, { href: "/office/activity", label: "Activity", icon: "activity" }, { href: "/office/settings", label: "Settings", icon: "settings" }] : [] },
+    { title: "Team", links: user.admin ? [{ href: "/office/qr", label: "QR codes", icon: "qr" }, { href: "/office/people", label: "People", icon: "people" }, { href: "/office/roles", label: "Roles", icon: "roles" }, { href: "/office/activity", label: "Activity", icon: "activity" }, { href: "/office/settings", label: "Settings", icon: "settings" }] : [] },
   ];
   return (
     <div className="min-h-dvh lg:flex">

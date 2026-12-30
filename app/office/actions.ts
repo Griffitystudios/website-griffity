@@ -12,6 +12,7 @@ import { checkCode, newSecret, qrPicture, turnOff, turnOn } from "@/lib/admin/ph
 import { deleteDownload, saveDownload, shareDownload, type DownloadInput } from "@/lib/office/downloads";
 import { cancelReference, changeReference, makeReference, previewReference, type ReferenceInput } from "@/lib/office/references";
 import { cancelDoc, chatDoc, chatWords, deleteDoc, emailDoc, finishDoc, getDoc, newBoard, newLetter as makeLetter, newMinutes, newVersion, saveDoc, shareDoc, signDoc, unsignDoc } from "@/lib/office/docs";
+import { cancelCode, dropCodeFile, saveCode, type CodeInput } from "@/lib/office/custom-codes";
 import type { DocInput, Kind } from "@/lib/office/doc-words";
 import { removeClient, saveClient, type ClientInput } from "@/lib/office/work";
 import { address } from "@/lib/office/address";
@@ -883,4 +884,15 @@ export async function saveDecided(id: number, text: string) {
 }
 export async function disconnectGoogle() {
   return safely(async () => forget((await mustBeAllowed(null)).id));
+}
+
+// ----- QR codes for files from somewhere else. Only super admins. -----
+export async function saveQrCode(id: number | null, input: CodeInput) {
+  return safely(async () => saveCode(await mustBeAllowed("admin"), id === null ? null : Number(id), input));
+}
+export async function cancelQrCode(id: number, reason: string) {
+  return safely(async () => cancelCode(await mustBeAllowed("admin"), Number(id), String(reason)));
+}
+export async function dropQrFile(id: number) {
+  return safely(async () => { await mustBeAllowed("admin"); dropCodeFile(Number(id)); });
 }

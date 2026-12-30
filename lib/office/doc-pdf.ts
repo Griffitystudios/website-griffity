@@ -480,9 +480,9 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
     const size = 48, edge = d.link ? right - size - 8 : right, w = Math.max(70, edge - x + 12);
     // White around it, because the big g would make it harder to scan
     if (d.link) { doc.rect(right - size - 5, foot - 5, size + 10, size + 10).fill("#fff"); drawCode(doc, d.link, right - size, foot, size); }
-    const says = [d.link ? `${d.number}${d.version > 1 ? `\n${t.version} ${num(d.version)}` : ""}` : t.draft, ...(count > 1 ? [`${t.page} ${num(i + 1)} ${t.of} ${num(count)}`] : [])];
+    const says = [...(d.link ? [t.scan] : []), d.link ? d.number : t.draft, [d.version > 1 && d.link && `${t.version} ${num(d.version)}`, count > 1 && `${t.page} ${num(i + 1)} ${t.of} ${num(count)}`].filter(Boolean).join(", ")].filter(Boolean);
     let fit = 7; while (fit > 4.5 && Math.max(...says.flatMap((s) => s.split("\n")).map((s) => pieces({ text: s }, fit).reduce((a, p) => a + p.w, 0))) > w) fit -= 0.25;
-    const rows = says.flatMap((s) => plain(s, w + 1, fit, { color: d.link ? soft : red }, { side: "right", high: 1.55 }));
+    const rows = says.flatMap((s) => plain(s, w + 1, fit, { color: d.link ? soft : red }, { side: "right", high: 1.5 }));
     let at = foot + size - rows.reduce((s, r) => s + r.h, 0);
     for (const r of rows) { r.draw(edge - w - 1, at); at += r.h; }
   }

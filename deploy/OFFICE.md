@@ -72,7 +72,7 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 
 ## Signatures and the code on papers
 
-- Invoices, receipts and quotations say "Made by Griffity's System. No signature needed." and carry a QR code. It opens `/check/…` on the website: is the paper real, its number, date and amount, and the last four digits of the bank account.
+- Every QR code on a paper has the words "Scan to Verify Authenticity" beside it. Invoices, receipts and quotations carry one. It opens `/check/…` on the website: is the paper real, its number, date and amount, and the last four digits of the bank account.
 - Everyone adds their own signature under **My account** and can only sign with that one. A changed signature stays on the papers that were signed with it.
 - The code has the address of the website it was made on (`SITE_URL`), so papers from the test website open the test website.
 
@@ -82,6 +82,15 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - The panel needs a server that keeps files, like this one. It does not work on Vercel, so the live website has to run from this server when the redesign goes live.
 - What can be edited, and every permission, is listed in `lib/cms/schema.ts`. Add a field there and it appears in the form.
 - Messages from the forms still go to the addresses in `.env`.
+
+## QR codes for other files
+
+- **QR codes** in the menu, only for super admins. For certificates and other files that were made in another program.
+- Write what it is, for whom and the date. Then download the code as PNG or SVG, or add the file (PDF, PNG, JPG, WebP, 40 MB) and the code is put on it: place, size, distance from the edge, which page, dark or white code, with or without a box.
+- A scan opens `/check/…` and shows what, who, date and note. The file itself is only shown when "Everyone who scans can open the file" is ticked.
+- A cancelled code stays in the list, and a scan says that it was cancelled. The reason is only shown in the office.
+- The code opens the website it was made on. Codes for real papers are made on the live site, never on the test site.
+- The added files are in the private folder. They belong in the backup like the other private files.
 
 ## Letters and contracts
 

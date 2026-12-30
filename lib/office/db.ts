@@ -103,6 +103,8 @@ CREATE TABLE IF NOT EXISTS doc_files (id INTEGER PRIMARY KEY, doc_id INTEGER NOT
 CREATE TABLE IF NOT EXISTS doc_links (token TEXT PRIMARY KEY, doc_id INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE, until INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS doc_sends (id INTEGER PRIMARY KEY, doc_id INTEGER NOT NULL REFERENCES docs(id) ON DELETE CASCADE, way TEXT NOT NULL, recipient TEXT NOT NULL DEFAULT '', by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);
 `);
+  // QR codes for files that were made somewhere else, like a certificate from a design program
+  open.exec("CREATE TABLE IF NOT EXISTS custom_codes (id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, title TEXT NOT NULL, person TEXT NOT NULL DEFAULT '', day TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', file_id TEXT, file_name TEXT NOT NULL DEFAULT '', look TEXT NOT NULL, shown INTEGER NOT NULL DEFAULT 0, cancelled TEXT, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL)");
   addColumn(open, "reference_numbers", "style", "TEXT NOT NULL DEFAULT 'en'"); // how its date is written on the paper
   // Emails written in the office. Attachments are in the private folder, and are removed after 90 days.
   open.exec(`

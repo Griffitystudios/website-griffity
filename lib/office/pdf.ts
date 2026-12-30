@@ -3,6 +3,7 @@ import path from "node:path";
 import PDFDocument from "pdfkit";
 import QRCode from "qrcode";
 import { getAwards } from "@/lib/content";
+import { VERIFY } from "./code";
 import { getSetting } from "./settings";
 
 // Every office paper, drawn after the designs in Figma ("Invoice", "Quotation", "Receipt", "Payslip").
@@ -131,12 +132,11 @@ export async function makePdf(d: Document): Promise<Buffer> {
     const x = right - size, top = s + low - size, w = 118, from = x - 12 - w;
     drawCode(doc, p.link, x, top, size);
     if (!p.sign) {
-      const say = (t: string, at: number, most: number, o: Look = {}) => { const f = fit(t, w + 20, most, 6, o); put(t, from - 20, at, f, { ...o, side: "right", width: w + 20 }); };
-      say("Made by Griffity's System.", top + size / 2 - 21, 9, { w: 500 });
-      say("No signature needed.", top + size / 2 - 7, 8.5, { color: soft });
-      say("Scan to see that it is real.", top + size / 2 + 6, 8.5, { color: soft });
+      VERIFY.forEach((t, n) => put(t, from - 20, top + size / 2 - 14 + n * 14, 9.5, { w: 500, color: soft, side: "right", width: w + 20 }));
       return;
     }
+    // The signature takes the place beside it, so the words stand above the code
+    VERIFY.forEach((t, n) => put(t, x - 10, top - 15 + n * 7, 5, { w: 500, color: soft, side: "right", width: size + 10 }));
     const { name, day, picture, width, height } = p.sign;
     const k = Math.min((w - 6) / width, up / height);
     doc.image(picture, from, s - height * k + 3, { width: width * k, height: height * k });
