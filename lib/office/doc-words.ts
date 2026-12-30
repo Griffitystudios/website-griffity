@@ -8,14 +8,18 @@ export type Topic = { title: string; talk: string; decided: string };
 export type Todo = { what: string; user: number | null; who: string; due: string; task: boolean; made?: number };
 export type Director = { user: number | null; name: string; role: string; present: boolean };
 export type Decision = { title: string; text: string; yes: string; no: string; none: string; other: string; /** The chairperson decides when both sides are equal */ tie: "" | "yes" | "no" };
+/** A letter, a paper with a big title and lines under it, or the same in landscape */
+export type Look = "" | "title" | "wide";
+/** One line under the title. `day`: the date of the paper. */
+export type Fact = { label: string; value: string; day: boolean };
 export type Body = {
   /** Headings on the paper in Nepali */ np: boolean;
-  to: string; subject: string; close: string;
+  to: string; subject: string; close: string; look: Look; facts: Fact[];
   start: string; finish: string; place: string; lead: string; writer: string; came: string; away: string; next: string; topics: Topic[]; todo: Todo[];
   no: string; chair: string; notice: string; directors: Director[]; last: { decided: string; since: string }[]; decisions: Decision[];
   signers: Signer[];
 };
-export const emptyBody: Body = { np: false, to: "", subject: "", close: "", start: "", finish: "", place: "", lead: "", writer: "", came: "", away: "", next: "", topics: [], todo: [], no: "", chair: "", notice: "", directors: [], last: [], decisions: [], signers: [] };
+export const emptyBody: Body = { np: false, to: "", subject: "", close: "", look: "", facts: [], start: "", finish: "", place: "", lead: "", writer: "", came: "", away: "", next: "", topics: [], todo: [], no: "", chair: "", notice: "", directors: [], last: [], decisions: [], signers: [] };
 export type DocInput = { day: string; style: DateStyle; title: string; client: number | null; department: number | null; html: string; body: Body; /** When this screen last saw it saved, so nobody writes over someone else */ seen: number };
 
 export const kindNames: Record<Kind, { one: string; many: string; href: string; type: string }> = {
@@ -23,6 +27,11 @@ export const kindNames: Record<Kind, { one: string; many: string; href: string; 
   minutes: { one: "minutes", many: "Minutes", href: "/office/minutes", type: "MIN" },
   board: { one: "board paper", many: "Board meetings", href: "/office/board", type: "BRD" },
 };
+
+/** Two in a row, and three in the last row when their number is odd */
+export const factRows = (facts: Fact[]) => { const rows: Fact[][] = []; const pairs = facts.length % 2 && facts.length > 1 ? facts.length - 3 : facts.length; for (let i = 0; i < pairs; i += 2) rows.push(facts.slice(i, i + 2)); if (pairs < facts.length) rows.push(facts.slice(pairs)); return rows; };
+/** What still has to be written, like [amount] */
+export const openParts = (d: { html: string; body: Body }) => [...new Set([d.html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " "), ...d.body.facts.map((f) => f.value), d.body.to, d.body.subject, ...d.body.signers.flatMap((s) => [s.name, s.role])].flatMap((t) => t.match(/\[[^\[\]\n]{1,60}\]/g) ?? []))];
 
 /** More than half has to come. 51 percent, as the Companies Act says for a board. */
 export const enough = (directors: Director[]) => { const all = directors.filter((d) => d.name.trim()), here = all.filter((d) => d.present); const share = all.length ? Math.round((here.length / all.length) * 100) : 0; return { all: all.length, here: here.length, share, ok: all.length > 0 && here.length / all.length >= 0.51 }; };

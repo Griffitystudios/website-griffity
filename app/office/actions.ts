@@ -442,7 +442,7 @@ export async function stopReference(id: number, reason: string) {
 
 // Minutes can be written by anyone who was in the meeting, so docs.ts decides who may do what.
 export async function startLetter(input: { template: string; day: string; values: Record<string, unknown> }) {
-  return safely(async () => makeLetter(await mustBeAllowed("letters"), input));
+  return safely(async () => makeLetter(await mustBeAllowed(null), input));
 }
 export async function startPaper(kind: Kind, event: number | null) {
   return safely(async () => { const user = await mustBeAllowed(null); return kind === "board" ? newBoard(user) : newMinutes(user, event === null ? null : Number(event)); });

@@ -55,7 +55,7 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 
 ## Letters, minutes and board meetings
 
-- **Letters and contracts**: a blank letter, or one of the ready texts. **Minutes**: open a meeting in the calendar and press "Write minutes", or start with an empty one. **Board meetings**: only for people with that permission (owners have it). They never show in a client portal.
+- **Letters and contracts**: a blank letter, or one of the ready papers. **Minutes**: open a meeting in the calendar and press "Write minutes", or start with an empty one. **Board meetings**: only for people with that permission (owners have it). They never show in a client portal.
 - A draft saves by itself. **Finish** gives it a reference number and a QR code and locks it. **Correct it** makes a new version with the same number and a new code; the old code then says that there is a newer version.
 - Two people cannot write over each other: the second one is told to reload.
 - The editor: titles, sizes, colours, highlight, lists, checklists, tables, pictures (10 MB each), links, new page. Everything is also in the PDF. Text from Word, websites or WhatsApp loses its fonts and colours, but keeps bold and lists.
@@ -85,11 +85,14 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 
 ## Letters and contracts
 
-- Four kinds: offer letter, experience letter, employment contract, and a general letter. The wording is in `lib/office/letter-templates.ts`. It is plain text: have an HR person or lawyer check the contract before it is used for real staff.
-- Each letter takes its number from the reference register (types OFF, EXP, CON, LET), so it appears under Reference numbers too.
-- Letters are not edited after they are made. A letter can be cancelled with a reason; the number stays in the register.
-- Permission: Roles → Letters and contracts. Level 1 makes letters for their own department, level 2 sees every department, level 3 can cancel any letter.
-- Salaries are not written into letters.
+- "New paper" starts with a blank letter or one of eleven ready papers: offer letter, employment contract, experience letter, salary certificate, promotion and new pay, warning letter, relieving letter, internship certificate, confidentiality agreement, client agreement, project handover. They are drawn after "Company documents" in Figma.
+- What stays empty in the form stays in [brackets] in the paper. "Finish" lists what is still in brackets.
+- Everything can be changed: the big title, the lines under it, the text, the signatures and the look (letter, big title, or certificate in landscape).
+- The first wording is in `lib/office/letter-templates.ts`. **Have a lawyer check the contract, the warning, the confidentiality agreement and the client agreement, and the accountant the salary certificate, before the first real one.**
+- **Who sees what**: offers, contracts, salary certificates, promotions and warnings need the permission "Contracts, pay and warnings" (owners and HR have it; change it under Roles). The person who has to sign sees the paper once it is finished. The register shows only the kind and the number, not the name. Emails with these papers are hidden from people who may see everyone's shared emails.
+- The other papers follow "Letters and contracts": level 1 for their own department, level 2 every department.
+- A name that is the same as someone who works here can sign in the office. Everyone else signs on paper.
+- Kinds in the numbers: OFF, CON, EXP, SAL, PRO, WAR, REL, INT, NDA, AGR, HAN, LET.
 
 ## Sending invoices and receipts
 

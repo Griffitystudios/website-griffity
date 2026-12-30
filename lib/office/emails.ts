@@ -8,6 +8,7 @@ import { levelOf, type User } from "@/lib/admin/auth";
 import { Problem } from "@/lib/cms/clean";
 import { log, privateDir } from "@/lib/cms/db";
 import { all, one, run, together } from "./db";
+import { privateTypes } from "./letter-templates";
 import { fileFor } from "./downloads";
 import { isEmail, post, automaticSender, recipients, senderFor, sendersFor, signOf, withTest } from "./mailer";
 import { signatureHtml } from "./signature";
@@ -94,7 +95,7 @@ export function confirmCopy(user: User, code: string) {
 
 // ----- Reading -----
 
-const seen = (user: User) => (levelOf(user, "email") >= 2 ? "(e.by_id = ? OR (e.shared = 1 AND e.state <> 'draft'))" : "e.by_id = ?");
+const seen = (user: User) => (levelOf(user, "email") >= 2 ? `(e.by_id = ? OR (e.shared = 1 AND e.state <> 'draft'${levelOf(user, "staffpapers") >= 1 ? "" : ` AND NOT EXISTS (SELECT 1 FROM docs p WHERE p.id = e.doc_id AND p.kind = 'letter' AND p.type IN (${privateTypes.map((t) => `'${t}'`).join(", ")}))`}))` : "e.by_id = ?");
 const files = (id: number) => all<{ id: number; name: string; size: number; inside: number; file_id: string | null }>("SELECT id, name, size, inside, file_id FROM email_files WHERE email_id = ? ORDER BY id", id);
 function row(user: User, id: number) {
   return levelOf(user, "email") >= 1 ? one<Row>(`SELECT * FROM emails e WHERE e.id = ? AND ${seen(user)}`, id, user.id) : undefined;

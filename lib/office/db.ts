@@ -2,7 +2,7 @@ import "server-only";
 import { addColumn, openDb } from "@/lib/cms/db";
 import { newCode } from "./code";
 import { emptyBody } from "./doc-words";
-import { letterFrom } from "./letter-templates";
+import { letterFrom } from "./old-letters";
 
 /** Company records. A separate file from the website, so the two never mix. */
 export const { db, all, one, run, together } = openDb("office.db", (open) => {
@@ -184,4 +184,5 @@ PRAGMA user_version = 2;`);
     }
     open.exec("PRAGMA user_version = 6;");
   }
+  if (user_version < 7) open.exec("INSERT OR IGNORE INTO reference_types (code, name) VALUES ('SAL', 'Salary certificate'), ('PRO', 'Promotion or new pay'), ('WAR', 'Warning letter'), ('REL', 'Relieving letter'), ('NDA', 'Confidentiality agreement'), ('AGR', 'Client agreement'), ('HAN', 'Project handover'), ('INT', 'Internship certificate'); PRAGMA user_version = 7;");
 });

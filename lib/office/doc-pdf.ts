@@ -6,7 +6,7 @@ import PDFDocument from "pdfkit";
 import sharp from "sharp";
 import { getAwards } from "@/lib/content";
 import { dateLine, npDigits, type DateStyle } from "@/lib/nepali";
-import { enough, plainText, result, words, type Body, type Kind } from "./doc-words";
+import { enough, factRows, plainText, result, words, type Body, type Kind } from "./doc-words";
 import { addFonts, dir, drawAwards, drawCode, ink, laurel, script } from "./pdf";
 import { getSetting } from "./settings";
 
@@ -17,7 +17,7 @@ type Signature = { user: number; day: string; picture: Buffer; width: number; he
 export type DocPaper = { kind: Kind; title: string; day: string; style: DateStyle; html: string; body: Body; number: string; version: number; /** Behind the QR code. Empty for a draft. */ link: string; cancelled: string | null; signs: Signature[]; /** Where a picture in the text is kept */ file: (src: string) => string | null; /** Only the letterhead */ blank?: boolean };
 
 const soft = "#5b6b74", brown = "#8a5e10", hair = "#cfd6da", gold = "#dba039", red = "#c62828";
-const W = 595.28, H = 841.89, M = 56, full = 483, right = M + full, bottom = 726;
+const M = 56;
 
 // ----- Text with styles -----
 
@@ -60,11 +60,14 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
   const when = (day: string, withDay = false) => (day ? dateLine(day, withDay ? d.style : (d.style.split("+")[0] as DateStyle)) : "");
   /** Both calendars, one under the other */
   const broken = (date: string) => date.replace(/ \((?=[^(]*\)$)/, "\n(");
-  const doc = new PDFDocument({ size: "A4", margin: 0, bufferPages: true, font: path.join(dir, "poppins-latin-400.ttf"), info: { Title: d.title || paper.name, Author: paper.name } });
+  const land = d.kind === "letter" && b.look === "wide";
+  const doc = new PDFDocument({ size: "A4", layout: land ? "landscape" : "portrait", margin: 0, bufferPages: true, font: path.join(dir, "poppins-latin-400.ttf"), info: { Title: d.title || paper.name, Author: paper.name } });
   addFonts(doc);
   for (const s of ["latin", "latin-ext", "devanagari"]) for (const w of [400, 600]) doc.registerFont(`${s}-${w}-italic`, path.join(dir, `poppins-${s}-${w}-italic.ttf`));
   for (const w of [400, 600]) doc.registerFont(`digits-${w}-italic`, path.join(dir, `mukta-digits-${w}.ttf`));
   const parts: Buffer[] = [];
+  // Papers with a big title, and certificates in landscape
+  const big = d.kind === "letter" && b.look !== "", full = land ? 560 : 483, right = land ? 786 : M + 483, foot = land ? 512 : 744, bottom = foot - 18, base = land ? 11 : 9.5;
   const ready = new Promise<Buffer>((ok, fail) => { doc.on("data", (c: Buffer) => parts.push(c)); doc.on("end", () => ok(Buffer.concat(parts))); doc.on("error", fail); });
   const images = await pictures([d.html, ...b.topics.flatMap((x) => [x.talk, x.decided]), ...b.decisions.map((x) => x.text)], d.file);
 
@@ -166,18 +169,21 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
         for (const i of out.slice(from)) i.keep = true;
         space(size * 0.45);
       } else if (name === "ul" || name === "ol") {
-        const tasks = n.attribs?.["data-type"] === "taskList", by = name === "ol" ? size * 2.1 : size * 1.7;
+        const tasks = n.attribs?.["data-type"] === "taskList", by = name === "ol" ? size * (big ? 3.3 : 2.1) : size * 1.7;
         let count = Number(n.attribs?.start) || 1;
         for (const li of (n.children ?? []).filter((c) => c.name === "li")) {
           const inner = shiftAll(blocks(li.children, w - by, size), by);
           if (!inner.length) inner.push({ h: size * 1.65, draw: () => {} });
+          // The name of a clause never stays alone at the end of a page, and its number is as heavy as the name
+          const named = name === "ol" && li.children?.[0]?.name === "p" && li.children[0].children?.[0]?.name === "strong";
+          if (named && inner.length > 1) inner[0].keep = true;
           const mark = name === "ol" ? `${num(count++)}.` : "•", first = inner[0], draw = first.draw, ticked = li.attribs?.["data-checked"] === "true";
           first.draw = (x, y) => {
             if (tasks) { const s = size * 0.82, top = y + (first.h - s) / 2; doc.roundedRect(x, top, s, s, 1.5).lineWidth(0.8).strokeColor(ticked ? brown : soft).stroke(); if (ticked) doc.moveTo(x + s * 0.22, top + s * 0.52).lineTo(x + s * 0.43, top + s * 0.74).lineTo(x + s * 0.8, top + s * 0.28).lineWidth(1.2).strokeColor(brown).stroke(); }
-            else line(pieces({ text: mark, color: name === "ol" ? ink : brown }, size), by, "left", first.h / size, true, size).draw(x + (name === "ol" ? 0 : size * 0.3), y);
+            else line(pieces({ text: mark, bold: named, color: name === "ol" ? ink : brown }, size), by, "left", first.h / size, true, size).draw(x + (name === "ol" ? 0 : size * 0.3), y);
             draw(x, y);
           };
-          inner.at(-1)!.gap = size * 0.3;
+          inner.at(-1)!.gap = size * (named ? 0.95 : 0.3);
           out.push(...inner);
         }
         space(size * 0.7);
@@ -185,7 +191,7 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
         const inner = blocks(n.children, w - 16, size), last = inner.at(-1);
         if (last) last.gap = 0;
         out.push(...shiftAll(inner, 16, (x, y, h) => doc.rect(x, y, 2, h).fill(gold))); space(size * 0.9);
-      } else if (name === "hr") { space(size * 0.8); out.push({ h: 1, draw: (x, y) => doc.moveTo(x, y).lineTo(x + w, y).lineWidth(0.75).strokeColor(hair).stroke() }); space(size * 1.2); }
+      } else if (name === "hr") { space(size * 0.8); out.push({ h: 1, draw: (x, y) => doc.moveTo(x, y).lineTo(x + w, y).lineWidth(land ? 1 : 0.75).strokeColor(land ? ink : hair).stroke() }); space(size * 1.2); }
       else if (name === "div") { if (n.attribs?.["data-type"] === "page-break") out.push({ h: 0, draw: () => {}, brk: true }); else out.push(...blocks(n.children, w, size)); }
       else if (name === "img") {
         const p = images.get(n.attribs?.src ?? "");
@@ -217,14 +223,14 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
   const tall = (items: Item[]) => items.reduce((s, i, n) => s + (i.brk ? 0 : i.h + (n < items.length - 1 ? (i.gap ?? 0) : 0)), 0);
   type Cell = { items: Item[]; x: number; w: number; back?: string };
   /** A row of columns. Too tall for the page: it goes on on the next one. */
-  const rowOf = (cells: Cell[], o: { pad: number; least?: number; rule?: [string, number]; grid?: number }): Item => {
+  const rowOf = (cells: Cell[], o: { pad: number; least?: number; rule?: [string, number]; /** How long the line is */ long?: number; grid?: number }): Item => {
     const h = Math.max(o.least ?? 0, ...cells.map((c) => tall(c.items) + o.pad * 2));
     return {
       h,
       draw: (x, y) => {
         for (const c of cells) { if (c.back) doc.rect(x + c.x - (o.grid ?? 0), y, c.w + (o.grid ?? 0) * 2, h).fill(c.back); }
         if (o.grid !== undefined) for (const c of cells) doc.rect(x + c.x - o.grid, y, c.w + o.grid * 2, h).lineWidth(0.6).strokeColor(hair).stroke();
-        if (o.rule) doc.moveTo(x, y).lineTo(x + full, y).lineWidth(o.rule[1]).strokeColor(o.rule[0]).stroke();
+        if (o.rule) doc.moveTo(x, y).lineTo(x + (o.long ?? full), y).lineWidth(o.rule[1]).strokeColor(o.rule[0]).stroke();
         for (const c of cells) stack(c.items, x + c.x, y + o.pad);
       },
       cut: (space) => {
@@ -247,7 +253,9 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
     for (const g of grid) (g.cell.attribs?.colwidth ?? "").split(",").map(Number).forEach((v, i) => { if (v > 0 && g.col + i < columns) wish[g.col + i] = v; });
     const known = wish.filter(Boolean), usual = known.length ? known.reduce((a, c) => a + c, 0) / known.length : 1, sum = wish.reduce((s, v) => s + (v || usual), 0);
     const ws = wish.map((v) => ((v || usual) / sum) * w), xs = ws.map((_, i) => ws.slice(0, i).reduce((s, v) => s + v, 0));
-    const pad = 5, small = Math.min(size, 9.5), made = grid.map((g) => ({ ...g, x: xs[g.col], w: ws.slice(g.col, g.col + g.cols).reduce((s, v) => s + v, 0), back: hex(styleOf(g.cell)["background-color"]) ?? (g.cell.name === "th" ? "#f3f5f7" : undefined), items: (() => { const list = g.cell.name === "th" ? bold(g.cell.children) : g.cell.children; const items = blocks(list, ws.slice(g.col, g.col + g.cols).reduce((s, v) => s + v, 0) - pad * 2, small); const l = items.at(-1); if (l) l.gap = 0; return items; })() }));
+    const pad = 5, small = Math.min(size, 9.5);
+    if (big && made0(grid)) return open(grid, trs.length, xs, ws, small);
+    const made = grid.map((g) => ({ ...g, x: xs[g.col], w: ws.slice(g.col, g.col + g.cols).reduce((s, v) => s + v, 0), back: hex(styleOf(g.cell)["background-color"]) ?? (g.cell.name === "th" ? "#f3f5f7" : undefined), items: (() => { const list = g.cell.name === "th" ? bold(g.cell.children) : g.cell.children; const items = blocks(list, ws.slice(g.col, g.col + g.cols).reduce((s, v) => s + v, 0) - pad * 2, small); const l = items.at(-1); if (l) l.gap = 0; return items; })() }));
     if (made.every((m) => m.rows === 1)) return trs.map((_, r) => rowOf(made.filter((m) => m.row === r).map((m) => ({ items: m.items, x: m.x + pad, w: m.w - pad * 2, back: m.back })), { pad, least: small * 1.65 + pad * 2, grid: pad }));
     // Joined rows are drawn together, as one piece
     const hs = trs.map((_, r) => Math.max(small * 1.65 + pad * 2, ...made.filter((m) => m.row === r && m.rows === 1).map((m) => tall(m.items) + pad * 2)));
@@ -256,6 +264,25 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
     trs.forEach((_, r) => { if (r > end) { groups.push([]); end = r; } groups.at(-1)!.push(r); for (const m of made) if (m.row === r) end = Math.max(end, r + m.rows - 1); });
     return groups.map((rows): Item => ({ h: rows.reduce((s, r) => s + hs[r], 0), draw: (x, y) => { for (const m of made.filter((c) => rows.includes(c.row))) { const top = y + rows.filter((r) => r < m.row).reduce((s, r) => s + hs[r], 0), h = hs.slice(m.row, m.row + m.rows).reduce((s, v) => s + v, 0); if (m.back) doc.rect(x + m.x, top, m.w, h).fill(m.back); doc.rect(x + m.x, top, m.w, h).lineWidth(0.6).strokeColor(hair).stroke(); stack(m.items, x + m.x + pad, top + pad); } } }));
   }
+  /** On papers with a big title: only lines between the rows, and small brown names above them, as in Figma */
+  type Place = { cell: Node; col: number; row: number; cols: number; rows: number };
+  const made0 = (grid: Place[]) => grid.every((g) => g.rows === 1);
+  function open(grid: Place[], rows: number, xs: number[], ws: number[], size: number): Item[] {
+    const said = (n: Node): string => (n.type === "text" ? (n.data ?? "") : (n.children ?? []).map(said).join(" ")), heavy = (n: Node): boolean => n.name === "strong" || Boolean(n.children?.length === 1 && heavy(n.children[0]));
+    const isHead = (r: number) => grid.some((g) => g.row === r) && grid.filter((g) => g.row === r).every((g) => g.cell.name === "th");
+    return Array.from({ length: rows }, (_, r) => {
+      const own = grid.filter((g) => g.row === r), head = isHead(r), first = r === 0 || isHead(r - 1), total = own.length > 1 && heavy(own[0].cell);
+      const cells = own.map((g) => {
+        const last = g.col + g.cols === xs.length, w = ws.slice(g.col, g.col + g.cols).reduce((s, v) => s + v, 0) - (last ? 0 : 10), p = g.cell.children?.find((c) => c.name === "p");
+        const items = head ? plain(said(g.cell).trim().toUpperCase(), w, 7, { bold: true, color: brown }, { high: 1.5, side: (p && (styleOf(p)["text-align"] as Side)) || "left" }) : blocks(g.cell.children, w, size);
+        const l = items.at(-1); if (l) l.gap = 0;
+        return { items, x: xs[g.col], w, back: hex(styleOf(g.cell)["background-color"]) };
+      });
+      const row = rowOf(cells, head ? { pad: 0 } : { pad: 7, least: size * 1.65 + 14, rule: first || total ? [ink, 1] : [hair, 0.75], long: xs.at(-1)! + ws.at(-1)! });
+      if (head) { row.gap = 5; row.keep = true; }
+      return row;
+    });
+  }
   const bold = (nodes: Node[] = []): Node[] => nodes.map((n) => (n.type === "text" ? { type: "tag", name: "strong", children: [n] } : { ...n, children: bold(n.children) }));
   const rich = (html: string, w: number, size: number) => blocks(parseDocument(html).children as unknown as Node[], w, size);
 
@@ -263,7 +290,7 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
   let y = 112;
   function sheet() {
     if (head.mark) {
-      doc.save().translate(212, 152).scale(830 / 75).fillColor(ink).fillOpacity(0.045);
+      doc.save().translate(land ? 421 : 212, land ? 106 : 152).scale(830 / 75).fillColor(ink).fillOpacity(0.045);
       for (const p of G) doc.path(p).fill("even-odd");
       doc.restore().fillOpacity(1);
     }
@@ -310,7 +337,27 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
   sheet();
   if (!d.blank) {
     if (d.cancelled) put(plain(`${b.np ? "रद्द" : "Cancelled"}: ${d.cancelled}`, full, 9.5, { mid: true, color: red }).map((i) => ({ ...i, gap: 4 })));
-    if (d.kind === "letter") {
+    if (big) {
+      if (land && y < 113) y = 136;
+      // On one line if it can be
+      let size = b.np ? 32 : 40; while (size > 26 && pieces({ text: b.subject, heavy: true }, size).reduce((s, p) => s + p.w, 0) > full) size--;
+      if (b.subject) put(title(b.subject, size, land ? 20 : 14));
+      const rows = factRows(b.facts), tall = b.facts.some((f) => f.value.includes("\n"));
+      put(rows.map((r, n) => {
+        const gap = 16, room = full - gap * (r.length - 1), shares = r.length === 2 && !tall ? [1.4, 1] : r.map(() => 1), sum = shares.reduce((a, c) => a + c, 0);
+        let x = 0;
+        const row = rowOf(r.map((f, i) => { const w = (room * shares[i]) / sum, c = { x, w, items: [...label(f.label, w), ...plain(f.day ? broken(when(d.day, true)) : (/[a-z]/i.test(f.value) ? f.value : num(f.value)) || "–", w, 9.5, { mid: true }, { high: 1.6 })] }; x += w + gap; return c; }), { pad: 8.5, rule: n ? [hair, 0.75] : [ink, 1] });
+        row.gap = n === rows.length - 1 ? 10 : 0;
+        return row;
+      }));
+      // The last lines go with the signatures, so nobody signs a page without text
+      const text = rich(d.html.replace(/(<p[^>]*>(\s|&nbsp;|<br[^>]*>)*<\/p>\s*)+$/, ""), full, base), rest = text.at(-1); if (rest) rest.gap = 0;
+      let from = Math.max(0, text.length - 4); while (from > 0 && text[from - 1].keep) from--;
+      const end = text.slice(from), pairs = Math.ceil(b.signers.length / 2);
+      put(text.slice(0, from));
+      if (pairs && y > 113 && y + end.reduce((s, i) => s + i.h + (i.gap ?? 0), 0) + (b.close ? 24 : 0) + 34 + 88 * (pairs - 1) > bottom - 34) page();
+      put(end);
+    } else if (d.kind === "letter") {
       y = Math.max(y, 126);
       const no = d.number && `${t.ref}: ${d.number}`;
       const half = rowOf([{ items: plain(when(d.day, true), no ? 290 : full, 9, { mid: true }), x: 0, w: 290 }, { items: no ? plain(no, 183, 9, { color: soft }, { side: "right" }) : [], x: 300, w: 183 }], { pad: 0 }); half.gap = 22;
@@ -361,6 +408,7 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
       put(rows);
       return;
     }
+    if (big) return ending();
     if (d.kind === "letter" && b.close) { y += 10; put(plain(b.close, full, 9.5)); }
     if (!b.signers.length) return;
     const w = b.signers.length === 1 ? 190 : (full - 30) / 2;
@@ -379,26 +427,52 @@ export async function docPdf(d: DocPaper): Promise<Buffer> {
     }
   }
 
+  /** Two names in a row, at the bottom of the page when there is room */
+  function ending() {
+    if (b.close) { y += 6; put(plain(b.close, full, base)); }
+    const rows: (typeof b.signers)[] = []; for (let i = 0; i < b.signers.length; i += 2) rows.push(b.signers.slice(i, i + 2));
+    if (!rows.length) return;
+    const w = (full - 30) / 2, above = 42, below = 46, step = above + below, last = bottom - 34;
+    // All of them on one page
+    const start = last - step * (rows.length - 1);
+    if (y + 33 > start && y > 113 && start > 150) page();
+    y = Math.max(y > 113 ? y - 9 : y, start - above);
+    for (const row of rows) {
+      if (y + above > last + 1) page();
+      y += above;
+      row.forEach((p, n) => {
+        const x = M + n * (w + 30), s = p.user === null ? undefined : d.signs.find((q) => q.user === p.user);
+        if (s) { const k = Math.min(130 / s.width, 38 / s.height); doc.image(s.picture, x, y - s.height * k + 3, { width: s.width * k, height: s.height * k }); }
+        doc.moveTo(x, y).lineTo(x + w, y).lineWidth(0.75).strokeColor(ink).stroke();
+        let at = y + 5;
+        // Signed here: the day goes after “Date:”, or on the same line
+        const role = s ? `${p.role.replace(/[.,।\s]*(Date|मिति):?\s*$/i, "")}${p.role ? ", " : ""}${when(s.day)}` : p.role;
+        for (const item of [...(p.name ? plain(p.name, w, 9.5, { mid: true }, { high: 1.5 }) : []), ...(role ? plain(role, w, 8.5, { color: soft }, { high: 1.5 }) : [])]) { item.draw(x, at); at += item.h; }
+      });
+      y += below;
+    }
+  }
+
   // ----- At the bottom of every page, when their number is known -----
   const { count } = doc.bufferedPageRange();
   const [street, ...city] = paper.address.split(/,\s*(?=[^,]*,[^,]*$)/), phones = paper.phones.split(",").map((p) => p.trim()).filter(Boolean);
   for (let i = 0; i < count; i++) {
     doc.switchToPage(i);
-    doc.rect(M, 744, 28, 2).fill(gold);
+    doc.rect(M, foot, 28, 2).fill(gold);
     let x = M;
     for (const col of [[street, city.join(", ")], phones.slice(0, 2), [paper.email, paper.website]]) {
       const rows = col.filter(Boolean).map((v) => pieces({ text: v, color: soft }, 8));
-      rows.forEach((r, n) => line(r, 200, "left", 1.55, true, 8).draw(x, 758 + n * 12.5));
+      rows.forEach((r, n) => line(r, 200, "left", 1.55, true, 8).draw(x, foot + 14 + n * 12.5));
       x += Math.max(0, ...rows.map((r) => r.reduce((s, p) => s + p.w, 0))) + 22;
     }
     if (d.blank) continue;
     const size = 48, edge = d.link ? right - size - 8 : right, w = Math.max(70, edge - x + 12);
     // White around it, because the big g would make it harder to scan
-    if (d.link) { doc.rect(right - size - 5, 739, size + 10, size + 10).fill("#fff"); drawCode(doc, d.link, right - size, 744, size); }
+    if (d.link) { doc.rect(right - size - 5, foot - 5, size + 10, size + 10).fill("#fff"); drawCode(doc, d.link, right - size, foot, size); }
     const says = [d.link ? `${d.number}${d.version > 1 ? `\n${t.version} ${num(d.version)}` : ""}` : t.draft, ...(count > 1 ? [`${t.page} ${num(i + 1)} ${t.of} ${num(count)}`] : [])];
     let fit = 7; while (fit > 4.5 && Math.max(...says.flatMap((s) => s.split("\n")).map((s) => pieces({ text: s }, fit).reduce((a, p) => a + p.w, 0))) > w) fit -= 0.25;
     const rows = says.flatMap((s) => plain(s, w + 1, fit, { color: d.link ? soft : red }, { side: "right", high: 1.55 }));
-    let at = 744 + size - rows.reduce((s, r) => s + r.h, 0);
+    let at = foot + size - rows.reduce((s, r) => s + r.h, 0);
     for (const r of rows) { r.draw(edge - w - 1, at); at += r.h; }
   }
   doc.end();

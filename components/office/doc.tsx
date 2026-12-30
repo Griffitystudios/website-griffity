@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelPaper, deletePaper, emailPaper, finishPaper, newPaperVersion, savePaperDraft, sharePaper, signPaperDoc, unsignPaperDoc } from "@/app/office/actions";
 import { box, call, danger, Dialog, gold, input, Message, pageTitle, plain } from "@/components/admin/ui";
-import { enough, kindNames, result, type Body, type Decision, type Director, type DocInput, type Signer, type Todo, type Topic } from "@/lib/office/doc-words";
+import { enough, kindNames, openParts, result, type Body, type Fact, type Look, type Decision, type Director, type DocInput, type Signer, type Todo, type Topic } from "@/lib/office/doc-words";
 import type { Doc, DocTools } from "@/lib/office/docs";
 import { dateLine } from "@/lib/nepali";
 import DatePick, { DateLook } from "./date-pick";
@@ -97,7 +97,7 @@ export default function DocScreen({ doc: d, tools: o, me }: { doc: Doc; tools: D
     <div className="mx-auto max-w-[1000px]">
       <p className="mb-3 text-[14px]"><Link href={kind.href} className="text-soft hover:text-label">← {kind.many}</Link></p>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0"><h1 className={`${pageTitle} [overflow-wrap:anywhere]`}>{d.number || (d.kind === "letter" ? "New letter" : d.kind === "minutes" ? "New minutes" : "New board meeting")}</h1>
+        <div className="min-w-0"><h1 className={`${pageTitle} [overflow-wrap:anywhere]`}>{d.number || (d.kind === "letter" ? (b.look ? b.subject || "New paper" : "New letter") : d.kind === "minutes" ? "New minutes" : "New board meeting")}</h1>
           <p className="mt-1.5 text-soft">{d.version > 1 && `Version ${d.version} · `}{d.state === "draft" ? `Draft by ${d.by}` : d.title}{d.cancelled !== null && ` · Cancelled: ${d.cancelled}`}</p>
           {d.versions.length > 1 && <p className="mt-1 text-[13px] text-soft">{d.versions.filter((x) => x.id !== d.id).map((x) => <Link key={x.id} href={`${kind.href}/${x.id}`} className={`${link} mr-3`}>Version {x.version}{x.draft && ", draft"}</Link>)}</p>}
         </div>
@@ -133,18 +133,19 @@ export default function DocScreen({ doc: d, tools: o, me }: { doc: Doc; tools: D
       )}
 
       <fieldset disabled={locked} className="grid min-w-0 gap-5">
-        <Part title={d.kind === "letter" ? "The letter" : d.kind === "minutes" ? "The meeting" : "The board meeting"}>
+        <Part title={d.kind === "letter" ? (b.look ? "The paper" : "The letter") : d.kind === "minutes" ? "The meeting" : "The board meeting"}>
           <div className="grid gap-5 md:grid-cols-2">
             {d.kind === "minutes" && <div className="md:col-span-2"><Label text="Meeting"><input value={v.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} placeholder="Weekly team meeting" className={input} /></Label></div>}
             <DatePick label="Date" value={v.day} onChange={(day) => day && set({ day })} disabled={locked} />
             <DateLook value={v.style} onChange={(style) => set({ style })} day={v.day} disabled={locked} />
             {d.kind === "letter" ? <>
-              <Label text="To" help="The first line is the name. Company and address below it."><textarea rows={4} value={b.to} maxLength={600} onChange={(e) => setBody({ to: e.target.value })} className={input} /></Label>
-              <div className="grid content-start gap-5"><Client doc={v} tools={o} onChange={(client) => { const c = o.clients.find((x) => x.id === client); set({ client, ...(c && !b.to.trim() && { body: { ...latest.current.body, to: [c.contact, c.name, c.address].filter(Boolean).join("\n") } }) }); }} /><Label text="Subject"><input value={b.subject} maxLength={200} onChange={(e) => setBody({ subject: e.target.value })} className={input} /></Label></div>
+              <Label text={b.look ? "Who it is for" : "To"} help={b.look ? "For the list and for emails. The name on the paper is in the lines and the text below." : "The first line is the name. Company and address below it."}><textarea rows={b.look ? 2 : 4} value={b.to} maxLength={600} onChange={(e) => setBody({ to: e.target.value })} className={input} /></Label>
+              <div className="grid content-start gap-5"><Client doc={v} tools={o} onChange={(client) => { const c = o.clients.find((x) => x.id === client); set({ client, ...(c && !b.to.trim() && { body: { ...latest.current.body, to: [c.contact, c.name, c.address].filter(Boolean).join("\n") } }) }); }} /><Label text={b.look ? "Big title" : "Subject"}><input value={b.subject} maxLength={200} onChange={(e) => setBody({ subject: e.target.value })} className={input} /></Label></div>
             </> : <>
               <div className="grid grid-cols-2 gap-4"><Label text={d.kind === "board" ? "Started at" : "From"}><input type="time" value={b.start} onChange={(e) => setBody({ start: e.target.value })} className={input} /></Label><Label text={d.kind === "board" ? "Ended at" : "Until"}><input type="time" value={b.finish} onChange={(e) => setBody({ finish: e.target.value })} className={input} /></Label></div>
               <Label text="Place"><input value={b.place} maxLength={300} onChange={(e) => setBody({ place: e.target.value })} className={input} /></Label>
             </>}
+            {d.kind === "letter" && <Label text="Look of the paper"><select value={b.look} onChange={(e) => setBody({ look: e.target.value as Look })} className={input}><option value="">Letter</option><option value="title">Big title with lines under it</option><option value="wide">Certificate, landscape</option></select></Label>}
             {d.kind === "minutes" && <>
               <Client doc={v} tools={o} onChange={(client) => set({ client })} />
               <div className="grid grid-cols-2 gap-4"><Label text="Led by"><input value={b.lead} maxLength={160} onChange={(e) => setBody({ lead: e.target.value })} className={input} /></Label><Label text="Written by"><input value={b.writer} maxLength={160} onChange={(e) => setBody({ writer: e.target.value })} className={input} /></Label></div>
@@ -161,7 +162,8 @@ export default function DocScreen({ doc: d, tools: o, me }: { doc: Doc; tools: D
           </div>
         </Part>
 
-        {d.kind === "letter" && editor(v.html, (html) => set({ html }), "Letter")}
+        {d.kind === "letter" && b.look && <Facts list={b.facts} set={(facts) => setBody({ facts })} day={dateLine(v.day, v.style)} locked={locked} />}
+        {d.kind === "letter" && editor(v.html, (html) => set({ html }), b.look ? "Text of the paper" : "Letter")}
         {d.kind === "minutes" && <Topics list={b.topics} set={(topics) => setBody({ topics })} editor={editor} locked={locked} />}
         {d.kind === "minutes" && <Todos list={b.todo} set={(todo) => setBody({ todo })} people={o.people} locked={locked} project={o.project} />}
         {d.kind === "board" && <Directors list={b.directors} set={(directors) => setBody({ directors })} people={o.people} locked={locked} />}
@@ -173,7 +175,7 @@ export default function DocScreen({ doc: d, tools: o, me }: { doc: Doc; tools: D
         {d.kind !== "letter" && (!locked || v.html) && <Part title="Anything else (optional)">{editor(v.html, (html) => set({ html }), "Anything else", true)}</Part>}
         {d.kind !== "board" && <Part title={d.kind === "letter" ? "Ending and signatures" : "Next meeting and signatures"} about="A person from the office can sign with a button after you finish. Everyone else signs on paper.">
           <div className="grid gap-4">
-            {d.kind === "letter" ? <Label text="Closing words"><input value={b.close} maxLength={120} onChange={(e) => setBody({ close: e.target.value })} className={input} /></Label> : <Label text="Next meeting (optional)"><input value={b.next} maxLength={200} onChange={(e) => setBody({ next: e.target.value })} placeholder="11 January 2027, 10:30" className={input} /></Label>}
+            {d.kind === "letter" ? <Label text={b.look ? "Closing words (optional)" : "Closing words"}><input value={b.close} maxLength={120} onChange={(e) => setBody({ close: e.target.value })} className={input} /></Label> : <Label text="Next meeting (optional)"><input value={b.next} maxLength={200} onChange={(e) => setBody({ next: e.target.value })} placeholder="11 January 2027, 10:30" className={input} /></Label>}
             {b.signers.map((s, i) => <div key={i} className="grid items-center gap-2 sm:grid-cols-[1fr_1fr_auto]"><Who label={`Signature ${i + 1}`} user={s.user} name={s.name} people={o.people} locked={locked} onChange={(user, name) => setBody({ signers: change<Signer>(latest.current.body.signers, i, { user, name }) })} /><input aria-label={`Role ${i + 1}`} value={s.role} maxLength={120} placeholder="Role" onChange={(e) => setBody({ signers: change<Signer>(b.signers, i, { role: e.target.value }) })} className={small} />{!locked && <button type="button" onClick={() => setBody({ signers: without(b.signers, i) })} className={drop}>Remove</button>}</div>)}
             {!locked && b.signers.length < 12 && <button type="button" onClick={() => setBody({ signers: [...b.signers, { user: null, name: "", role: "" }] })} className={`${plain} justify-self-start`}>Add a signature</button>}
           </div>
@@ -188,6 +190,7 @@ export default function DocScreen({ doc: d, tools: o, me }: { doc: Doc; tools: D
       {window === "finish" && <Dialog title="Finish" onClose={() => setWindow(null)}>
         <div className="space-y-5">
           <p>{d.version > 1 ? "It keeps its number and gets a new QR code. The old code will say that there is a newer version." : "It gets its reference number and a QR code."} After this it cannot be changed. To correct something, you make a new version.</p>
+          {openParts(v).length > 0 && <Message bad text={`Still to write: ${openParts(v).slice(0, 12).join(", ")}${openParts(v).length > 12 ? " and more" : ""}. It would be on the paper like this.`} />}
           {d.kind === "board" && !enough(b.directors).ok && <Message bad text={`Only ${enough(b.directors).share}% of the directors were present. Usually at least 51% are needed. Ask your lawyer before you use these decisions.`} />}
           {b.todo.some((t) => t.task && !t.made) && <p className="text-[14px] text-soft">{b.todo.filter((t) => t.task && !t.made).length === 1 ? "One to-do becomes a task." : `${b.todo.filter((t) => t.task && !t.made).length} to-dos become tasks.`}</p>}
           {mine && (o.signature ? <Tick text="Add my signature" checked={sign} onChange={setSign} /> : <p className="text-[14px] text-soft">To sign it, first add your signature under <Link href="/office/account" className={link}>My account</Link>.</p>)}
@@ -220,6 +223,21 @@ function useKeys(length: number) {
   return { keys, add: () => setKeys((k) => [...k, next.current++]), remove: (i: number) => setKeys((k) => without(k, i)), swap: (i: number) => setKeys((k) => swapped(k, i)) };
 }
 const swapped = <T,>(list: T[], i: number) => { const c = [...list]; [c[i - 1], c[i]] = [c[i], c[i - 1]]; return c; };
+
+/** The lines under the big title */
+function Facts({ list, set, day, locked }: { list: Fact[]; set: (list: Fact[]) => void; day: string; locked: boolean }) {
+  return (
+    <Part title="Lines under the title" about="Two stand next to each other on the paper.">
+      <div className="grid gap-2.5">{list.map((f, i) => (
+        <div key={i} className="grid items-start gap-2 max-sm:border-b max-sm:border-ink/10 max-sm:pb-2.5 sm:grid-cols-[1fr_1.8fr_auto]">
+          <input aria-label={`Name of line ${i + 1}`} value={f.label} maxLength={60} placeholder="Name" onChange={(e) => set(change(list, i, { label: e.target.value }))} className={small} />
+          {f.day ? <p className="px-1 py-2 text-[14.5px] text-soft">{day}, the date above</p> : <textarea aria-label={`Line ${i + 1}`} rows={f.value.split("\n").length} value={f.value} maxLength={400} placeholder="Text" onChange={(e) => set(change(list, i, { value: e.target.value }))} className={small} />}
+          {!locked && <div className="flex">{i > 0 && <button type="button" aria-label={`Move line ${i + 1} up`} onClick={() => set(swapped(list, i))} className={drop}>Up</button>}<button type="button" aria-label={`Remove line ${i + 1}`} onClick={() => set(without(list, i))} className={drop}>Remove</button></div>}
+        </div>))}</div>
+      {!locked && list.length < 24 && <div className={`flex flex-wrap gap-2.5 ${list.length ? "mt-3" : ""}`}><button type="button" onClick={() => set([...list, { label: "", value: "", day: false }])} className={plain}>Add a line</button>{!list.some((f) => f.day) && <button type="button" onClick={() => set([...list, { label: "Date", value: "", day: true }])} className={plain}>Add the date</button>}</div>}
+    </Part>
+  );
+}
 
 function Topics({ list, set, editor, locked }: { list: Topic[]; set: (list: Topic[]) => void; editor: Edit; locked: boolean }) {
   const { keys, add, remove, swap } = useKeys(list.length);

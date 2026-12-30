@@ -13,9 +13,9 @@ import { getMeeting } from "./calendar";
 import { newCode } from "./code";
 import { all, one, run } from "./db";
 import { docPdf } from "./doc-pdf";
-import { emptyBody, enough, kindNames, plainText, result, type Body, type Decision, type Director, type DocInput, type Kind, type Signer } from "./doc-words";
+import { emptyBody, enough, kindNames, plainText, result, type Body, type Fact, type Decision, type Director, type DocInput, type Kind, type Signer } from "./doc-words";
 import { attach, saveDraft as newEmail } from "./emails";
-import { letterFrom, templateFor } from "./letter-templates";
+import { paperFrom, privateTypes, templateFor, templates, typeName } from "./letter-templates";
 import { notify } from "./notices";
 import { fileName } from "./pdf";
 import { activePeople, getPeople, nameOf } from "./people";
@@ -32,24 +32,29 @@ const select = "SELECT d.*, r.number, r.cancelled FROM docs d LEFT JOIN referenc
 const bodyOf = (r: Row): Body => ({ ...emptyBody, ...JSON.parse(r.body) });
 /** Everyone who should sign: the names under a letter or minutes, or the directors who came */
 export const signersOf = (kind: Kind, b: Body): Signer[] => (kind === "board" ? b.directors.filter((d) => d.present && d.name).map((d) => ({ user: d.user, name: d.name, role: d.role })) : b.signers);
+/** Someone's pay, or a warning */
+const isPrivate = (r: Pick<Row, "kind" | "type">) => r.kind === "letter" && privateTypes.includes(r.type);
 const isSigner = (r: Row, user: User) => signersOf(r.kind, bodyOf(r)).some((s) => s.user === user.id);
 
 // ----- Who may do what -----
 
 const inMeeting = (user: User, r: Row) => r.event_id !== null && Boolean(getMeeting(user, r.event_id)?.mayWrite);
 function mayRead(user: User, r: Row) {
+  // The person it is about sees it when it is finished, not before
+  if (isPrivate(r)) return r.by_id === user.id || levelOf(user, "staffpapers") >= 1 || (r.state === "done" && isSigner(r, user));
   if (r.by_id === user.id || isSigner(r, user)) return true;
   if (r.kind === "board") return levelOf(user, "board") >= 1 || bodyOf(r).directors.some((d) => d.user === user.id);
   const level = levelOf(user, "letters");
   return level >= 2 || (level === 1 && r.department_id !== null && r.department_id === user.department) || (r.kind === "minutes" && inMeeting(user, r));
 }
 function mayWrite(user: User, r: Row) {
+  if (isPrivate(r)) return levelOf(user, "staffpapers") >= 2;
   if (r.kind === "board") return levelOf(user, "board") >= 2;
   return (r.by_id === user.id && (r.kind === "minutes" || levelOf(user, "letters") >= 1)) || levelOf(user, "letters") >= 2 || (r.kind === "minutes" && inMeeting(user, r));
 }
-export const mayMake = (user: User, kind: Kind) => (kind === "board" ? levelOf(user, "board") >= 2 : levelOf(user, "letters") >= 1);
+export const mayMake = (user: User, kind: Kind) => (kind === "board" ? levelOf(user, "board") >= 2 : levelOf(user, "letters") >= 1 || (kind === "letter" && levelOf(user, "staffpapers") >= 2));
 /** The page is there for everyone who can find something on it */
-export const mayOpen = (user: User, kind: Kind) => (kind === "board" ? levelOf(user, "board") >= 1 : levelOf(user, "letters") >= 1 || kind === "minutes");
+export const mayOpen = (user: User, kind: Kind) => (kind === "board" ? levelOf(user, "board") >= 1 : levelOf(user, "letters") >= 1 || kind === "minutes" || levelOf(user, "staffpapers") >= 1);
 
 const find = (user: User, id: number) => { const r = one<Row>(`${select} WHERE d.id = ?`, id); return r && mayRead(user, r) ? r : undefined; };
 function open(user: User, id: number) {
@@ -118,7 +123,7 @@ function clean(kind: Kind, input: Partial<Body>, pictures: number[]): Body {
   const person = (id: unknown) => known.find((p) => p.id === Number(id))?.id ?? null;
   const base: Body = { ...emptyBody, np: input.np === true };
   const signers = () => list<Signer>(input.signers, 12, "Signatures").map((s) => ({ user: person(s?.user), name: line(s?.name, "Name", 120), role: line(s?.role, "Role", 120) })).filter((s) => s.name || s.role);
-  if (kind === "letter") return { ...base, to: lines(input.to, "To", 600), subject: line(input.subject, "Subject", 200), close: line(input.close, "Closing", 120), signers: signers() };
+  if (kind === "letter") return { ...base, to: lines(input.to, "To", 600), subject: line(input.subject, "Subject", 200), close: line(input.close, "Closing", 120), look: (["title", "wide"] as const).find((l) => l === input.look) ?? "", facts: list<Fact>(input.facts, 24, "Lines under the title").map((f) => ({ label: line(f?.label, "Line", 60), value: f?.day === true ? "" : lines(f?.value, "Line", 400), day: f?.day === true })).filter((f) => f.label || f.value || f.day), signers: signers() };
   const meeting = { ...base, start: clock(input.start), finish: clock(input.finish), place: line(input.place, "Place", 300) };
   if (kind === "minutes") return {
     ...meeting, lead: line(input.lead, "Led by", 160), writer: line(input.writer, "Written by", 160), came: line(input.came, "Who came", 1000), away: line(input.away, "Who could not come", 600), next: line(input.next, "Next meeting", 200), signers: signers(),
@@ -134,7 +139,7 @@ function clean(kind: Kind, input: Partial<Body>, pictures: number[]): Body {
 }
 const picturesOf = (root: number) => all<{ id: number }>("SELECT id FROM doc_files WHERE doc_id = ?", root).map((f) => f.id);
 /** Only minutes have a name of their own. A letter is known by its subject, a board meeting by its number. */
-const titleOf = (kind: Kind, title: string, b: Body, client: string) => (kind === "minutes" ? title : kind === "board" ? `Board meeting ${b.no}`.trim() : b.subject || (b.to ? `Letter for ${b.to.split("\n")[0]}`.slice(0, 200) : client && `Letter for ${client}`));
+const titleOf = (kind: Kind, title: string, b: Body, client: string) => (kind === "minutes" ? title : kind === "board" ? `Board meeting ${b.no}`.trim() : b.look && b.subject && b.to ? `${b.subject.replace(/!$/, "")} for ${b.to.split("\n")[0]}`.slice(0, 200) : b.subject || (b.to ? `Letter for ${b.to.split("\n")[0]}`.slice(0, 200) : client && `Letter for ${client}`));
 
 // ----- Making one -----
 
@@ -148,23 +153,44 @@ function insert(user: User, kind: Kind, type: string, v: { title?: string; day?:
 const lastStyle = (user: User, kind: Kind) => asStyle(one<{ style: string }>("SELECT style FROM docs WHERE kind = ? AND by_id = ? ORDER BY updated_at DESC LIMIT 1", kind, user.id)?.style, "both+day");
 const me = (user: User, role: string): Signer => ({ user: user.id, name: user.name, role });
 
+/** The papers this person may start, with what the form needs */
+export function startsFor(user: User) {
+  const names = getDepartments().filter((d) => d.active).map((d) => d.name), own = getDepartments().find((d) => d.id === user.department && d.active)?.name;
+  return {
+    blank: levelOf(user, "letters") >= 1, people: activePeople().map((p) => p.name), clients: clientsFor(user, null),
+    templates: templates.filter((t) => levelOf(user, privateTypes.includes(t.type) ? "staffpapers" : "letters") >= (privateTypes.includes(t.type) ? 2 : 1)).map(({ key, group, title, about, fields }) => ({ key, group, title, about, fields: fields.map((f) => (f.kind === "department" ? { ...f, options: names, value: own ?? names[0] } : f)) })),
+  };
+}
+export type Starts = ReturnType<typeof startsFor>;
+
 export function newLetter(user: User, input: { template: string; day: string; values: Record<string, unknown> }) {
   if (!mayMake(user, "letter")) throw new Problem("Your role does not allow this.");
-  const forUs = `For ${getSetting("paper").name}`;
-  if (input.template === "blank") return insert(user, "letter", "LET", { body: { close: "With kind regards,", signers: [me(user, forUs)] } });
-  const template = templateFor(String(input.template));
-  if (!template) throw new Problem("Choose a letter.");
+  const paper = getSetting("paper"), starts = startsFor(user);
+  if (input.template === "blank") { if (!starts.blank) throw new Problem("Your role does not allow this."); return insert(user, "letter", "LET", { body: { close: "With kind regards,", signers: [me(user, `For ${paper.name}`)] } }); }
+  const template = templateFor(String(input.template)), form = starts.templates.find((t) => t.key === template?.key);
+  if (!template || !form) throw new Problem("Choose a letter.");
   const values: Record<string, string> = {};
-  for (const f of template.fields) {
-    const v = f.kind === "long" ? lines(input.values?.[f.key] ?? f.value, f.label, 4000) : line(input.values?.[f.key] ?? f.value, f.label, 300);
+  let client: number | null = null;
+  for (const f of form.fields) {
+    const given = input.values?.[f.key] ?? f.value;
+    let v = f.kind === "long" ? lines(given, f.label, 4000) : line(given, f.label, 300);
     if (f.required && !v) throw new Problem(`Write “${f.label}”.`);
-    if (v && f.kind === "date" && !isDay(v)) throw new Problem(`Choose a date for “${f.label}”.`);
-    if (v && f.kind === "choice" && !f.options?.includes(v)) throw new Problem(`Choose “${f.label}” from the list.`);
+    if (!v) continue;
+    if (f.kind === "date" && !isDay(v)) throw new Problem(`Choose a date for “${f.label}”.`);
+    if ((f.kind === "choice" || f.kind === "department") && !f.options?.includes(v)) throw new Problem(`Choose “${f.label}” from the list.`);
+    if (f.kind === "money") { v = v.replace(/^(rs|npr)\.?\s*/i, "").replace(/[,\s]/g, ""); if (!/^\d{1,10}(\.\d{1,2})?$/.test(v)) throw new Problem(`“${f.label}” is a number, like 45000.`); }
+    if (f.kind === "number" && !/^\d{1,3}(\.\d)?$/.test(v)) throw new Problem(`“${f.label}” is a number.`);
+    if (f.key === "probation" && Number(v) > 6) throw new Problem("By law a trial period can be six months at most.");
+    if (f.kind === "client") { client = starts.clients.find((c) => c.id === Number(v))?.id ?? null; if (client === null) throw new Problem("Choose a client from the list."); continue; }
     values[f.key] = v;
   }
-  const date = isDay(String(input.day)) ? String(input.day) : today();
-  const made = letterFrom(template.key, values, { company: getSetting("paper").name, department: getDepartments().find((d) => d.id === user.department)?.name ?? "", day: date })!;
-  return insert(user, "letter", made.type, { day: date, title: `${made.title} for ${values.name}`.slice(0, 200), html: made.html, body: { to: values.name, subject: made.title, close: "With kind regards,", signers: [me(user, forUs), { user: null, name: values.name, role: "Received by" }] } });
+  const day = isDay(String(input.day)) ? String(input.day) : today();
+  const made = paperFrom(template, values, { company: paper.name, address: paper.address.replace(/,\s*Nepal$/i, ""), me: user.name });
+  // Someone who works here can sign with their own signature
+  const same = activePeople().filter((p) => p.name.toLowerCase() === (values.name ?? "").toLowerCase()), worker = same.length === 1 ? same[0] : null;
+  const signers = made.signers.map((s) => (s.who === "me" ? me(user, s.role) : { user: worker && s.who === values.name ? worker.id : null, name: s.who, role: s.role }));
+  const body: Partial<Body> = { to: made.to, subject: made.subject, look: made.look, facts: made.facts, signers };
+  return insert(user, "letter", template.type, { day, client, title: titleOf("letter", "", { ...emptyBody, ...body }, ""), html: tidy(made.html, []), body });
 }
 
 /** From a meeting in the calendar, with everything that is known already. Opens the ones that are there. */
@@ -268,7 +294,7 @@ export function finishDoc(user: User, id: number, sign: boolean) {
   let reference = r.reference_id;
   if (reference === null) {
     const client = r.client_id ? one<{ name: string }>("SELECT name FROM clients WHERE id = ?", r.client_id)?.name : "";
-    reference = makeReference(user, { department: r.department_id!, type: r.type, date: r.day, title: r.title.length < 3 ? `${kindNames[r.kind].one}: ${r.title}` : r.title, recipient: (r.kind === "letter" ? b.to.split("\n")[0].slice(0, 160) : "") || client || "", note: "", style: r.style }, true).id;
+    reference = makeReference(user, { department: r.department_id!, type: r.type, date: r.day, title: isPrivate(r) ? typeName(r.type).replace(/^./, (c) => c.toUpperCase()) : r.title.length < 3 ? `${kindNames[r.kind].one}: ${r.title}` : r.title, recipient: isPrivate(r) ? "" : (r.kind === "letter" ? b.to.split("\n")[0].slice(0, 160) : "") || client || "", note: "", style: r.style }, true).id;
   }
   run("UPDATE docs SET state = 'done', reference_id = ?, code = ?, done_at = ?, updated_at = ? WHERE id = ? AND state = 'draft'", reference, newCode(), now, now, id);
   if (r.version === 1 && r.kind === "minutes") {
@@ -333,7 +359,7 @@ export function unsignDoc(user: User, id: number) {
 // ----- The PDF -----
 
 type SignPicture = SignatureRow & { user_id: number; name: string; day: string };
-const nameFor = (r: Row) => fileName(`${r.kind === "letter" ? "Letter" : r.kind === "minutes" ? "Minutes" : "Board meeting"} ${r.number ?? r.title}${r.version > 1 ? ` version ${r.version}` : ""}`);
+const nameFor = (r: Row) => fileName(`${r.kind === "letter" ? typeName(r.type).replace(/^./, (c) => c.toUpperCase()) : r.kind === "minutes" ? "Minutes" : "Board meeting"} ${r.number ?? r.title}${r.version > 1 ? ` version ${r.version}` : ""}`);
 async function pdfOf(r: Row) {
   const signs = all<SignPicture>("SELECT s.id, s.picture, s.width, s.height, d.user_id, d.name, d.day FROM doc_signs d JOIN signatures s ON s.id = d.signature_id WHERE d.doc_id = ?", r.id);
   const files = new Map(all<{ id: number; file_id: string }>("SELECT id, file_id FROM doc_files WHERE doc_id = ?", r.root_id).map((f) => [f.id, path.join(privateDir, f.file_id)]));
@@ -363,7 +389,7 @@ export function docPicture(user: User, id: number) {
 
 // ----- Sending -----
 
-const what = (r: Row) => (r.kind === "letter" ? `our letter${bodyOf(r).subject ? `, “${bodyOf(r).subject}”` : ""}` : r.kind === "minutes" ? `the minutes of “${r.title}” on ${dateLine(r.day, "en")}` : `the decisions of our board meeting on ${dateLine(r.day, "en")}`);
+const what = (r: Row) => (r.kind === "letter" ? r.type !== "LET" ? `the ${typeName(r.type)}` : `our letter${bodyOf(r).subject ? `, “${bodyOf(r).subject}”` : ""}` : r.kind === "minutes" ? `the minutes of “${r.title}” on ${dateLine(r.day, "en")}` : `the decisions of our board meeting on ${dateLine(r.day, "en")}`);
 const hello = (client?: DocClient) => `Hi ${client?.contact.replace(/^(mr|mrs|ms|miss|dr|er)\.?\s+/i, "").split(" ")[0] || client?.name || "there"},`;
 const clientOf = (r: Row) => (r.client_id ? one<DocClient>(`${clientSelect} WHERE c.id = ?`, r.client_id) : undefined);
 export const chatWords = (r: Pick<Doc, "id">) => { const row = one<Row>(`${select} WHERE d.id = ?`, r.id)!, c = clientOf(row); return { phone: c?.phone ?? "", body: `${hello(c)}\n\nHere is ${what(row)}.${row.kind === "minutes" ? " Please tell us if something is missing or not right." : ""}\n\nThank you.\nGriffity Studios` }; };
@@ -375,7 +401,7 @@ export async function emailDoc(user: User, id: number): Promise<number> {
   const safe = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const text = [hello(c), `Please find attached ${what(r)}.`, ...(r.kind === "minutes" ? ["Please tell us if something is missing or not right."] : []), "Thank you."];
   const made = await pdfOf(r);
-  const email = newEmail(user, null, { sender: null, to: c?.email ?? "", cc: "", subject: `${r.kind === "letter" ? bodyOf(r).subject || "Letter" : r.kind === "minutes" ? `Minutes: ${r.title}` : `Board meeting ${bodyOf(r).no}`} | Griffity Studios`.slice(0, 200), html: text.map((t) => `<p>${safe(t)}</p>`).join("") });
+  const email = newEmail(user, null, { sender: null, to: c?.email ?? "", cc: "", subject: `${r.kind === "letter" ? (r.type !== "LET" ? typeName(r.type).replace(/^./, (c) => c.toUpperCase()) : bodyOf(r).subject || "Letter") : r.kind === "minutes" ? `Minutes: ${r.title}` : `Board meeting ${bodyOf(r).no}`} | Griffity Studios`.slice(0, 200), html: text.map((t) => `<p>${safe(t)}</p>`).join("") });
   const file = randomBytes(18).toString("base64url");
   await writeFile(path.join(privateDir, file), made.data, { flag: "wx" });
   run("INSERT INTO files (id, name, size, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?)", file, made.name, made.data.length, user.name, user.id, Date.now());
@@ -437,5 +463,5 @@ export function answerDoc(me: { clientId: number; clientName: string }, id: numb
 export function checkDoc(code: string) {
   const r = one<Row>(`${select} WHERE d.code = ? AND d.state = 'done'`, code);
   if (!r) return null;
-  return { what: kindNames[r.kind].one, number: r.number!, date: r.day, version: r.version, cancelled: r.cancelled !== null, newer: Boolean(one("SELECT 1 FROM docs WHERE root_id = ? AND version > ? AND state = 'done'", r.root_id, r.version)), signed: signed(r.id).map((s) => ({ name: s.name, day: s.day })) };
+  return { what: r.kind === "letter" ? typeName(r.type) : kindNames[r.kind].one, number: r.number!, date: r.day, version: r.version, cancelled: r.cancelled !== null, newer: Boolean(one("SELECT 1 FROM docs WHERE root_id = ? AND version > ? AND state = 'done'", r.root_id, r.version)), signed: signed(r.id).map((s) => ({ name: s.name, day: s.day })) };
 }

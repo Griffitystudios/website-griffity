@@ -37,7 +37,7 @@ const CellColour = Extension.create({
 
 const inks: [string, string][] = [["", "Normal"], ["#5b6b74", "Grey"], ["#8a5e10", "Brown"], ["#c62828", "Red"], ["#1b7a3d", "Green"], ["#1557b0", "Blue"], ["#6a3fa0", "Purple"]];
 const marks: [string, string][] = [["", "None"], ["#fdf0c4", "Yellow"], ["#dcf3e2", "Green"], ["#dbe9fb", "Blue"], ["#fbdfdf", "Red"], ["#eceff1", "Grey"]];
-const sizes = ["8pt", "9pt", "", "11pt", "12pt", "14pt", "16pt", "20pt", "24pt", "32pt"];
+const sizes = ["8pt", "9pt", "", "11pt", "12pt", "14pt", "16pt", "20pt", "24pt", "30pt", "32pt"];
 
 /** Word puts lists in as paragraphs with a dot, and everything pasted brings its own fonts. Both are put right here. */
 function pasted(html: string) {

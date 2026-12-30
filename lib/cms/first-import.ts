@@ -101,7 +101,7 @@ const aboutAi = (d: Data) => d.topic === "Tech" && /^How AI is Changing/i.test(S
 /** Changes to databases made by an earlier version of the panel. */
 export function updateOldDatabase() {
   const { user_version: version } = one<{ user_version: number }>("PRAGMA user_version")!;
-  if (version < 1 || version >= 9) return;
+  if (version < 1 || version >= 10) return;
   together(() => {
     // The first hero videos had a slow camera zoom. Until the real ones are uploaded, the still pictures show instead
     const page = one<{ draft: string; live: string }>("SELECT draft, live FROM pages WHERE key = 'home'");
@@ -150,7 +150,9 @@ export function updateOldDatabase() {
     if (owner && version < 8) run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ email: 3, ...JSON.parse(owner.permissions) }), owner.id);
     // The same for board meetings: only the owners
     if (owner && version < 9) { const has = one<{ permissions: string }>("SELECT permissions FROM roles WHERE id = ?", owner.id)!.permissions; run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ board: 3, ...JSON.parse(has) }), owner.id); }
-    db().exec("PRAGMA user_version = 9");
+    // Offers, contracts, salary papers and warnings: owners and HR
+    if (version < 10) for (const role of all<{ id: number; permissions: string }>("SELECT id, permissions FROM roles WHERE name IN ('Owner', 'HR') AND admin = 0")) run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ staffpapers: 3, ...JSON.parse(role.permissions) }), role.id);
+    db().exec("PRAGMA user_version = 10");
   });
 }
 
@@ -189,7 +191,7 @@ export async function firstImport() {
       const json = JSON.stringify(clean(data, getPage(key)!.fields, true));
       run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
     }
-    db().exec("PRAGMA user_version = 9");
+    db().exec("PRAGMA user_version = 10");
   });
   console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
 }
