@@ -337,6 +337,7 @@ export const sections = [
   { key: "work", label: "Clients and projects", group: "Office", levels: ["Only projects and tasks they are in", "Clients and projects of their own department", "Clients and projects of every department", "Also remove clients and projects"] },
   { key: "money", label: "Invoices, bills and vendors", group: "Office", levels: ["No access", "Make and see their own department's", "Make for any client, see all, record payments", "Also cancel invoices and remove vendors"] },
   { key: "records", label: "Assets, announcements and procedures", group: "Office", levels: ["No access", "See and add for their own department", "See and change every department", "Also remove"] },
+  { key: "email", label: "Email", group: "Office", levels: ["No access", "Send emails, see their own", "Also see what others sent from shared addresses", "Also see what others sent from shared addresses"] },
   { key: "downloads", label: "Downloads", group: "Office", levels: ["No access", "Can download", "Can also add and change files", "Can also delete files"] },
   { key: "articles", label: "Articles", group: "Website" },
   { key: "projects", label: "Portfolio", group: "Website" },

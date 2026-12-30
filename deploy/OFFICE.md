@@ -92,6 +92,16 @@ Set up once, under **Settings** (admins only):
 - Passwords are locked with the key in `data/mail.key`. Without that file they have to be typed again. Never share the data folder.
 - Another mail company: set `MAIL_HOST` and `MAIL_PORT` (465 or 587) in `.env`.
 
+## Email
+
+- **Who**: Roles → Email. Level 1 sends and sees their own. Level 2 also sees what others sent from shared addresses. Emails from a personal address are only shown to their owner. The Owner role has it from the start; an admin turns it on for other roles.
+- **The first time** everyone reads "Work emails sent from here are saved by Griffity Studios." and confirms their own email address with a code. A copy of everything they send goes there. Company addresses are not accepted, because they all arrive in info@.
+- The company's copy goes to the address under Settings → Email addresses. Only admins see that address.
+- **Files**: 15 MB together. They are deleted here 90 days after sending, together with the pictures in the text. The text and the names of the files stay. Look for the files in the copy.
+- **Signatures** are in `lib/office/signature.ts`, the pictures in `public/images/signature`. Name and phone are changed under Settings → Email addresses. Invoices and receipts have them too. "Copy it for Hostinger" (under the text) needs the new website to be live, because the pictures come from there.
+- Answers arrive in info@ at Hostinger. The office has no inbox.
+- Not for newsletters: 60 emails an hour for each person, 10 people in "To".
+
 ## Festivals
 
 Office → Festivals. For everyone who may publish the homepage (Roles → "Homepage, festivals, Portfolio and Insights pages").

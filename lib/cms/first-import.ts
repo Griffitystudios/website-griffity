@@ -101,7 +101,7 @@ const aboutAi = (d: Data) => d.topic === "Tech" && /^How AI is Changing/i.test(S
 /** Changes to databases made by an earlier version of the panel. */
 export function updateOldDatabase() {
   const { user_version: version } = one<{ user_version: number }>("PRAGMA user_version")!;
-  if (version < 1 || version >= 7) return;
+  if (version < 1 || version >= 8) return;
   together(() => {
     // The first hero videos had a slow camera zoom. Until the real ones are uploaded, the still pictures show instead
     const page = one<{ draft: string; live: string }>("SELECT draft, live FROM pages WHERE key = 'home'");
@@ -145,7 +145,10 @@ export function updateOldDatabase() {
         run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ ...has, work: has.work || 1, records: has.records || 1 }), role.id);
       }
     }
-    db().exec("PRAGMA user_version = 7");
+    // Email came with its own permission. Owners get it; for every other role an admin turns it on.
+    const owner = one<{ id: number; permissions: string }>("SELECT id, permissions FROM roles WHERE name = 'Owner' AND admin = 0");
+    if (owner && version < 8) run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ email: 3, ...JSON.parse(owner.permissions) }), owner.id);
+    db().exec("PRAGMA user_version = 8");
   });
 }
 
@@ -184,7 +187,7 @@ export async function firstImport() {
       const json = JSON.stringify(clean(data, getPage(key)!.fields, true));
       run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
     }
-    db().exec("PRAGMA user_version = 7");
+    db().exec("PRAGMA user_version = 8");
   });
   console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
 }

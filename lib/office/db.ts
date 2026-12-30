@@ -85,6 +85,18 @@ CREATE TABLE IF NOT EXISTS paper_links (token TEXT PRIMARY KEY, invoice_ref INTE
   addColumn(open, "invoices", "bank", "TEXT NOT NULL DEFAULT ''"); // the account as it was when it was chosen
   // Older invoices that are asked for again on a newer one. Only the link is kept: what is still open is counted each time.
   open.exec("CREATE TABLE IF NOT EXISTS invoice_dues (invoice_ref INTEGER NOT NULL REFERENCES invoices(reference_id), old_ref INTEGER NOT NULL REFERENCES invoices(reference_id), PRIMARY KEY (invoice_ref, old_ref));");
+  // Emails written in the office. Attachments are in the private folder, and are removed after 90 days.
+  open.exec(`
+CREATE TABLE IF NOT EXISTS emails (id INTEGER PRIMARY KEY, state TEXT NOT NULL DEFAULT 'draft', sender_id INTEGER, sender TEXT NOT NULL DEFAULT '', shared INTEGER NOT NULL DEFAULT 0, recipients TEXT NOT NULL DEFAULT '', cc TEXT NOT NULL DEFAULT '', own_copy TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT '', html TEXT NOT NULL DEFAULT '', words TEXT NOT NULL DEFAULT '', client_id INTEGER, problem TEXT NOT NULL DEFAULT '', files_gone INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS emails_by ON emails (by_id, state, at);
+CREATE INDEX IF NOT EXISTS emails_client ON emails (client_id);
+CREATE TABLE IF NOT EXISTS email_files (id INTEGER PRIMARY KEY, email_id INTEGER NOT NULL REFERENCES emails(id) ON DELETE CASCADE, file_id TEXT, name TEXT NOT NULL, size INTEGER NOT NULL, inside INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS email_files_email ON email_files (email_id);
+CREATE TABLE IF NOT EXISTS email_templates (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, subject TEXT NOT NULL DEFAULT '', html TEXT NOT NULL, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS email_people (user_id INTEGER PRIMARY KEY, address TEXT NOT NULL DEFAULT '', waiting TEXT NOT NULL DEFAULT '', code TEXT NOT NULL DEFAULT '', until INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0);
+`);
+  addColumn(open, "senders", "title", "TEXT NOT NULL DEFAULT ''"); // the name in the signature
+  addColumn(open, "senders", "phone", "TEXT NOT NULL DEFAULT ''");
   for (const table of ["invoices", "quotes"]) {
     addColumn(open, table, "currency", "TEXT NOT NULL DEFAULT 'NPR'");
     addColumn(open, table, "fx", "REAL NOT NULL DEFAULT 1"); // rupees for one, on the day it was made
@@ -132,5 +144,9 @@ PRAGMA user_version = 2;`);
     const add = open.prepare("INSERT OR IGNORE INTO senders (address, kind) VALUES (?, ?)");
     for (const [name, kind] of [["sales", "shared"], ["business", "shared"], ["brand", "shared"], ["noreply", "receipts"], ["prasiddha", "personal"], ["tarzan", "personal"], ["sujit", "personal"], ["susan", "personal"], ["samrat", "personal"]]) add.run(`${name}@griffitystudios.com`, kind);
     open.exec("PRAGMA user_version = 4;");
+  }
+  if (user_version < 5) {
+    for (const [name, title, phone] of [["sales", "Sales", ""], ["business", "Business Development", ""], ["brand", "Brand Development", ""], ["noreply", "Griffity Studios", ""], ["prasiddha", "Prasiddha Sharma", "+977 9861292675"], ["tarzan", "Tarzan Ghimire", "+977 9810967545"], ["samrat", "Samrat Neupane", "+977 9842750382"], ["sujit", "Sujit Raj Thapa", "+977 9803429572"], ["susan", "Susan Shrestha", "+977 9806701688"]]) open.prepare("UPDATE senders SET title = ?, phone = ? WHERE address = ? AND title = ''").run(title, phone, `${name}@griffitystudios.com`);
+    open.exec("PRAGMA user_version = 5;");
   }
 });

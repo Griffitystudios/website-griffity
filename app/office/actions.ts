@@ -16,6 +16,7 @@ import { removeClient, saveClient, type ClientInput } from "@/lib/office/work";
 import { address } from "@/lib/office/address";
 import { cancelInvoice, makeBill, makeInvoice, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type ReceiveInput, type VendorInput } from "@/lib/office/money";
 import { bankRate } from "@/lib/office/rates";
+import { askCopy, attachDownload, confirmCopy, deleteDraft, detach, removeTemplate, saveDraft, saveTemplate, sendEmail, useAgain, type EmailInput } from "@/lib/office/emails";
 import { saveBank, type BankInput } from "@/lib/office/banks";
 import { recipients, removeSender, savePasswordOfMailbox, saveSender, type SenderInput, type State } from "@/lib/office/mailer";
 import { openChat, sendInvoice, sendReceipt, type ChatInput, type SendInput } from "@/lib/office/send";
@@ -489,6 +490,36 @@ export async function setSender(id: number | null, input: SenderInput) {
 }
 export async function dropSender(id: number) {
   return safely(async () => removeSender(Number(id), (await mustBeAllowed("admin")).name));
+}
+export async function keepDraft(id: number | null, input: EmailInput) {
+  return safely(async () => saveDraft(await mustBeAllowed("email"), id === null ? null : Number(id), input));
+}
+export async function dropDraft(id: number) {
+  return safely(async () => deleteDraft(await mustBeAllowed("email"), Number(id)));
+}
+export async function sendDraft(id: number, input: EmailInput) {
+  return safely(async () => { const user = await mustBeAllowed("email"); limit(`send:${user.id}`, 60, 60); return sendEmail(user, saveDraft(user, Number(id), input)); });
+}
+export async function writeAgain(id: number) {
+  return safely(async () => { const user = await mustBeAllowed("email"); limit(`again:${user.id}`, 60, 60); return useAgain(user, Number(id)); });
+}
+export async function addDownload(id: number, download: number) {
+  return safely(async () => attachDownload(await mustBeAllowed("email"), Number(id), Number(download)));
+}
+export async function dropEmailFile(id: number) {
+  return safely(async () => detach(await mustBeAllowed("email"), Number(id)));
+}
+export async function keepTemplate(input: { name: string; subject: string; html: string }) {
+  return safely(async () => saveTemplate(await mustBeAllowed("email"), input));
+}
+export async function dropTemplate(id: number) {
+  return safely(async () => removeTemplate(await mustBeAllowed("email"), Number(id)));
+}
+export async function askCopyCode(address: string) {
+  return safely(async () => { const user = await mustBeAllowed("email"); limit(`copy:${user.id}`, 6, 60); await askCopy(user, address); });
+}
+export async function confirmCopyCode(code: string) {
+  return safely(async () => confirmCopy(await mustBeAllowed("email"), String(code)));
 }
 export async function setCopies(bcc: string) {
   return safely(async () => saveMail({ bcc }, (await mustBeAllowed("admin")).name));

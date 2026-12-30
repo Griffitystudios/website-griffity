@@ -16,6 +16,7 @@ const Label = ({ text, hint, children }: { text: string; hint?: string; children
 /** Marks one press of the button, so a double click or a slow line never sends or pays twice */
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 const bankName = (b: Bank) => `${b.bank}, ending in ${b.account.slice(-4)}${b.holder ? ` (${b.holder})` : ""}`;
+export const SAVED = "Work emails sent from here are saved by Griffity Studios.";
 const today = () => new Date(Date.now() + 5.75 * 3600_000).toISOString().slice(0, 10);
 const methods = ["Cash", "Bank transfer", "Cheque", "eSewa or Khalti", "Other"];
 
@@ -72,7 +73,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
     setBusy(false);
     if (r.ok && r.value.state === "sent") { router.refresh(); return onClose(); }
     // When nothing came back, the same key stays: pressing again cannot send it twice
-    if (r.ok) { key.current = newKey(); router.refresh(); setError(r.value.state === "unsure" ? `The connection broke while sending. Look in ${o.bcc} first: if the copy is there, it was sent.` : `Not sent. ${r.value.problem}`); }
+    if (r.ok) { key.current = newKey(); router.refresh(); setError(r.value.state === "unsure" ? `The connection broke while sending. ${o.bcc ? `Look in ${o.bcc} first: if the copy is there, it was sent.` : "Ask an admin to look for the copy before you send it again."}` : `Not sent. ${r.value.problem}`); }
     else setError(r.error);
   };
   if (!o.banks.length) return <Dialog title="Send invoice" onClose={onClose}><p className="text-[15px]">Add your bank account first. An admin does this under Settings → Bank accounts.</p></Dialog>;
@@ -83,7 +84,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
         <div className="grid gap-5 md:grid-cols-2">
           {way === "email" && <Label text="From"><select value={sender} onChange={(e) => setSender(e.target.value)} className={input}>{o.senders.map((s) => <option key={s.id} value={s.id}>{s.address}</option>)}</select></Label>}
           <Label text="Bank account"><select required value={bank?.id ?? ""} onChange={(e) => choose(e.target.value)} className={input}><option value="">Choose one</option>{o.banks.map((b) => <option key={b.id} value={b.id}>{bankName(b)}</option>)}</select></Label>
-          {way === "email" ? <Label text="To" hint={`A copy goes to ${o.bcc}`}><input required value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" className={input} /></Label> : <Label text="WhatsApp number"><input required inputMode="tel" value={to} onChange={(e) => setTo(e.target.value)} placeholder="+977 98…" className={input} /></Label>}
+          {way === "email" ? <Label text="To" hint={SAVED}><input required value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" className={input} /></Label> : <Label text="WhatsApp number"><input required inputMode="tel" value={to} onChange={(e) => setTo(e.target.value)} placeholder="+977 98…" className={input} /></Label>}
           {way === "email" && <Label text="Subject"><input required maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} className={input} /></Label>}
         </div>
         <Dues title="Add past due amounts" about="They are added to the message and the PDF. The old invoices stay as they are." open={invoice.older} chosen={dues} setChosen={setDues} />
@@ -102,7 +103,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
 
 const paisa = (v: string) => { const n = Number(v.replace(/[,\s]/g, "")); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
 /** One press when everything arrived. Everything else can be changed first. */
-export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, bcc, onClose }: { invoice: { id: number; number: string; currency: string; fx: number }; own: number; net: number; /** Past due invoices on this one. They are paid first. */ dues: Due[]; client: { email: string; tds: string }; receipts: string; bcc: string; onClose: () => void }) {
+export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, onClose }: { invoice: { id: number; number: string; currency: string; fx: number }; own: number; net: number; /** Past due invoices on this one. They are paid first. */ dues: Due[]; client: { email: string; tds: string }; receipts: string; onClose: () => void }) {
   const router = useRouter();
   const key = useRef(newKey());
   const [v, setV] = useState({ amount: null as string | null, tds: client.tds, tdsAs: "percent" as "percent" | "rupees", fee: "", other: "", otherName: "", npr: "", paidOn: today(), method: "Bank transfer", note: "" });
@@ -156,7 +157,7 @@ export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, 
         <div>
           <label className="flex items-center gap-3 text-[14px] font-medium"><input type="checkbox" checked={mail} disabled={!receipts} onChange={(e) => setMail(e.target.checked)} className="h-4 w-4 accent-gold" />Email the receipt to the client</label>
           {mail && <input required aria-label="Client's email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="client@company.com" className={`${input} mt-2.5`} />}
-          <p className="mt-1.5 text-[13px] text-soft">{receipts ? mail && `From ${receipts}, with a copy to ${bcc}` : "The mailbox has no password yet (Settings → Email addresses). The receipt is made and can be sent later."}</p>
+          <p className="mt-1.5 text-[13px] text-soft">{receipts ? mail && `From ${receipts}. ${SAVED}` : "The mailbox has no password yet (Settings → Email addresses). The receipt is made and can be sent later."}</p>
         </div>
         {error && <Message text={error} bad />}
         <button disabled={busy || bad} className={gold}>{busy ? "Saving…" : "Confirm"}</button>

@@ -115,6 +115,6 @@ export const listSent = (invoice: number) => all<Sent>("SELECT m.id, COALESCE(o.
 export const sendOptions = (user: User) => ({
   senders: sendersFor(user).map(({ id, address }) => ({ id, address })),
   last: one<{ sender_id: number }>("SELECT sender_id FROM mails WHERE by_id = ? AND payment_id IS NULL AND way = 'email' ORDER BY id DESC LIMIT 1", user.id)?.sender_id ?? null,
-  banks: activeBanks(), bcc: getSetting("mail").bcc, receipts: receiptSender()?.address ?? "", test: process.env.NEXT_PUBLIC_SITE_ENV === "test",
+  banks: activeBanks(), bcc: user.admin ? getSetting("mail").bcc : "", receipts: receiptSender()?.address ?? "", test: process.env.NEXT_PUBLIC_SITE_ENV === "test",
 });
 export type SendOptions = ReturnType<typeof sendOptions>;

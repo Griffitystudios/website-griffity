@@ -19,6 +19,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       { href: "/office/calendar", label: "Calendar", icon: "calendar" },
       { href: "/office/tasks", label: "Tasks", icon: "tasks", count: myTasks(user).length || undefined },
       { href: "/office/projects", label: "Projects", icon: "work" },
+      ...(levelOf(user, "email") ? [{ href: "/office/email", label: "Email", icon: "email" as const }] : []),
       ...(levelOf(user, "work") ? [{ href: "/office/clients", label: "Clients", icon: "customers" as const }] : []),
     ] },
     { title: "Time and pay", links: levelOf(user, "team") || levelOf(user, "payroll") ? [

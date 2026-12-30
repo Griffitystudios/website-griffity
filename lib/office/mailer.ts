@@ -9,6 +9,7 @@ import { dataDir, log } from "@/lib/cms/db";
 import { escapeHtml } from "@/lib/form-security";
 import { all, one, run } from "./db";
 import { activePeople, nameOf } from "./people";
+import { signatureHtml, signaturePictures, signatureText, type Sign, type SignaturePicture } from "./signature";
 import { getSetting, saveMailbox, text } from "./settings";
 
 // The company's own addresses. Mail goes out through its mail company (Hostinger).
@@ -18,9 +19,9 @@ const port = Number(process.env.MAIL_PORT) || 465;
 
 export type Kind = "shared" | "personal" | "receipts";
 /** Never holds the password. `own` has a mailbox of its own; the others are aliases of the main one. */
-export type Sender = { id: number; address: string; kind: Kind; owner: number | null; ownerName: string; mailbox: string; own: boolean; ready: boolean };
-export type SenderInput = { address: string; kind: Kind; owner: number | null; mailbox: string; password: string };
-type Row = { id: number; address: string; kind: Kind; owner_id: number | null; mailbox: string; password: string };
+export type Sender = { id: number; address: string; kind: Kind; owner: number | null; ownerName: string; mailbox: string; own: boolean; ready: boolean; /** Name and phone in the signature */ title: string; phone: string };
+export type SenderInput = { address: string; kind: Kind; owner: number | null; mailbox: string; password: string; title: string; phone: string };
+export type Row = { id: number; address: string; kind: Kind; owner_id: number | null; mailbox: string; password: string; title: string; phone: string };
 
 const rows = () => all<Row>("SELECT * FROM senders ORDER BY kind = 'personal', kind = 'receipts', id");
 /** How an address signs in: its own mailbox, or the main one */
@@ -29,7 +30,7 @@ function login(r: Row) {
   const main = getSetting("mailbox");
   return main.password ? { user: main.address, password: main.password } : null;
 }
-const show = (r: Row): Sender => ({ id: r.id, address: r.address, kind: r.kind, owner: r.owner_id, ownerName: nameOf(r.owner_id), mailbox: r.mailbox, own: Boolean(r.password), ready: login(r) !== null });
+const show = (r: Row): Sender => ({ id: r.id, address: r.address, kind: r.kind, owner: r.owner_id, ownerName: nameOf(r.owner_id), mailbox: r.mailbox, own: Boolean(r.password), ready: login(r) !== null, title: r.title, phone: r.phone });
 export const listSenders = () => rows().map(show);
 /** A personal address is only for its owner, also not for admins */
 const usable = (user: User, r: Row) => r.kind === "shared" || (r.kind === "personal" && r.owner_id === user.id);
@@ -68,12 +69,12 @@ function reason(error: unknown) {
   return "The mail server did not take the email.";
 }
 
-const isEmail = (v: string) => v.length <= 160 && /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/.test(v);
+export const isEmail = (v: string) => v.length <= 160 && /^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/.test(v);
 /** One or a few addresses, with commas between them */
-export function recipients(value: unknown) {
-  const list = [...new Set(String(value ?? "").split(/[,;]/).map((v) => v.trim()).filter(Boolean))];
-  if (!list.length) throw new Problem("Write the client's email address.");
-  if (list.length > 5) throw new Problem("Send to five addresses at most.");
+export function recipients(value: unknown, most = 5, needed = true) {
+  const list = [...new Set(String(value ?? "").split(/[,;\n]/).map((v) => v.trim()).filter(Boolean))];
+  if (!list.length && needed) throw new Problem("Write who the email goes to.");
+  if (list.length > most) throw new Problem(`Send to ${most} addresses at most.`);
   const bad = list.find((v) => !isEmail(v));
   if (bad) throw new Problem(`Check the email address “${bad.slice(0, 80)}”.`);
   return list;
@@ -102,11 +103,12 @@ export async function saveSender(id: number | null, input: SenderInput, by: stri
   const password = String(input.password ?? "").trim();
   if (password.length > 200) throw new Problem("The password is too long.");
   if (password) await check(mailbox || address, password);
+  const title = text(input.title, "Name in the signature", 60), phone = text(input.phone, "Phone", 40);
   // A password never moves along to another mailbox or another person
   const same = before && before.address === address && before.mailbox === mailbox && before.kind === kind && before.owner_id === owner;
   const locked = password ? close(password) : same ? before.password : "";
-  if (id === null) run("INSERT INTO senders (address, kind, owner_id, mailbox, password) VALUES (?, ?, ?, ?, ?)", address, kind, owner, mailbox, locked);
-  else run("UPDATE senders SET address = ?, kind = ?, owner_id = ?, mailbox = ?, password = ? WHERE id = ?", address, kind, owner, mailbox, locked, id);
+  if (id === null) run("INSERT INTO senders (address, kind, owner_id, mailbox, password, title, phone) VALUES (?, ?, ?, ?, ?, ?, ?)", address, kind, owner, mailbox, locked, title, phone);
+  else run("UPDATE senders SET address = ?, kind = ?, owner_id = ?, mailbox = ?, password = ?, title = ?, phone = ? WHERE id = ?", address, kind, owner, mailbox, locked, title, phone, id);
   log(by, `Saved the sending address ${address}${owner ? ` for ${nameOf(owner)}` : ""}${password ? " with a new password" : ""}`);
 }
 export async function savePasswordOfMailbox(input: { address: string; password: string }, by: string) {
@@ -129,6 +131,46 @@ export function removeSender(id: number, by: string) {
 
 // ----- Sending -----
 
+export const signOf = (r: Pick<Row, "title" | "address" | "phone" | "kind">): Sign => {
+  const receipts = r.kind === "receipts";
+  return { title: r.title || "Griffity Studios", mail: receipts ? getSetting("paper").email : r.address, phone: r.phone || getSetting("paper").phones.split(",")[0].trim(), receipts };
+};
+const pictures = path.join(process.cwd(), "public/images/signature");
+export type Letter = { to: string[]; cc?: string[]; /** Their own copy. The company gets one too. */ ownCopy?: string; subject: string; /** Finished HTML and the same in plain text, without the signature */ html: string; text: string; files: { filename: string; content?: Buffer; path?: string; cid?: string; contentType?: string; contentDisposition?: "inline" | "attachment" }[]; /** A code for a member of the team: no copies */ private?: boolean };
+export const withTest = (subject: string) => (process.env.NEXT_PUBLIC_SITE_ENV === "test" ? `[TEST] ${subject}` : subject);
+export const frame = (html: string) => `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1b1b1b">${html}</div>`;
+
+/** Sends one email with the signature of its address. Everything that leaves the office goes through here. */
+export async function post(from: Row, mail: Letter): Promise<{ state: "sent" | "failed" | "unsure"; problem: string }> {
+  const account = login(from);
+  if (!account) throw new Problem("The mailbox has no password yet. An admin can add it under Settings → Email addresses.");
+  const password = open(account.password);
+  const sign = signOf(from);
+  const everyone = [...mail.to, ...(mail.cc ?? [])];
+  const copies = mail.private ? [] : [...new Set([getSetting("mail").bcc, mail.ownCopy ?? ""].filter((v) => v && !everyone.includes(v)))];
+  let signedIn = false;
+  try {
+    const line = transport(account.user, password);
+    await line.verify();
+    signedIn = true;
+    const info = await line.sendMail({
+      from: { name: from.kind === "personal" ? `${nameOf(from.owner_id) || sign.title}, Griffity Studios` : "Griffity Studios", address: from.address },
+      to: mail.to, cc: mail.cc, bcc: copies, subject: mail.subject, text: `${mail.text}\n\n${signatureText(sign)}`,
+      html: `${frame(mail.html)}${signatureHtml(sign, (p) => `cid:sign-${p}@griffitystudios`)}`,
+      attachments: [...mail.files, ...(Object.keys(signaturePictures) as SignaturePicture[]).map((p) => ({ filename: `${p}.png`, path: path.join(pictures, `${p}.png`), cid: `sign-${p}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" as const }))],
+    });
+    // The copies can arrive while the client's address was refused
+    const refused = (info.rejected as (string | { address: string })[]).map((r) => (typeof r === "string" ? r : r.address)).filter((r) => everyone.includes(r));
+    if (refused.length) return { state: "failed", problem: `The mail server did not accept ${refused.join(", ")}.${refused.length < everyone.length ? " The others got it." : ""}` };
+    return { state: "sent", problem: "" };
+  } catch (error) {
+    const e = error as MailError;
+    console.error("Office mail failed:", e.code, e.command, e.responseCode);
+    // The line broke in the middle, without a "no" from the mail server: it may have gone out
+    return { state: signedIn && !e.responseCode ? "unsure" : "failed", problem: reason(error) };
+  }
+}
+
 export type Out = { key: string; invoice: number; payment?: number; to: string[]; subject: string; body: string; file: { filename: string; content: Buffer } };
 export type State = "sending" | "sent" | "failed" | "unsure" | "opened";
 /** Sends one email and writes down what happened. The same press of the button never sends twice. */
@@ -137,36 +179,20 @@ async function deliver(user: User, from: Row, mail: Out): Promise<{ state: State
   const known = one<{ state: State; problem: string }>("SELECT state, problem FROM mails WHERE key = ?", mail.key);
   if (known) return known;
   if (one("SELECT 1 FROM mails WHERE invoice_ref = ? AND payment_id IS ? AND state = 'sending' AND at > ?", mail.invoice, mail.payment ?? null, Date.now() - 120_000)) throw new Problem("It is being sent right now. Wait a moment.");
-  const account = login(from);
-  if (!account) throw new Problem("The mailbox has no password yet. An admin can add it under Settings → Email addresses.");
-  const password = open(account.password);
-  const subject = process.env.NEXT_PUBLIC_SITE_ENV === "test" ? `[TEST] ${mail.subject}` : mail.subject;
+  if (!login(from)) throw new Problem("The mailbox has no password yet. An admin can add it under Settings → Email addresses.");
+  const subject = withTest(mail.subject);
   const id = Number(run("INSERT INTO mails (key, invoice_ref, payment_id, way, sender_id, sender, recipient, subject, body, state, by, by_id, at) VALUES (?, ?, ?, 'email', ?, ?, ?, ?, ?, 'sending', ?, ?, ?)", mail.key, mail.invoice, mail.payment ?? null, from.id, from.address, mail.to.join(", "), subject, mail.body, user.name, user.id, Date.now()).lastInsertRowid);
-  let state: State = "sent", problem = "", signedIn = false;
+  let result: { state: State; problem: string } = { state: "failed", problem: "The email could not be made." };
   try {
-    const line = transport(account.user, password);
-    await line.verify();
-    signedIn = true;
-    const info = await line.sendMail({
-      from: { name: from.kind === "personal" ? `${nameOf(from.owner_id)}, Griffity Studios` : "Griffity Studios", address: from.address },
-      to: mail.to, bcc: getSetting("mail").bcc, subject, text: mail.body,
-      html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1b1b1b">${escapeHtml(mail.body).replace(/\r?\n/g, "<br>")}</div>`,
-      attachments: [{ ...mail.file, contentType: "application/pdf" }],
-    });
-    // The copy can arrive while the client's address was refused
-    const refused = (info.rejected as (string | { address: string })[]).map((r) => (typeof r === "string" ? r : r.address)).filter((r) => mail.to.includes(r));
-    if (refused.length) { state = "failed"; problem = `The mail server did not accept ${refused.join(", ")}.`; }
-  } catch (error) {
-    const e = error as MailError;
-    console.error("Office mail failed:", e.code, e.command, e.responseCode);
-    // The line broke in the middle, without a "no" from the mail server: it may have gone out
-    state = signedIn && !e.responseCode ? "unsure" : "failed";
-    problem = reason(error);
+    result = await post(from, { to: mail.to, subject, text: mail.body, html: escapeHtml(mail.body).replace(/\r?\n/g, "<br>"), files: [{ ...mail.file, contentType: "application/pdf" }] });
+  } finally {
+    run("UPDATE mails SET state = ?, problem = ? WHERE id = ?", result.state, result.problem, id);
   }
-  run("UPDATE mails SET state = ?, problem = ? WHERE id = ?", state, problem, id);
-  return { state, problem };
+  return result;
 }
 
+/** The address someone chose, when they may use it */
+export const senderFor = (user: User, id: number) => rows().find((r) => r.id === id && usable(user, r));
 export function sendFrom(user: User, sender: number, mail: Out) {
   const row = rows().find((r) => r.id === sender && usable(user, r));
   if (!row) throw new Problem("Choose the address it is sent from.");

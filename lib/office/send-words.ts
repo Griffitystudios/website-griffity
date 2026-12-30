@@ -30,8 +30,7 @@ Once the transfer is done, feel free to share the payment slip and I'll confirm 
 
 Thank you, and looking forward to the month ahead.
 
-Best regards,
-Griffity Studios`;
+Best regards,${way === "email" ? "" : "\nGriffity Studios"}`;
 
 export type ForReceipt = { receipt: string; number: string; client: string; contact: string; day: string; received: number; parts: [string, number][]; left: number; /** For more than one invoice: what each one got */ covers: { number: string; now: number; left: number }[]; currency: string; email: string };
 const forWhich = (r: ForReceipt) => (r.covers.length > 1 ? `invoices ${join(r.covers.map((c) => c.number))}` : `invoice ${r.number}`);
@@ -42,7 +41,4 @@ Thank you. We received ${plain(r.received, r.currency)} on ${r.day} for ${forWhi
 ${r.covers.length > 1 ? `\n${r.covers.map((c) => `${c.number}: ${plain(c.now, r.currency)}${c.left > 0 ? `, ${plain(c.left, r.currency)} left` : ", paid in full"}`).join("\n")}\n` : ""}${r.parts.length ? `\nWe also counted:\n${r.parts.map(([k, v]) => `${k}: ${plain(v, r.currency)}`).join("\n")}\n` : ""}
 ${r.left > 0 ? `Still to pay: ${plain(r.left, r.currency)}` : r.covers.length > 1 ? "All of them are now paid in full." : "This invoice is now paid in full."}
 
-This email was sent automatically. For questions, write to ${r.email}.
-
-Best regards,
-Griffity Studios`;
+Best regards,`;
