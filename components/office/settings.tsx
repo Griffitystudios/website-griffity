@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { setCodeForAll, setDepartment, setPaper, setType, setVat } from "@/app/office/actions";
 import { box, call, Dialog, gold, input, Message, pageTitle, plain } from "@/components/admin/ui";
+import { Banks, Senders } from "./mail-settings";
+import type { Bank } from "@/lib/office/banks";
+import type { Sender } from "@/lib/office/mailer";
 import type { Department, Paper, ReferenceType, Vat } from "@/lib/office/settings";
 import { day } from "./references";
 
@@ -44,10 +47,10 @@ function Company({ first }: { first: Paper }) {
   const [form, setForm] = useState(first);
   const field = (key: keyof Paper, label: string, wide = false) => <div className={wide ? "sm:col-span-2" : ""}><Label text={label}><input value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} className={input} /></Label></div>;
   return (
-    <Part title="Company details on papers" about="Used on reference numbers now, and on invoices, letters and payslips when they are ready. The website has its own details.">
+    <Part title="Company details on papers" about="Used on reference numbers, invoices, letters and payslips. The website has its own details.">
       <form onSubmit={(e) => { e.preventDefault(); save(() => setPaper(form)); }}>
         <div className="grid gap-4 sm:grid-cols-2">
-          {field("name", "Company name")}{field("code", "Company code")}{field("address", "Address", true)}{field("phones", "Phone numbers")}{field("email", "Email")}{field("website", "Website")}{field("pan", "PAN")}{field("bank", "Bank and branch", true)}{field("accountName", "Account name")}{field("account", "Account number")}
+          {field("name", "Company name")}{field("code", "Company code")}{field("address", "Address", true)}{field("phones", "Phone numbers")}{field("email", "Email")}{field("website", "Website")}{field("pan", "PAN")}
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-4"><button disabled={busy} className={gold}>{busy ? "Saving…" : "Save"}</button>{note && <Message {...note} />}</div>
       </form>
@@ -113,12 +116,14 @@ function Security({ on }: { on: boolean }) {
   );
 }
 
-export default function Settings({ paper, vat, codeForAll, departments, types, people, today }: { people: Person[]; paper: Paper; vat: Vat; codeForAll: boolean; departments: Department[]; types: ReferenceType[]; today: string }) {
+export default function Settings({ banks, senders, bcc, paper, vat, codeForAll, departments, types, people, today }: { banks: Bank[]; senders: Sender[]; bcc: string; people: Person[]; paper: Paper; vat: Vat; codeForAll: boolean; departments: Department[]; types: ReferenceType[]; today: string }) {
   return (
     <div className="mx-auto max-w-[760px]">
       <h1 className={pageTitle}>Settings</h1>
       <p className="mb-6 mt-1.5 text-soft">For the whole company. Only admins see this page.</p>
       <Company first={paper} />
+      <Banks banks={banks} />
+      <Senders senders={senders} people={people} bcc={bcc} />
       <VatPart vat={vat} today={today} />
       <Codes title="Departments" one="a department" about="The short code is the second part of a reference number." people={people} rows={departments.map((d) => ({ key: d.id, ...d }))} onSave={(key, value) => setDepartment(key as number | null, value)} />
       <Codes title="Kinds of papers" one="a kind" about="The third part of a reference number, for example DOC." rows={types.map((t) => ({ key: t.code, ...t }))} onSave={(key, value) => setType(key as string | null, value)} />

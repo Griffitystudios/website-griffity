@@ -68,6 +68,25 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - Permission: Roles → Letters and contracts. Level 1 makes letters for their own department, level 2 sees every department, level 3 can cancel any letter.
 - Salaries are not written into letters.
 
+## Sending invoices and receipts
+
+Set up once, under **Settings** (admins only):
+
+1. **Bank accounts**: add each one. Someone chooses one every time an invoice is sent.
+2. **Email addresses**: press an address, type the password of its mailbox at Hostinger, save. It is checked with Hostinger before it is stored. For an alias, also write the real mailbox and use that password. Choose the owner of every personal address.
+3. "A copy of everything goes to" is griffitystudios@gmail.com.
+
+- **Send by email**: the subject, message and PDF are ready. Choose the bank account, check, send. The bank account is also printed on the PDF and stays with that invoice.
+- **WhatsApp** opens the chat with the message and a private link to the PDF. The link works for 90 days and stops when the invoice is cancelled. The office cannot see if the message was really sent there.
+- **Mark as received**: the full amount is filled in. Confirm saves the payment, makes the receipt and emails it from noreply@. Type a smaller amount for a part payment.
+- **TDS** is a percent or rupees. A percent is counted on the amount before VAT and is remembered for the client. Bank fee and "Something else" are optional. What arrived, TDS and fees together can never be more than the balance. In reports, "Received" is only what arrived.
+- If the receipt email fails, the payment is still saved. Press "Send again" on the invoice.
+- "Not sure if it reached…" means the connection broke while sending. Look for the copy before sending again.
+- Personal addresses can only be used by their owner, also not by admins. Owners can type their own password under My account.
+- Who: level 1 in "Invoices, bills and vendors" sends invoices of their own department, level 2 sends all and records payments.
+- Passwords are locked with the key in `data/mail.key`. Without that file they have to be typed again. Never share the data folder.
+- Another mail company: set `MAIL_HOST` and `MAIL_PORT` (465 or 587) in `.env`.
+
 ## Festivals
 
 Office → Festivals. For everyone who may publish the homepage (Roles → "Homepage, festivals, Portfolio and Insights pages").

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { addReceipt, dropPayment, dropBill, dropVendor, newBill, newInvoice, payBillRecord, payInvoice, saveVendorRecord, stopInvoice } from "@/app/office/actions";
+import { addReceipt, dropPayment, dropBill, dropVendor, newBill, newInvoice, payBillRecord, saveVendorRecord, stopInvoice } from "@/app/office/actions";
 import { plain, box, call, danger, gold, input, Message, pageTitle } from "@/components/admin/ui";
 import Lines, { emptyLine, type LineRow } from "./lines";
+import { Receive, ReceiptMail, SendInvoice } from "./send";
+import type { SendOptions, Sent } from "@/lib/office/send";
 import { money } from "./time";
 import { day } from "./references";
 import type { Bill, Invoice, Line, Payment, Vendor } from "@/lib/office/money";
@@ -70,7 +72,7 @@ export function InvoiceList({ from, invoices, clients, hasDepartment, level }: {
               <span className={`font-medium tabular-nums ${i.cancelled !== null ? "text-soft line-through" : ""}`}>{i.number}</span>
               <span className="min-w-0"><span className="block [overflow-wrap:anywhere]">{i.client}</span><span className="block text-[13px] text-soft">{i.department}</span></span>
               <span className="text-[14px] tabular-nums md:text-right">{Rs(i.total)}</span>
-              <span className="text-[13px] text-soft md:text-right">{stateOf(i)}</span>
+              <span className="text-[13px] text-soft md:text-right">{stateOf(i)}{i.cancelled === null && i.paid < i.total && <span className="block">{i.sent ? "Sent" : "Not sent yet"}</span>}</span>
             </Link></li>
           ))}
         </ul>
@@ -80,24 +82,17 @@ export function InvoiceList({ from, invoices, clients, hasDepartment, level }: {
   );
 }
 
-export function InvoiceDetail({ invoice: i, lines, payments, level }: { invoice: Invoice; lines: Line[]; payments: Payment[]; level: number }) {
+type ClientInfo = { contact: string; email: string; phone: string; tds: string };
+export function InvoiceDetail({ invoice: i, lines, payments, level, client, bank, sent, options }: { invoice: Invoice; lines: Line[]; payments: Payment[]; level: number; client: ClientInfo; bank: number | null; sent: Sent[]; options: SendOptions }) {
   const router = useRouter();
   const balance = i.total - i.paid;
-  const [amount, setAmount] = useState(balance ? String(balance / 100) : "");
-  const [paidOn, setPaidOn] = useState(today());
-  const [method, setMethod] = useState("Bank transfer");
-  const [note, setNote] = useState("");
+  const [window, setWindow] = useState<"email" | "whatsapp" | "receive" | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const pay = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setBusy(true); setError("");
-    const r = await call(() => payInvoice(i.id, { amount, paidOn, method, note }));
-    setBusy(false);
-    if (!r.ok) return setError(r.error);
-    router.refresh();
-  };
+  const open = i.cancelled === null && balance > 0;
+  const close = () => setWindow(null);
+  const mails = sent.filter((s) => s.payment === null);
   const undo = async (id: number) => {
     const why = prompt("Why is this payment removed? The reason is kept in the activity.");
     if (!why) return;
@@ -119,9 +114,14 @@ export function InvoiceDetail({ invoice: i, lines, payments, level }: { invoice:
       <p className="mb-3 text-[14px]"><Link href="/office/invoices" className="text-soft hover:text-label">← Invoices</Link></p>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div><h1 className={pageTitle}>{i.number}</h1><p className="mt-1.5 text-soft">{i.client} · {day(i.date)}{i.due && ` · due ${day(i.due)}`} · {stateOf(i)}</p></div>
-        <a href={`/office/pdf/invoice?id=${i.id}`} className={gold}>PDF</a>
+        <div className="flex flex-wrap gap-2.5"><a href={`/office/pdf/invoice?id=${i.id}`} className={plain}>PDF</a>{open && <><button type="button" onClick={() => setWindow("whatsapp")} className={plain}>WhatsApp</button><button type="button" onClick={() => setWindow("email")} className={mails.length && level >= 2 ? plain : gold}>{mails.some((m) => m.state === "sent") ? "Email again" : "Send by email"}</button>{level >= 2 && <button type="button" onClick={() => setWindow("receive")} className={mails.length ? gold : plain}>Mark as received</button>}</>}</div>
       </div>
       {error && <div className="mb-5"><Message text={error} bad /></div>}
+      {(window === "email" || window === "whatsapp") && <SendInvoice way={window} options={options} onClose={close} invoice={{ id: i.id, email: client.email, phone: client.phone, bank, words: { number: i.number, date: i.date, client: i.client, contact: client.contact, lines: lines.map((l) => l.description), balance } }} />}
+      {window === "receive" && <Receive invoice={i} balance={balance} net={(i.subtotal - i.discount) / i.total} client={client} receipts={options.receipts} bcc={options.bcc} onClose={close} />}
+      {mails.length > 0 && (
+        <ul className={`${box} mb-6 divide-y divide-ink/10`}>{mails.slice(0, 6).map((m) => <li key={m.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3 text-[14px]"><span className={`[overflow-wrap:anywhere] ${m.state === "failed" || m.state === "unsure" ? "text-red-500" : ""}`}>{m.state === "sent" ? `Sent to ${m.to} from ${m.sender}` : m.state === "opened" ? `Opened in WhatsApp for ${m.to}` : m.state === "sending" ? `Sending to ${m.to}…` : m.state === "unsure" ? `Not sure if it reached ${m.to}. Look at the copy in ${options.bcc} first.` : `Not sent to ${m.to}. ${m.problem}`}</span><span className="text-[13px] text-soft">{m.by}, {new Date(m.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kathmandu" })}</span></li>)}</ul>
+      )}
       <div className={`${box} mb-6 overflow-hidden`}>
         <table className="w-full text-[14px]">
           <thead className="text-left text-[12px] uppercase tracking-[0.06em] text-soft"><tr><th className="px-5 py-3 font-medium">Line</th><th className="px-5 py-3 text-right font-medium">Qty</th><th className="px-5 py-3 text-right font-medium">Rate</th><th className="px-5 py-3 text-right font-medium">Amount</th></tr></thead>
@@ -137,19 +137,10 @@ export function InvoiceDetail({ invoice: i, lines, payments, level }: { invoice:
       </div>
       <h2 className="mb-3 text-[18px] font-semibold">Payments received</h2>
       {payments.length ? (
-        <ul className={`${box} mb-6 divide-y divide-ink/10`}>{payments.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-[14px]"><span>{day(p.paidOn)} · {p.method}{p.note && ` · ${p.note}`}</span><span className="flex gap-4"><span className="tabular-nums">{Rs(p.amount)}</span>{p.receipt ? <a href={`/office/pdf/receipt?id=${p.id}`} className="text-label underline underline-offset-4">Receipt</a> : level >= 2 && <button type="button" disabled={busy} onClick={async () => { const r = await call(() => addReceipt(p.id)); if (!r.ok) return setError(r.error); router.refresh(); }} className="text-soft hover:text-label">Make receipt</button>}{level >= 3 && <button type="button" disabled={busy} onClick={() => undo(p.id)} className="text-soft hover:text-red-500">Remove</button>}</span></li>)}</ul>
+        <ul className={`${box} mb-6 divide-y divide-ink/10`}>{payments.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-[14px]"><span>{day(p.paidOn)} · {p.method}{p.note && ` · ${p.note}`}{p.tds + p.fee + p.other > 0 && <span className="block text-[13px] text-soft">{[`Arrived ${money(p.amount - p.tds - p.fee - p.other)}`, p.tds > 0 && `TDS ${money(p.tds)}`, p.fee > 0 && `Bank fee ${money(p.fee)}`, p.other > 0 && `${p.otherName} ${money(p.other)}`].filter(Boolean).join(" · ")}</span>}{p.receipt && level >= 2 && <ReceiptMail payment={p.id} sent={sent} email={client.email} ready={Boolean(options.receipts)} />}</span><span className="flex gap-4"><span className="tabular-nums">{Rs(p.amount)}</span>{p.receipt ? <a href={`/office/pdf/receipt?id=${p.id}`} className="text-label underline underline-offset-4">Receipt</a> : level >= 2 && <button type="button" disabled={busy} onClick={async () => { const r = await call(() => addReceipt(p.id)); if (!r.ok) return setError(r.error); router.refresh(); }} className="text-soft hover:text-label">Make receipt</button>}{level >= 3 && <button type="button" disabled={busy} onClick={() => undo(p.id)} className="text-soft hover:text-red-500">Remove</button>}</span></li>)}</ul>
       ) : <p className="mb-6 text-soft">Nothing received yet.</p>}
       {i.cancelled !== null ? <p className="text-[14px] text-soft">Cancelled: {i.cancelled}</p> : (
         <>
-          {balance > 0 && level >= 2 && (
-            <form onSubmit={pay} className={`${box} mb-6 grid gap-4 p-5 md:grid-cols-4 md:p-6`}>
-              <Field text="Amount (Rs)"><input inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} className={input} /></Field>
-              <Field text="Date received"><input type="date" required value={paidOn} onChange={(e) => setPaidOn(e.target.value)} className={input} /></Field>
-              <Field text="How"><select value={method} onChange={(e) => setMethod(e.target.value)} className={input}>{methods.map((m) => <option key={m}>{m}</option>)}</select></Field>
-              <Field text="Note (optional)"><input value={note} onChange={(e) => setNote(e.target.value)} className={input} /></Field>
-              <div className="md:col-span-4"><button type="submit" disabled={busy} className={gold}>Record payment</button></div>
-            </form>
-          )}
           {payments.length === 0 && (
             <div className={`${box} mb-6 flex flex-wrap items-end gap-3 p-5`}>
               <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why is it cancelled?" aria-label="Reason" className={`${input} min-w-[220px] flex-1`} />

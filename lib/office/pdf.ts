@@ -23,7 +23,7 @@ export type Sheet = Head & { kind: "sheet"; about?: string; wide?: boolean; fact
 type Facts = { who: string; name: string; lines: string[]; rest: [string, string, string?][] };
 /** Invoice, tax invoice and quotation */
 export type Bill = Head & { kind: "bill"; facts: Facts; items: { name: string; detail: string; qty: string; rate: string; amount: string }[]; words: string; sums: [string, string][]; total: string; after?: [string, string][]; plan?: [string, string][]; notes?: string[]; bank?: [string, string][]; accept?: boolean; signer: string };
-export type Receipt = Head & { kind: "receipt"; facts: Facts; about: [string, string][]; words: string; signer: string };
+export type Receipt = Head & { kind: "receipt"; facts: Facts; about: [string, string][]; /** When TDS or a fee was taken off */ parts: [string, string][]; words: string; signer: string };
 export type Payslip = Head & { kind: "payslip"; facts: Facts; numbers: [string, string][]; earnings: [string, string][]; deductions: [string, string][]; earned: string; taken: string; net: string; words: string; extra?: string; signer: string };
 export type Document = Sheet | Bill | Receipt | Payslip;
 
@@ -191,16 +191,21 @@ export async function makePdf(d: Document): Promise<Buffer> {
     // At the bottom of the last page
     if (y > foot - 104) page();
     const s = foot - 58.8;
-    if (b.bank?.length) { const top = s - 29.3 - (b.bank.length - 3) * 17; label("How to pay", M, top); b.bank.forEach(([k, v], i) => { put(k, M, top + 14 + i * 17, 9, { color: soft }); put(v, 96, top + 14 + i * 17, fit(v, 270, 9, 6)); }); }
+    if (b.bank?.length) { const top = s + 19.7 - 14 - b.bank.length * 17 + 2; label("How to pay", M, top); b.bank.forEach(([k, v], i) => { put(k, M, top + 14 + i * 17, 9, { color: soft }); put(v, 96, top + 14 + i * 17, fit(v, 270, 9, 6)); }); }
     if (b.accept) { sign("Name and date:", "I accept this quotation", M, s, 210); sign(b.signer, `For ${paper.name}`, 343, s, 210); }
     else sign(b.signer, `For ${paper.name}`, 383, s, 170);
   }
 
   function receipt(r: Receipt) {
-    header(28); title(77); y = 139; facts(r.facts);
-    y = Math.max(y + 12, 207.8); rule(y);
+    // One more row needs room, so everything above it moves up a little
+    const up = r.parts.length ? 16 : 0;
+    header(28 - up / 2); title(77 - up); y = 139 - up; facts(r.facts);
+    y = Math.max(y + 12, 207.8 - up); rule(y);
     r.about.forEach(([name, v], i) => { const x = M + i * 131.8; label(name, x, y + 10.7); value(v, x, y + 22.7, 124); });
-    label("In words", M, 291.9); wrap(r.words, 260, 9).slice(0, 2).forEach((t, i) => put(t, M, 304.9 + i * 13, 9));
+    // Up to five, so the columns are smaller
+    if (r.parts.length) { y += 40; rule(y); const w = full / r.parts.length; r.parts.forEach(([name, v], i) => { const x = M + i * w; put(name.toUpperCase(), x, y + 10.7, fit(name.toUpperCase(), w - 8, 7.5, 5, { w: 600, gap: 0.03 }), { w: 600, color: brown, gap: 0.03 }); value(v, x, y + 22.7, w - 8); }); }
+    const words = wrap(r.words, 260, 9).slice(0, 2), top = 291.9 - (words.length - 1) * 9;
+    label("In words", M, top); words.forEach((t, i) => put(t, M, top + 13 + i * 13, 9));
     sign(r.signer, `Received for ${paper.name}`, 363, 286.2, 190);
   }
 
@@ -287,8 +292,9 @@ export async function makePdf(d: Document): Promise<Buffer> {
   return ready;
 }
 
+export const fileName = (name: string) => `${name.replace(/[^\p{L}\p{M}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Griffity"}.pdf`;
 /** The file as an answer to the browser. It opens there; the person can save it. */
 export async function pdfAnswer(d: Document, name: string) {
-  const file = `${name.replace(/[^\p{L}\p{M}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120) || "Griffity"}.pdf`;
+  const file = fileName(name);
   return new Response(new Uint8Array(await makePdf(d)), { headers: { "content-type": "application/pdf", "content-disposition": `inline; filename="${file.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(file)}`, "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
 }

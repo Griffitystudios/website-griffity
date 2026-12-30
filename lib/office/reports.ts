@@ -10,7 +10,8 @@ export function moneyByMonth(user: User, year: string) {
   if (levelOf(user, "money") < 1) return null;
   const inv = mineOnly(user, 2, "r.department_id");
   const invoiced = all<{ m: string; total: number }>(`SELECT substr(r.date, 6, 2) AS m, SUM(i.total) AS total FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id WHERE r.cancelled IS NULL AND substr(r.date, 1, 4) = ?${inv.sql} GROUP BY m`, year, ...inv.args);
-  const received = all<{ m: string; total: number }>(`SELECT substr(p.paid_on, 6, 2) AS m, SUM(p.amount) AS total FROM payments p JOIN invoices i ON i.reference_id = p.invoice_ref JOIN reference_numbers r ON r.id = i.reference_id WHERE p.direction = 'in' AND substr(p.paid_on, 1, 4) = ?${inv.sql} GROUP BY m`, year, ...inv.args);
+  // TDS and bank fees never arrived, so they are not in here
+  const received = all<{ m: string; total: number }>(`SELECT substr(p.paid_on, 6, 2) AS m, SUM(p.amount - p.tds - p.fee - p.other) AS total FROM payments p JOIN invoices i ON i.reference_id = p.invoice_ref JOIN reference_numbers r ON r.id = i.reference_id WHERE p.direction = 'in' AND substr(p.paid_on, 1, 4) = ?${inv.sql} GROUP BY m`, year, ...inv.args);
   const bills = mineOnly(user, 2, "b.department_id");
   const billed = all<{ m: string; total: number }>(`SELECT substr(b.date, 6, 2) AS m, SUM(b.amount) AS total FROM bills b WHERE substr(b.date, 1, 4) = ?${bills.sql} GROUP BY m`, year, ...bills.args);
   const paidOut = all<{ m: string; total: number }>(`SELECT substr(p.paid_on, 6, 2) AS m, SUM(p.amount) AS total FROM payments p JOIN bills b ON b.id = p.bill_id WHERE p.direction = 'out' AND substr(p.paid_on, 1, 4) = ?${bills.sql} GROUP BY m`, year, ...bills.args);

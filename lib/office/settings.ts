@@ -5,7 +5,9 @@ import { empty, type State as Festivals } from "@/lib/festivals/dates";
 import { all, one, run } from "./db";
 
 /** What is printed on invoices, letters and other papers */
-export type Paper = { name: string; code: string; address: string; phones: string; email: string; website: string; pan: string; bank: string; accountName: string; account: string };
+export type Paper = { name: string; code: string; address: string; phones: string; email: string; website: string; pan: string };
+/** Gets a copy of every invoice and receipt */
+export type Mail = { bcc: string };
 export type Vat = { on: boolean; start: string };
 /** Office hours. Weekdays are 0 (Sunday) to 6. `since` is the first day attendance counts. */
 export type Hours = { start: string; end: string; weekdays: number[]; late: number; since: string };
@@ -16,7 +18,8 @@ export type Security = { codeForAll: boolean };
 export type Door = { on: boolean; wifi: boolean; networks: { address: string; name: string }[]; key: string; pair: string; pairUntil: number; screen: string };
 
 const first = {
-  paper: { name: "Griffity Studios Pvt. Ltd.", code: "GS", address: "Mahalaxmisthan, Lalitpur, Nepal", phones: "+977 9861292675, +977 9810967545", email: "info@griffitystudios.com", website: "griffitystudios.com", pan: "", bank: "", accountName: "", account: "" } as Paper,
+  paper: { name: "Griffity Studios Pvt. Ltd.", code: "GS", address: "Mahalaxmisthan, Lalitpur, Nepal", phones: "+977 9861292675, +977 9810967545", email: "info@griffitystudios.com", website: "griffitystudios.com", pan: "" } as Paper,
+  mail: { bcc: "griffitystudios@gmail.com" } as Mail,
   vat: { on: false, start: "" } as Vat,
   security: { codeForAll: false } as Security,
   festivals: empty as Festivals,
@@ -55,12 +58,19 @@ export const saveDoor = (door: Door, by: string) => store("door", door, by);
 export function savePaper(input: Paper, by: string) {
   const paper: Paper = {
     name: text(input.name, "Company name", 100), code: shortCode(input.code, "Company code"), address: text(input.address, "Address", 160), phones: text(input.phones, "Phone numbers", 100), email: text(input.email, "Email", 120), website: text(input.website, "Website", 120),
-    pan: text(input.pan, "PAN", 20), bank: text(input.bank, "Bank and branch", 120), accountName: text(input.accountName, "Account name", 120), account: text(input.account, "Account number", 40),
+    pan: text(input.pan, "PAN", 20),
   };
   if (!paper.name) throw new Problem("“Company name” is empty.");
   if (paper.pan && !/^\d{9}$/.test(paper.pan)) throw new Problem("A PAN has 9 digits.");
   store("paper", paper, by);
   log(by, "Changed the company details for papers");
+}
+
+export function saveMail(input: Mail, by: string) {
+  const bcc = text(input.bcc, "Copy to", 160).toLowerCase();
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(bcc)) throw new Problem("Check the email address for the copies.");
+  store("mail", { bcc }, by);
+  log(by, `Copies of invoices and receipts go to ${bcc}`);
 }
 
 export const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(day));

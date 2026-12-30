@@ -2,9 +2,10 @@ import "server-only";
 import { levelOf, type User } from "@/lib/admin/auth";
 import { clock, money, monthName } from "@/components/office/time";
 import { portalInvoice, portalProject } from "@/lib/portal/data";
+import { activeBanks, invoiceBank, type Bank } from "./banks";
 import { all } from "./db";
 import { getLetter } from "./letters";
-import { getInvoice, getReceipt, listBills, listInvoices, VAT_RATE } from "./money";
+import { getInvoice, getReceipt, listBills, listInvoices, partsOf, VAT_RATE, type Payment } from "./money";
 import { getQuote } from "./quotes";
 import { getPayMonth, getPayslip, inWords, payAccess, type Slip } from "./payroll";
 import type { Block, Document } from "./pdf";
@@ -35,16 +36,15 @@ const who = (c: ClientData) => ({ name: c.client, lines: [c.contact, c.address, 
 const items = (lines: LineData[]) => lines.map((l) => ({ name: l.description, detail: l.detail ?? "", qty: String(l.qty), rate: money(l.rate), amount: money(l.amount) }));
 const sums = (i: { subtotal: number; discount: number; vat: number; vatOn: boolean }): [string, string][] => [["Subtotal", money(i.subtotal)], ...(i.discount ? [["Discount", `− ${money(i.discount)}`] as [string, string]] : []), ...(i.vatOn ? [["Taxable amount", money(i.subtotal - i.discount)], [`VAT ${Math.round(VAT_RATE * 100)}%`, money(i.vat)]] as [string, string][] : [])];
 
-type InvoiceData = ClientData & { number: string; date: string; due: string; vatOn: boolean; lines: LineData[]; subtotal: number; discount: number; vat: number; total: number; paid: number; by: string; cancelled?: string | null };
+type InvoiceData = ClientData & { number: string; date: string; due: string; vatOn: boolean; lines: LineData[]; subtotal: number; discount: number; vat: number; total: number; paid: number; by: string; bank: Bank | null; cancelled?: string | null };
 function invoicePaper(i: InvoiceData): Made {
-  const paper = getSetting("paper");
   const title = i.vatOn ? "Tax Invoice" : "Invoice";
   const left = i.total - i.paid;
   return { name: `${title} ${i.number}`, document: {
     kind: "bill", title, amount: i.paid && left ? ["Still to pay", `Rs ${money(left)}`] : i.paid ? ["Paid in full", `Rs ${money(i.total)}`] : ["Total to pay", `Rs ${money(i.total)}`], stamp: i.cancelled ? `Cancelled: ${i.cancelled}` : undefined,
     facts: { who: "Billed to", ...who(i), rest: [["Invoice no", i.number], ["Date", date(i.date)], ...(i.due ? [["Pay before", date(i.due)] as [string, string]] : [])] },
     items: items(i.lines), words: inWords(i.total), sums: sums(i), total: `Rs ${money(i.total)}`, after: i.paid ? [["Paid so far", money(i.paid)], ["Still to pay", `Rs ${money(left)}`]] : undefined,
-    bank: ([["Bank", paper.bank], ["Name", paper.accountName || (paper.account && paper.name)], ["Account", paper.account]] as [string, string][]).filter(([, v]) => v), signer: signer(i.by),
+    bank: i.bank ? ([["Name", i.bank.holder], ["Account", i.bank.account], ["Bank", [i.bank.bank, i.bank.branch].filter(Boolean).join(", ")], ["Location", i.bank.place], ["SWIFT", [i.bank.swift, i.bank.swiftLong].filter(Boolean).join(" or ")]] as [string, string][]).filter(([, v]) => v) : [], signer: signer(i.by),
   } };
 }
 function quotePaper(user: User, id: number): Made {
@@ -59,9 +59,11 @@ function receiptPaper(user: User, id: number): Made {
   const f = getReceipt(user, id);
   if (!f) return null;
   const { payment: p, invoice: i } = f;
-  return { name: `Receipt ${p.receipt}`, document: { kind: "receipt", title: "Receipt", amount: ["Amount received", `Rs ${money(p.amount)}`],
+  const parts = partsOf(p);
+  const received = p.amount - parts.reduce((t, [, v]) => t + v, 0);
+  return { name: `Receipt ${p.receipt}`, document: { kind: "receipt", title: "Receipt", amount: ["Amount received", `Rs ${money(received)}`],
     facts: { who: "Received from", ...who({ ...f.client, client: i.client, contact: "", pan: "" }), rest: [["Receipt no", p.receipt!], ["Date", date(p.paidOn)], ["Paid by", p.method, p.note]] },
-    about: [["For invoice", i.number], ["Invoice total", `Rs ${money(i.total)}`], ["Paid so far", `Rs ${money(f.paidUntil)}`], ["Still to pay", `Rs ${money(i.total - f.paidUntil)}`]], words: inWords(p.amount), signer: signer(p.by) } };
+    about: [["For invoice", i.number], ["Invoice total", `Rs ${money(i.total)}`], ["Paid so far", `Rs ${money(f.paidUntil)}`], ["Still to pay", `Rs ${money(i.total - f.paidUntil)}`]], parts: parts.length ? [["Received", `Rs ${money(received)}`], ...parts.map(([k, v]): [string, string] => [k, `Rs ${money(v)}`]), ["Together", `Rs ${money(p.amount)}`]] : [], words: inWords(received), signer: signer(p.by) } };
 }
 
 // ----- What a client owes -----
@@ -70,7 +72,11 @@ type Movement = { day: string; what: string; more: string; charge: number; paid:
 function statementPaper(client: { id: number; name: string; contact?: string; address?: string; pan?: string }): Made {
   const list: Movement[] = [
     ...all<{ number: string; date: string; total: number }>("SELECT r.number, r.date, i.total FROM invoices i JOIN reference_numbers r ON r.id = i.reference_id WHERE i.client_id = ? AND r.cancelled IS NULL", client.id).map((i) => ({ day: i.date, what: "Invoice", more: i.number, charge: i.total, paid: 0 })),
-    ...all<{ number: string; paid_on: string; amount: number; method: string }>("SELECT r.number, p.paid_on, p.amount, p.method FROM payments p JOIN invoices i ON i.reference_id = p.invoice_ref JOIN reference_numbers r ON r.id = i.reference_id WHERE i.client_id = ? AND p.direction = 'in' AND r.cancelled IS NULL", client.id).map((p) => ({ day: p.paid_on, what: `Payment${p.method && `, ${p.method.toLowerCase()}`}`, more: p.number, charge: 0, paid: p.amount })),
+    ...all<{ number: string; paid_on: string; method: string } & Pick<Payment, "amount" | "tds" | "fee" | "other" | "otherName">>("SELECT r.number, p.paid_on, p.amount, p.method, p.tds, p.fee, p.other, p.other_name AS otherName FROM payments p JOIN invoices i ON i.reference_id = p.invoice_ref JOIN reference_numbers r ON r.id = i.reference_id WHERE i.client_id = ? AND p.direction = 'in' AND r.cancelled IS NULL", client.id).flatMap((p) => {
+      const parts = partsOf(p);
+      const received = p.amount - parts.reduce((t, [, v]) => t + v, 0);
+      return [...(received ? [[`Payment${p.method && `, ${p.method.toLowerCase()}`}`, received] as [string, number]] : []), ...parts].map(([what, paid]) => ({ day: p.paid_on, what, more: p.number, charge: 0, paid }));
+    }),
   ].sort((a, b) => a.day.localeCompare(b.day) || b.charge - a.charge);
   let balance = 0;
   const rows = list.map((m) => { balance += m.charge - m.paid; return [date(m.day), m.what, m.more, m.charge ? money(m.charge) : "", m.paid ? money(m.paid) : "", money(balance)]; });
@@ -117,7 +123,7 @@ export function officePaper(user: User, what: string, q: URLSearchParams): Made 
 
   if (what === "invoice" && ranks("money")) {
     const f = getInvoice(user, id);
-    return f && invoicePaper({ ...f.invoice, contact: f.client.contact, address: f.client.address, pan: f.client.pan, lines: f.lines });
+    return f && invoicePaper({ ...f.invoice, contact: f.client.contact, address: f.client.address, pan: f.client.pan, bank: activeBanks().find((b) => b.id === Number(q.get("bank"))) ?? f.bank, lines: f.lines });
   }
   if (what === "quotation" && ranks("money")) return quotePaper(user, id);
   if (what === "receipt" && ranks("money")) return receiptPaper(user, id);
@@ -206,10 +212,14 @@ export function officePaper(user: User, what: string, q: URLSearchParams): Made 
   return null;
 }
 
+/** The papers that go out by email. The caller has checked the person already. */
+export const invoiceFor = (user: User, id: number) => officePaper(user, "invoice", new URLSearchParams({ id: String(id) }));
+export const receiptFor = (user: User, id: number) => receiptPaper(user, id);
+
 // ----- What a client can take along -----
 
 export function portalPaper(client: { clientId: number; clientName: string }, what: string, id: number): Made {
-  if (what === "invoice") { const i = portalInvoice(client.clientId, id); return i && invoicePaper({ ...i, vatOn: i.vatOn === 1 }); }
+  if (what === "invoice") { const i = portalInvoice(client.clientId, id); return i && invoicePaper({ ...i, vatOn: i.vatOn === 1, bank: invoiceBank(i.bank) }); }
   if (what === "statement") return statementPaper({ id: client.clientId, name: client.clientName });
   if (what === "project") {
     const f = portalProject(client.clientId, id);

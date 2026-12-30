@@ -74,6 +74,23 @@ CREATE TABLE IF NOT EXISTS punches (serial TEXT NOT NULL, pin TEXT NOT NULL, day
   addColumn(open, "invoices", "quote_id", "INTEGER"); // the quotation it was made from
   addColumn(open, "payments", "receipt_id", "INTEGER"); // its number in the register
   open.exec("CREATE TABLE IF NOT EXISTS quotes (reference_id INTEGER PRIMARY KEY REFERENCES reference_numbers(id), client_id INTEGER NOT NULL REFERENCES clients(id), until TEXT NOT NULL DEFAULT '', lines TEXT NOT NULL, discount INTEGER NOT NULL DEFAULT 0, subtotal INTEGER NOT NULL, vat INTEGER NOT NULL, total INTEGER NOT NULL, vat_on INTEGER NOT NULL, plan TEXT NOT NULL DEFAULT '[]', notes TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL DEFAULT '', by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);");
+  // Bank accounts, the addresses mail goes out from, everything that was sent, and private links to papers
+  open.exec(`
+CREATE TABLE IF NOT EXISTS banks (id INTEGER PRIMARY KEY, holder TEXT NOT NULL, account TEXT NOT NULL, bank TEXT NOT NULL, branch TEXT NOT NULL DEFAULT '', place TEXT NOT NULL DEFAULT '', swift TEXT NOT NULL DEFAULT '', swift_long TEXT NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS senders (id INTEGER PRIMARY KEY, address TEXT NOT NULL UNIQUE COLLATE NOCASE, kind TEXT NOT NULL, owner_id INTEGER, mailbox TEXT NOT NULL DEFAULT '', password TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS mails (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, invoice_ref INTEGER NOT NULL, payment_id INTEGER, way TEXT NOT NULL, sender_id INTEGER, sender TEXT NOT NULL DEFAULT '', recipient TEXT NOT NULL, subject TEXT NOT NULL DEFAULT '', body TEXT NOT NULL, state TEXT NOT NULL, problem TEXT NOT NULL DEFAULT '', by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS mails_invoice ON mails (invoice_ref);
+CREATE TABLE IF NOT EXISTS paper_links (token TEXT PRIMARY KEY, invoice_ref INTEGER NOT NULL, until INTEGER NOT NULL);
+`);
+  addColumn(open, "invoices", "bank", "TEXT NOT NULL DEFAULT ''"); // the account as it was when it was chosen
+  addColumn(open, "clients", "tds", "TEXT NOT NULL DEFAULT ''"); // percent of the last payment
+  // `amount` is everything that counts for the invoice. These parts of it never reached the bank.
+  addColumn(open, "payments", "tds", "INTEGER NOT NULL DEFAULT 0");
+  addColumn(open, "payments", "fee", "INTEGER NOT NULL DEFAULT 0");
+  addColumn(open, "payments", "other", "INTEGER NOT NULL DEFAULT 0");
+  addColumn(open, "payments", "other_name", "TEXT NOT NULL DEFAULT ''");
+  addColumn(open, "payments", "key", "TEXT"); // one press of the button, one payment
+  open.exec("CREATE UNIQUE INDEX IF NOT EXISTS payments_key ON payments (key)");
   const { user_version } = open.prepare("PRAGMA user_version").get() as { user_version: number };
   if (user_version < 1) {
     open.exec(`
@@ -98,5 +115,14 @@ PRAGMA user_version = 2;`);
       open.prepare("INSERT INTO events (title, day, start, place, about, decided, department_id, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(r.title, d.date, time, [d.place, time ? "" : d.time].filter(Boolean).join(", "), d.who ? `Who came: ${d.who}` : "", d.notes ?? "", r.department_id, r.by, r.by_id, r.at);
     }
     open.exec("DELETE FROM records WHERE kind = 'meeting'; PRAGMA user_version = 3;");
+  }
+  if (user_version < 4) {
+    // The one bank account from the company details becomes the first in the list
+    const row = open.prepare("SELECT data FROM settings WHERE key = 'paper'").get() as { data: string } | undefined;
+    const old = row ? (JSON.parse(row.data) as Record<string, string>) : {};
+    if (old.account) open.prepare("INSERT INTO banks (holder, account, bank) VALUES (?, ?, ?)").run(old.accountName || old.name || "Griffity Studios Pvt. Ltd.", old.account, old.bank || "Bank");
+    const add = open.prepare("INSERT OR IGNORE INTO senders (address, kind) VALUES (?, ?)");
+    for (const [name, kind] of [["sales", "shared"], ["business", "shared"], ["brand", "shared"], ["noreply", "receipts"], ["prasiddha", "personal"], ["tarzan", "personal"], ["sujit", "personal"], ["susan", "personal"], ["samrat", "personal"]]) add.run(`${name}@griffitystudios.com`, kind);
+    open.exec("PRAGMA user_version = 4;");
   }
 });

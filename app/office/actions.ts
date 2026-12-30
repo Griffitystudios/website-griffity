@@ -14,7 +14,10 @@ import { cancelReference, changeReference, makeReference, previewReference, type
 import { cancelLetter, makeLetter, type LetterInput } from "@/lib/office/letters";
 import { removeClient, saveClient, type ClientInput } from "@/lib/office/work";
 import { address } from "@/lib/office/address";
-import { cancelInvoice, makeBill, makeInvoice, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type VendorInput } from "@/lib/office/money";
+import { cancelInvoice, makeBill, makeInvoice, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type ReceiveInput, type VendorInput } from "@/lib/office/money";
+import { saveBank, type BankInput } from "@/lib/office/banks";
+import { recipients, removeSender, saveOwnPassword, saveSender, type SenderInput, type State } from "@/lib/office/mailer";
+import { openChat, sendInvoice, sendReceipt, type ChatInput, type SendInput } from "@/lib/office/send";
 import { answerQuote, cancelQuote, makeQuote, type QuoteInput } from "@/lib/office/quotes";
 import { addCheck, addComment, askClient, giveProject, leaveProject, moveTask, removeComment, removeFile, removeMilestone, removeProject, removeTask, saveMilestone, saveProject, saveTask, setCheck, shareProjectFile, taskMore, type MilestoneInput, type ProjectInput, type TaskInput } from "@/lib/office/projects";
 import { confirmDate, setDates, setMode, setStarted } from "@/lib/festivals/show";
@@ -27,7 +30,7 @@ import { answerMachine, savePins } from "@/lib/office/machine";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
 import { saveRecord, removeRecord } from "@/lib/office/records";
 import { savePortalLogin, setPortalActive } from "@/lib/office/portal";
-import { getDepartments, saveDepartment, saveHours, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
+import { getDepartments, saveDepartment, saveHours, saveMail, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
 import { addAdvance, approveMonth, festivalBonus, payMonth, payUser, removeAdvance, removeSalary, reopenMonth, saveSalary, saveSlip, type SalaryInput, type SlipForm } from "@/lib/office/payroll";
 import { askLeave, checkIn, checkOut, correctDay, decideLeave, forgetStaff, hasRecords, previewLeave, removeHoliday, saveHoliday, saveKind, saveStaff, takeBackLeave, undoCheckOut, type LeaveInput, type StaffInput } from "@/lib/office/team";
 import { deleteItem, getVersion, hideItem, orderItems, saveItem, savePage, setOnHome, type Item, type Mode, type PageRow } from "@/lib/cms/store";
@@ -452,8 +455,45 @@ export async function dropClient(id: number) {
 export async function newInvoice(input: InvoiceInput) {
   return safely(async () => makeInvoice(await mustBeAllowed("money"), input));
 }
-export async function payInvoice(id: number, input: PaymentInput) {
-  return safely(async () => { receivePayment(await mustBeAllowed("money"), Number(id), input); return true; });
+/** Saves the payment first. If the email fails, the payment and its receipt are still there. */
+export async function payInvoice(id: number, input: ReceiveInput, to: string | null): Promise<Result<{ state: State | "none"; problem: string }>> {
+  return safely(async () => {
+    const user = await mustBeAllowed("money", 2);
+    if (to !== null) recipients(to);
+    const payment = receivePayment(user, Number(id), input);
+    if (to === null) return { state: "none" as const, problem: "" };
+    try {
+      limit(`send:${user.id}`, 60, 60);
+      return await sendReceipt(user, payment, `r-${input.key}`, to);
+    } catch (error) {
+      if (!(error instanceof Problem)) console.error("Receipt email:", error);
+      return { state: "failed" as const, problem: error instanceof Problem ? error.message : "The email could not be made." };
+    }
+  });
+}
+export async function emailInvoice(id: number, input: SendInput) {
+  return safely(async () => { const user = await mustBeAllowed("money"); limit(`send:${user.id}`, 60, 60); return sendInvoice(user, Number(id), input); });
+}
+export async function chatInvoice(id: number, input: ChatInput) {
+  return safely(async () => openChat(await mustBeAllowed("money"), Number(id), input));
+}
+export async function emailReceipt(payment: number, key: string, to: string) {
+  return safely(async () => { const user = await mustBeAllowed("money", 2); limit(`send:${user.id}`, 60, 60); return sendReceipt(user, Number(payment), String(key), to); });
+}
+export async function setBank(id: number | null, input: BankInput) {
+  return safely(async () => saveBank(id === null ? null : Number(id), input, (await mustBeAllowed("admin")).name));
+}
+export async function setSender(id: number | null, input: SenderInput) {
+  return safely(async () => { const user = await mustBeAllowed("admin"); limit(`sender:${user.id}`, 30, 15); await saveSender(id === null ? null : Number(id), input, user.name); });
+}
+export async function dropSender(id: number) {
+  return safely(async () => removeSender(Number(id), (await mustBeAllowed("admin")).name));
+}
+export async function setCopies(bcc: string) {
+  return safely(async () => saveMail({ bcc }, (await mustBeAllowed("admin")).name));
+}
+export async function setOwnPassword(id: number, password: string) {
+  return safely(async () => { const user = await mustBeAllowed(null); limit(`sender:${user.id}`, 30, 15); await saveOwnPassword(user, Number(id), password); });
 }
 export async function dropPayment(id: number, reason: string) {
   return safely(async () => { removePayment(await mustBeAllowed("money", 3), Number(id), String(reason ?? "")); return true; });
