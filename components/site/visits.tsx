@@ -55,7 +55,7 @@ function useCounting(path: string, on: boolean) {
 }
 
 /** Only on the public pages. The office, the client portal and private links are never counted or sent to anyone. */
-export default function Visits({ track, off }: { /** False on the test site: nothing goes to Google or Ahrefs */ track: boolean; /** A preview, or the page before the launch */ off?: boolean }) {
+export default function Visits({ track, off }: { /** False on the test site: nothing goes to Google or Ahrefs */ track: boolean; /** A preview, or while the website is closed */ off?: boolean }) {
   const path = usePathname();
   const on = isWebsitePage(path) && !off;
   const [choice, setChoice] = useState<Choice | null>(null);

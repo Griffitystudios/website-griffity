@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { FestivalPage, FestivalStrings } from "@/components/festivals/sky";
 import About from "@/components/home/about";
 import Clients from "@/components/home/clients";
@@ -11,14 +10,12 @@ import Portfolio from "@/components/home/portfolio";
 import Products from "@/components/home/products";
 import Services from "@/components/home/services";
 import Testimonials from "@/components/home/testimonials";
-import Countdown from "@/components/launch/countdown";
 import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import Loader from "@/components/site/loader";
 import { getAwards, getClients, getCompany, getFaqs, getHome, getProducts, getProjects, getServices, getTestimonials } from "@/lib/content";
 import { festivalNow, festivalOf } from "@/lib/festivals/show";
-import { phaseAt, timeNow } from "@/lib/launch";
 import { jsonLdHtml } from "@/lib/json-ld";
 
 const base: Metadata = {
@@ -88,19 +85,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { ...base, title, description };
 }
 
-type Props = { searchParams: Promise<{ time?: string | string[] }> };
-
-const Page = async ({ searchParams }: Props) => {
-  // The first day of the website. On 1 January 2027 the homepage opens with a welcome, once for every visitor.
-  // When this server gets the domain before that day, COUNTDOWN_OLD_SITE (the address of the old website) shows the countdown first.
-  const { time } = await searchParams;
-  const test = process.env.NEXT_PUBLIC_SITE_ENV === "test";
-  const moment = timeNow(!test, time);
-  const phase = phaseAt(moment);
-  const oldSite = process.env.COUNTDOWN_OLD_SITE || (test && time ? "https://www.griffitystudios.com" : undefined);
-  const brand = "Griffity Studios. Branding, design and web development in Nepal.";
-  if (phase === "before" && oldSite) return <Countdown now={moment} oldSite={oldSite} next="visit" brand={brand} />;
-  const welcome = phase === "day" && !(await cookies()).has("welcomed");
+const Page = async () => {
   const [home, awards, services, projects, clients, testimonials, faqs, company, products] = await Promise.all([getHome(), getAwards(), getServices(), getProjects(), getClients(), getTestimonials(), getFaqs(), getCompany(), getProducts()]);
   const now = festivalNow();
   const festival = now && festivalOf(now.key, now.name);
@@ -153,7 +138,7 @@ const Page = async ({ searchParams }: Props) => {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(websiteJsonLd)} />
-      {welcome ? <Countdown now={moment} next="behind" brand={brand} /> : <Loader />}
+      <Loader />
       <Header hanging={festival && <FestivalStrings festival={festival} />} />
       <main className="overflow-x-clip">
         <Hero night={home.night} day={home.day} awards={awards} link={company.techBehemoths} festival={festival} />
