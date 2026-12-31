@@ -112,7 +112,7 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 
 - Name, address, phone, hours and social media in "Company details", the services, the FAQs and the open jobs are also written in the form that Google and AI read (`lib/json-ld.ts`). Keep them right in `/office` and this follows by itself. Write the hours like "Mon–Fri, 10 am – 5 pm".
 - The picture for shared links is `public/logos/og-cover.jpg`.
-- `/contact` and `/contact-us` go to the contact part of the homepage.
+- `/contact-us` is the homepage, opened at the contact part. The address stays `/contact-us`.
 - HTTP/2 makes the pages load faster. It is one word in the nginx file: `listen 443 ssl http2;`
 
 ## Bring website content from the test site to the live site

@@ -46,7 +46,7 @@ export type Company = { legalName: string; email: string; careersEmail: string; 
 export const getCompany = cache(async (): Promise<Company> => {
   const d = await page("company");
   // "Products" is in the menu by itself while there is something to show
-  const menu = list<{ label: string; href: string }>(d.menu).map((m) => (/^\/contact(-us)?\/?$/.test(m.href) ? { ...m, href: "/#contact-us" } : m)), after = menu.findIndex((m) => m.href === "/portfolio") + 1 || menu.length;
+  const menu = list<{ label: string; href: string }>(d.menu).map((m) => (/^\/(#contact-us|contact)\/?$/.test(m.href) ? { ...m, href: "/contact-us" } : m)), after = menu.findIndex((m) => m.href === "/portfolio") + 1 || menu.length;
   if (!menu.some((m) => m.href === "/products") && (await getProducts()).length) menu.splice(after, 0, { label: "Products", href: "/products" });
   return {
     legalName: s(d.legalName), email: s(d.email), careersEmail: s(d.careersEmail), phones: list(d.phones), address: s(d.address), map: s(d.map), hours: s(d.hours), techBehemoths: s(d.techBehemoths), menu,

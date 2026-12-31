@@ -11,6 +11,7 @@ import { markOpened } from "./loader";
 import { ThemeToggle } from "./theme";
 
 const CONSULTATION = "/#consultation";
+const CONTACT = "/contact-us"; // the homepage, opened at the contact part
 
 export const Wordmark = ({ className = "" }: { className?: string }) => (
   <span className={`${montserrat.className} whitespace-nowrap ${className}`}>
@@ -62,6 +63,15 @@ export default function Header({ icons = "ink", logo = "gold", hanging }: Props)
     opener.current = e.currentTarget;
     setOpen(true);
   };
+  /** Already on the homepage: move down instead of loading it again */
+  const toContact = (e: React.MouseEvent) => {
+    const part = document.getElementById("contact-us");
+    if (!part || (pathname !== "/" && pathname !== CONTACT) || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (pathname !== CONTACT) history.pushState(null, "", CONTACT);
+    // The page can only move again after the menu is closed
+    setTimeout(() => part.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 60);
+  };
   const isCurrent = (href: string) => (href === "/" ? pathname === "/" : !href.includes("#") && pathname.startsWith(href));
   const iconColour = { ink: "text-ink", white: "text-white", navy: "text-navy" }[icons];
   const logoColour = { gold: "text-gold", navy: "text-navy", white: "text-white" }[logo];
@@ -86,7 +96,7 @@ export default function Header({ icons = "ink", logo = "gold", hanging }: Props)
         <div className={`${edge} flex h-[72px] items-center justify-between md:h-[88px]`}>
           <Link href="/" aria-label="Griffity Studios, home"><Wordmark className="text-[18px] md:text-[22px]" /></Link>
           <div className="flex items-center gap-7 xl:gap-9">
-            <Link href="/#contact-us" className="hidden text-[17px] font-medium hover:text-label xl:block">Contact us</Link>
+            <Link href={CONTACT} onClick={toContact} className="hidden text-[17px] font-medium hover:text-label xl:block">Contact us</Link>
             <Link href={CONSULTATION} className="hidden rounded-[14px] bg-gold px-6 py-3 text-[14px] font-semibold text-navy hover:bg-[#e8b04a] md:block">BOOK A FREE CONSULTATION</Link>
             <ThemeToggle className="-m-2 p-2" />
             <button type="button" onClick={openMenu} aria-label="Open menu" className="-m-3 p-3"><MenuIcon /></button>
@@ -110,7 +120,7 @@ export default function Header({ icons = "ink", logo = "gold", hanging }: Props)
               <ul className="space-y-3 md:space-y-1">
                 {menu.map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href} onClick={() => setOpen(false)} aria-current={isCurrent(item.href) ? "page" : undefined} className={`text-[26px] leading-[1.25] hover:text-gold md:text-[64px] md:font-bold md:leading-[1.2] md:tracking-[-0.03em] xl:text-[72px] ${isCurrent(item.href) ? "text-gold" : ""}`}>
+                    <Link href={item.href} onClick={(e) => { setOpen(false); if (item.href === CONTACT) toContact(e); }} aria-current={isCurrent(item.href) ? "page" : undefined} className={`text-[26px] leading-[1.25] hover:text-gold md:text-[64px] md:font-bold md:leading-[1.2] md:tracking-[-0.03em] xl:text-[72px] ${isCurrent(item.href) ? "text-gold" : ""}`}>
                       {item.label}
                     </Link>
                   </li>

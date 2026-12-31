@@ -344,7 +344,7 @@ export const pages: Page[] = [
     ],
   })),
   {
-    key: "company", label: "Company details", about: "Contact details, social media and the menu, used on every page.", path: "/#contact-us", group: "Company", section: "company",
+    key: "company", label: "Company details", about: "Contact details, social media and the menu, used on every page.", path: "/contact-us", group: "Company", section: "company",
     fields: [
       { name: "legalName", label: "Company name in the footer", type: "text", required: true, max: 100, section: "Contact", help: "The year in front of it changes by itself every January 1." },
       { name: "email", label: "Email", type: "email", required: true, half: true, help: "Shown on the website. Messages from the form still go to the address set on the server." },
