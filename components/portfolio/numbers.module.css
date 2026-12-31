@@ -1,0 +1,24 @@
+/* Griffity's own colours: gold on the dark page, navy on the light one */
+.numbers { --shape: 219 160 57; --on: 4 32 47; --point: 255 255 255; }
+:global(:root[data-theme="light"]) .numbers { --shape: 0 50 77; --on: 255 255 255; --point: 219 160 57; }
+
+.square { container-type: inline-size; }
+.value { display: grid; place-items: center; position: absolute; inset: 0; font-weight: 500; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; font-size: calc(min(31, 128 / var(--letters)) * 1cqw); }
+.fill { position: absolute; inset: 1%; border-radius: 50%; background: rgb(var(--shape)); color: rgb(var(--on)); clip-path: inset(calc((1 - var(--part)) * 100%) 0 0 0); transition: clip-path 1.6s cubic-bezier(.3, .7, .2, 1) var(--d, 0ms); }
+.fill .value { inset: -1.02%; }
+.drawing { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.drawing g, .drawing circle { transform-box: view-box; transform-origin: 200px 200px; }
+.arc { stroke-dasharray: 100; stroke-dashoffset: calc(100 - 100 * var(--part)); transition: stroke-dashoffset 1.8s cubic-bezier(.4, .1, .2, 1) var(--d, 0ms); }
+.point { transform: rotate(calc(360deg * var(--part))); transition: transform 1.8s cubic-bezier(.4, .1, .2, 1) var(--d, 0ms); }
+.drawing .dot { transform-box: fill-box; transform-origin: center; transition: transform .45s cubic-bezier(.3, 1.5, .5, 1) calc(var(--d, 0ms) + var(--i) * var(--step)); }
+.drawing .big { transform-origin: 200px 396px; transition: transform .9s cubic-bezier(.2, .8, .2, 1) calc(var(--d, 0ms) + var(--i) * 220ms); }
+
+/* Before it is on the screen. Without JavaScript nothing waits. */
+:global([data-in="no"]) .fill { clip-path: inset(100% 0 0 0); }
+:global([data-in="no"]) .arc { stroke-dashoffset: 100; }
+:global([data-in="no"]) .point { transform: rotate(0deg); }
+:global([data-in="no"]) .dot, :global([data-in="no"]) .big { transform: scale(0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fill, .arc, .point, .drawing .dot, .drawing .big { transition: none; }
+}

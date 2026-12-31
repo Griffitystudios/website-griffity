@@ -98,6 +98,11 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 
 - Everyone who can sign in sees everything there and can add prompts and links. People change and delete their own; a super admin can do it for all.
 
+## Results in numbers on a project page
+
+- Portfolio → a project → "Results in numbers". Each number gets its own drawing, chosen from what is typed: `75%` fills a circle, `+40%` shows before and after, `360°` goes round, `3x` gets bigger, `24` or `4 weeks` becomes dots, `10k+` becomes many dots, `0` stays empty, and words like `Top 10` get a ring.
+- The colours are Griffity's own: gold on dark, navy on light.
+
 ## Products
 
 - Website → **Products**. Two kinds of page: "System or app" (screens, what it does, what is inside) and "Printed or made to hold" (picture, details, how many, order).

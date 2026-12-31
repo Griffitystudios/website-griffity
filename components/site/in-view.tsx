@@ -23,14 +23,14 @@ export function InView({ children, className = "", amount = 0.3 }: { children: R
   return <div ref={ref} className={`anim ${className}`}>{children}</div>;
 }
 
-/** Counts up from 0 when it comes into view. Keeps letters, so "30k" counts 0k to 30k. */
+/** Counts up from 0 when it comes into view. Keeps letters, so "30k" counts 0k to 30k. "+40%" and "2.5x" stand still. */
 export function Count({ value, delay = 0 }: { value: string; delay?: number }) {
   const [shown, setShown] = useState(value);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const end = parseInt(value, 10);
     const el = ref.current!;
-    if (Number.isNaN(end) || matchMedia("(prefers-reduced-motion: reduce)").matches || el.getBoundingClientRect().bottom < 0) return;
+    if (!/^\d+(?![\d.,])/.test(value) || matchMedia("(prefers-reduced-motion: reduce)").matches || el.getBoundingClientRect().bottom < 0) return;
     const unit = value.replace(/^\d+/, "");
     setShown(`0${unit}`);
     let frame = 0;

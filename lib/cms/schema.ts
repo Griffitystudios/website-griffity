@@ -140,7 +140,7 @@ export const collections: Collection[] = [
       { name: "brief", label: "The brief", type: "textarea", max: 700, section: "The story", help: "Shown large. Two or three sentences." },
       { name: "solution", label: "What we built", type: "textarea", max: 3000 },
       { name: "result", label: "The result", type: "textarea", max: 3000 },
-      { name: "results", label: "Results in numbers", type: "group", item: "number", limit: 3, fields: [
+      { name: "results", label: "Results in numbers", type: "group", item: "number", limit: 3, help: "Each number gets its own drawing. 75% fills a circle, +40% grows, 360° goes round, 3x gets bigger, 24 becomes dots, 0 stays empty.", fields: [
         { name: "value", label: "Number", type: "text", half: true, max: 12, placeholder: "40%" },
         { name: "label", label: "What it means", type: "text", half: true, max: 60, placeholder: "more visitors" },
       ] },

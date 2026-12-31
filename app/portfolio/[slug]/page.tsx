@@ -3,11 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import Made from "@/components/portfolio/made";
+import Numbers from "@/components/portfolio/numbers";
 import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
 import { FestivalOver, SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { ArrowUpRight } from "@/components/site/icons";
-import { Count, InView } from "@/components/site/in-view";
+import { InView } from "@/components/site/in-view";
 import { ready } from "@/content/site";
 import { getProjects, movedTo } from "@/lib/content";
 
@@ -105,16 +106,14 @@ export default async function ProjectPage({ params }: Props) {
         </div>}
 
         {(ready(p.result) || results.length > 0) && (
-          <section className={`${row} pt-14 md:pt-20 xl:pt-[130px]`}>
-            <InView amount={0.3} className="min-w-0 md:col-start-2">
-              <h2 className={h2}>The result</h2>
-              {ready(p.result) && <p className={plain}>{p.result}</p>}
-              {results.length > 0 && (
-                <ul className="mt-6 grid md:mt-10 md:grid-cols-3 md:gap-5 xl:gap-8">
-                  {results.map((r) => <li key={r.label + r.value} className="border-t border-line py-4 md:pb-0"><p className="text-[44px] font-light leading-[1.15] tracking-[-0.02em] text-gold md:text-[46px] xl:text-[72px]"><Count value={r.value} /></p><p className="text-[16px] text-soft xl:text-[17px]">{r.label}</p></li>)}
-                </ul>
-              )}
-            </InView>
+          <section className="pt-14 md:pt-20 xl:pt-[130px]">
+            <div className={row}>
+              <InView amount={0.3} className="min-w-0 md:col-start-2">
+                <h2 className={h2}>The result</h2>
+                {ready(p.result) && <p className={plain}>{p.result}</p>}
+              </InView>
+            </div>
+            {results.length > 0 && <div className="wrap mt-10 md:mt-14 xl:mt-20"><Numbers list={results} /></div>}
           </section>
         )}
         {ready(p.quote) && (
