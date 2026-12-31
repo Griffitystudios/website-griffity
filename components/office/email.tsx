@@ -8,6 +8,7 @@ import { addDownload, dropDraft, dropEmailFile, keepDraft, keepTemplate, sendDra
 import RichText from "@/components/admin/rich-text";
 import { box, call, danger, Dialog, gold, input, Message, pageTitle, plain } from "@/components/admin/ui";
 import type { Email, EmailFile, EmailInput, Writing } from "@/lib/office/emails";
+import { HostingerInbox, inlineLink } from "./hostinger";
 
 const size = (bytes: number) => (bytes < 1024 ** 2 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`);
 const Label = ({ text, children }: { text: string; children: React.ReactNode }) => <div className="block text-[14px] font-medium"><span className="mb-1.5 block">{text}</span>{children}</div>;
@@ -171,6 +172,17 @@ function Signature({ html }: { html: string }) {
   );
 }
 
+/** Under an email that left the office. The own copy and the client's email are two separate things. */
+function Missing({ own }: { own: string }) {
+  return (
+    <div className="mt-4 grid gap-3 px-1 text-[14px] text-soft">
+      {own && <p><span className="font-medium text-ink">No copy in your own inbox?</span> Look in Spam first. If it is not there, your address {own} may be wrong, or the email came back. <HostingerInbox text="Check the Hostinger inbox" /> or <Link href="/office/email?change=1" className={inlineLink}>change my address</Link>.</p>}
+      <p><span className="font-medium text-ink">The client did not get it?</span> Check their address above. If it was wrong, an email called “Undelivered” or “Mail delivery failed” is usually in the Hostinger inbox. <HostingerInbox text="Check the Hostinger inbox" /></p>
+      <p className="text-[13px]">Only people with the password of info@griffitystudios.com can open that inbox. No access? Ask an admin.</p>
+    </div>
+  );
+}
+
 export function EmailView({ email: e, copyAt }: { email: Email; /** Only for admins */ copyAt: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -192,6 +204,7 @@ export function EmailView({ email: e, copyAt }: { email: Email; /** Only for adm
         <div className="editor px-5 py-5 md:px-7" dangerouslySetInnerHTML={{ __html: e.html }} />
         {attached.length > 0 && <div className="border-t border-ink/10 px-5 py-4 md:px-7"><ul className="flex flex-wrap gap-2">{attached.map((f) => <li key={f.id} className="max-w-full rounded-[8px] border border-ink/15 px-3 py-2 text-[14px]">{f.here ? <a href={`/office/email-file/${f.id}`} className="hover:text-label">{f.name} <span className="text-[13px] text-soft">{size(f.size)}</span></a> : <span className="text-soft">{f.name}</span>}</li>)}</ul><p className="mt-2.5 text-[13px] text-soft">{e.filesGone ? `The files were deleted here after 90 days. ${where}` : "Files stay here for 90 days. The text stays."}</p></div>}
       </div>
+      {(e.state === "sent" || e.state === "unsure") && <Missing own={e.mine ? e.ownCopy : ""} />}
     </div>
   );
 }

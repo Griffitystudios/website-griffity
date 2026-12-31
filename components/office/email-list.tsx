@@ -7,6 +7,7 @@ import { LuPaperclip } from "react-icons/lu";
 import { askCopyCode, confirmCopyCode, dropTemplate } from "@/app/office/actions";
 import { box, call, gold, input, Message, pageTitle, plain } from "@/components/admin/ui";
 import type { EmailLine } from "@/lib/office/emails";
+import { HostingerInbox } from "./hostinger";
 import { SAVED } from "./send";
 
 const when = (at: number) => { const d = new Date(at), o = { timeZone: "Asia/Kathmandu" } as const; return d.toLocaleDateString("en-CA", o) === new Date().toLocaleDateString("en-CA", o) ? d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", ...o }) : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", ...o }); };
@@ -48,6 +49,7 @@ export function EmailSetup({ address, waiting, suggested, onDone }: { address: s
       ) : (
         <form className="mt-5 grid gap-4" onSubmit={(e) => { e.preventDefault(); go(() => confirmCopyCode(code), () => { onDone?.(); router.refresh(); }); }}>
           <label className="block text-[14px] font-medium"><span className="mb-1.5 block">The code we sent to {asked}</span><input required inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value)} className={`${input} max-w-[200px] text-[20px] tracking-[0.2em]`} /></label>
+          <p className="-mt-1.5 text-[13px] text-soft">No code? Check that the address is right, and look in Spam.</p>
           {error && <Message text={error} bad />}
           <div className="flex flex-wrap gap-3"><button disabled={busy} className={gold}>{busy ? "Checking…" : "Confirm"}</button><button type="button" disabled={busy} onClick={() => { setAsked(""); setCode(""); setError(""); }} className={plain}>Use another address</button></div>
         </form>
@@ -57,17 +59,21 @@ export function EmailSetup({ address, waiting, suggested, onDone }: { address: s
 }
 
 type Tab = "sent" | "all" | "drafts" | "templates";
-export function EmailHome({ tab, list, more, page, search, others, copy, waiting, templates }: { tab: Tab; list: EmailLine[]; more: boolean; page: number; search: string; others: boolean; copy: string; waiting: string; templates: { id: number; name: string; subject: string; mine: boolean }[] }) {
+export function EmailHome({ tab, list, more, page, search, others, copy, waiting, templates, change = false }: { /** Open the form for the person's own address */ change?: boolean; tab: Tab; list: EmailLine[]; more: boolean; page: number; search: string; others: boolean; copy: string; waiting: string; templates: { id: number; name: string; subject: string; mine: boolean }[] }) {
   const router = useRouter();
-  const [changing, setChanging] = useState(false);
+  const [changing, setChanging] = useState(change);
   const [error, setError] = useState("");
   const tabs: [Tab, string][] = [["sent", "Sent"], ...(others ? [["all", "Everyone's"] as [Tab, string]] : []), ["drafts", "Drafts"], ["templates", "Templates"]];
   const to = (p: number) => `/office/email?${new URLSearchParams({ tab, ...(search ? { q: search } : {}), page: String(p) })}`;
   return (
     <div className="mx-auto max-w-[1100px]">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div><h1 className={pageTitle}>Email</h1><p className="mt-1.5 max-w-[620px] text-soft">Your own copy goes to {copy}. <button type="button" onClick={() => setChanging(!changing)} className="underline underline-offset-4 hover:text-label">{changing ? "Close" : "Change"}</button><br />Answers arrive in info@griffitystudios.com, not here.</p></div>
+        <div><h1 className={pageTitle}>Email</h1><p className="mt-1.5 max-w-[620px] text-soft">Your own copy goes to {copy}. <button type="button" onClick={() => setChanging(!changing)} className="underline underline-offset-4 hover:text-label">{changing ? "Close" : "Change"}</button></p></div>
         <Link href="/office/email/new" className={gold}>Write an email</Link>
+      </div>
+      <div className={`${box} mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 text-[14px]`}>
+        <p className="max-w-[640px]"><span className="font-medium">You can only send from here.</span> <span className="text-soft">Answers arrive in the Hostinger inbox of info@griffitystudios.com. No access? Ask an admin.</span></p>
+        <HostingerInbox text="Open the Hostinger inbox" />
       </div>
       {changing && <div className="mb-6"><EmailSetup address={copy} waiting={waiting} suggested="" onDone={() => setChanging(false)} /></div>}
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3">

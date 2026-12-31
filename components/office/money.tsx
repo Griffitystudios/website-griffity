@@ -13,6 +13,7 @@ import type { DateStyle } from "@/lib/nepali";
 import Dues from "./dues";
 import { SignLine, SignTick } from "./sign";
 import type { SignedBy } from "@/lib/office/sign";
+import { NotArrived } from "./hostinger";
 import { Receive, ReceiptMail, SendInvoice } from "./send";
 import type { SendOptions, Sent } from "@/lib/office/send";
 import { cash, money } from "./time";
@@ -143,6 +144,7 @@ export function InvoiceDetail({ invoice: i, lines, payments, level, client, dues
       {mails.length > 0 && (
         <ul className={`${box} mb-6 divide-y divide-ink/10`}>{mails.slice(0, 6).map((m) => <li key={m.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3 text-[14px]"><span className={`[overflow-wrap:anywhere] ${m.state === "failed" || m.state === "unsure" ? "text-red-500" : ""}`}>{m.state === "sent" ? `Sent to ${m.to} from ${m.sender}` : m.state === "opened" ? `Opened in WhatsApp for ${m.to}` : m.state === "sending" ? `Sending to ${m.to}…` : m.state === "unsure" ? `Not sure if it reached ${m.to}. ${options.bcc ? `Look at the copy in ${options.bcc} first.` : "Ask an admin to look for the copy first."}` : `Not sent to ${m.to}. ${m.problem}`}</span><span className="text-[13px] text-soft">{m.by}, {new Date(m.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kathmandu" })}</span></li>)}</ul>
       )}
+      {mails.some((x) => x.state === "sent") && <NotArrived />}
       <div className={`${box} mb-6 overflow-hidden`}>
         <table className="w-full text-[14px]">
           <thead className="text-left text-[12px] uppercase tracking-[0.06em] text-soft"><tr><th className="px-5 py-3 font-medium">Line</th><th className="px-5 py-3 text-right font-medium">Qty</th><th className="px-5 py-3 text-right font-medium">Rate</th><th className="px-5 py-3 text-right font-medium">Amount</th></tr></thead>
@@ -162,6 +164,7 @@ export function InvoiceDetail({ invoice: i, lines, payments, level, client, dues
       {payments.length ? (
         <ul className={`${box} mb-6 divide-y divide-ink/10`}>{payments.map((p) => <li key={p.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-[14px]"><span>{day(p.paidOn)} · {p.method}{p.note && ` · ${p.note}`}{(p.tds + p.fee + p.other > 0 || p.npr !== null) && <span className="block text-[13px] text-soft">{[`Arrived ${m(p.amount - p.tds - p.fee - p.other)}`, p.tds > 0 && `TDS ${m(p.tds)}`, p.fee > 0 && `Bank fee ${m(p.fee)}`, p.other > 0 && `${p.otherName} ${m(p.other)}`, p.npr !== null && `Bank gave ${cash(p.npr)}`].filter(Boolean).join(" · ")}</span>}{p.receipt && level >= 2 && <ReceiptMail payment={p.id} sent={sent} email={client.email} ready={Boolean(options.from)} />}{p.receiptId && level >= 2 && <SignLine id={p.receiptId} signed={signs[p.receiptId]} ready={options.signature} open bare />}</span><span className="flex gap-4"><span className="tabular-nums">{inOwn(p.amount)}</span>{p.receipt ? <a href={`/office/pdf/receipt?id=${p.id}`} className="text-label underline underline-offset-4">Receipt</a> : level >= 2 && <button type="button" disabled={busy} onClick={async () => { const r = await call(() => addReceipt(p.id)); if (!r.ok) return setError(r.error); router.refresh(); }} className="text-soft hover:text-label">Make receipt</button>}{level >= 3 && <button type="button" disabled={busy} onClick={() => undo(p.id)} className="text-soft hover:text-red-500">Remove</button>}</span></li>)}</ul>
       ) : <p className="mb-6 text-soft">Nothing received yet.</p>}
+      {sent.some((x) => x.payment !== null && x.state === "sent") && <NotArrived />}
       {i.cancelled !== null ? <p className="text-[14px] text-soft">Cancelled: {i.cancelled}</p> : (
         <>
           {payments.length === 0 && (

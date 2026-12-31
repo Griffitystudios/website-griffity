@@ -145,7 +145,7 @@ Set up once, under **Settings** (admins only):
 - The company's copy goes to the address under Settings → Email addresses. Only admins see that address.
 - **Files**: 15 MB together. They are deleted here 90 days after sending, together with the pictures in the text. The text and the names of the files stay. Look for the files in the copy.
 - **Signatures** are in `lib/office/signature.ts`, the pictures in `public/images/signature`. Name and phone are changed under Settings → Email addresses. Invoices and receipts have them too. "Copy it for Hostinger" (under the text) needs the new website to be live, because the pictures come from there.
-- Answers arrive in info@ at Hostinger. The office has no inbox.
+- Answers arrive in info@ at Hostinger. The office has no inbox; the Email page, sent emails and invoices link to it, also for emails that came back.
 - Not for newsletters: 60 emails an hour for each person, 10 people in "To".
 
 ## Festivals
