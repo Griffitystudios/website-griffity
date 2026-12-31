@@ -115,6 +115,10 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - `/contact` and `/contact-us` go to the contact part of the homepage.
 - HTTP/2 makes the pages load faster. It is one word in the nginx file: `listen 443 ssl http2;`
 
+## Bring website content from the test site to the live site
+
+`bash deploy/copy-website.sh`, run in `/home/deploy/griffity-new` after both sites are on the same version. It copies projects, articles, pages and pictures. People, clients, invoices and messages of the live site stay. It makes a backup in `/root` first and prints a list. What was changed later on the live site stays too. From now on it is easier to write on the live site itself: a draft is not shown to visitors.
+
 ## Products
 
 - Website → **Products**. Two kinds of page: "System or app" (screens, what it does, what is inside) and "Printed or made to hold" (picture, details, how many, order).
