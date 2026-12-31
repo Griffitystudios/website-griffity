@@ -1,7 +1,4 @@
 import React from "react";
-import { cookies } from "next/headers";
-import Countdown from "@/components/launch/countdown";
-import { phaseAt, timeNow } from "@/lib/launch";
 import { jsonLdHtml } from "@/lib/json-ld";
 import { Metadata } from "next";
 import Hero from "../components/hero";
@@ -80,9 +77,7 @@ export const metadata: Metadata = {
   },
 };
 
-type Props = { searchParams: Promise<{ time?: string | string[] }> };
-
-const Page = async ({ searchParams }: Props) => {
+const Page = () => {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -126,20 +121,6 @@ const Page = async ({ searchParams }: Props) => {
     },
     inLanguage: "en-US",
   };
-
-  // Until the new website opens, the homepage is the countdown. "Visit old site" sets the cookie.
-  // NEW_SITE_READY=1: this address opens the new website from midnight, so the button to it can show.
-  const now = timeNow(process.env.COUNTDOWN_PREVIEW !== "1", (await searchParams).time);
-  const phase = phaseAt(now);
-  if (phase === "day" || (phase === "before" && !(await cookies()).has("old-site"))) {
-    return (
-      <>
-        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(websiteJsonLd)} />
-        <Countdown now={now} oldSite="/old-site" next={process.env.NEW_SITE_READY === "1" ? "visit" : "soon"} brand="Griffity Studios. Creative branding, web design and web development agency in Nepal." />
-      </>
-    );
-  }
 
   return (
     <>
