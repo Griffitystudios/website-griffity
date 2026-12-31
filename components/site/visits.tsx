@@ -77,11 +77,17 @@ export default function Visits({ track, off }: { /** False on the test site: not
         <Script src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE}`} strategy="afterInteractive" />
       </>}
       {choice === "" && (
-        <section aria-label="Cookies" className="fixed inset-x-3 bottom-3 z-[60] flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-line bg-card px-5 py-4 text-[14px] leading-[1.5] text-ink shadow-[0_10px_40px_rgb(0_0_0/0.25)] md:inset-x-auto md:bottom-6 md:left-6 md:max-w-[560px] md:flex-nowrap">
-          <p className="min-w-0 flex-1 basis-[240px]">May we use Google Analytics cookies to see which pages people read? <Link href="/cookie-policy" className="whitespace-nowrap text-label underline underline-offset-4">Cookie policy</Link></p>
-          <div className="flex shrink-0 gap-2.5">
-            <button type="button" onClick={() => choose("no")} className="rounded-[10px] border border-line px-4 py-2.5 font-medium leading-none hover:border-gold">No thanks</button>
-            <button type="button" onClick={() => choose("yes")} className="rounded-[10px] border border-gold bg-gold px-4 py-2.5 font-medium leading-none text-navy hover:bg-[#e8b04a]">Accept</button>
+        <section aria-label="Cookies" className="fixed inset-x-4 bottom-4 z-[60] text-ink md:inset-x-auto md:bottom-8 md:left-8 md:w-[440px]">
+          {/* Amber looks over the edge of the card. She lets clicks through to the page. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/amber/cookie.svg" alt="" width={312} height={252} className="pointer-events-none absolute bottom-[calc(100%-11px)] right-[36px] z-10 h-auto w-[126px] md:right-[46px] md:w-[153px]" />
+          <div className="rounded-[20px] border border-line bg-card px-5 pb-5 pt-[18px] shadow-[0_16px_48px_rgb(0_0_0/0.28)] md:px-6 md:pb-6 md:pt-5">
+            <h2 className="text-[20px] font-semibold leading-[1.3] tracking-[-0.015em] md:text-[22px]">A cookie for Amber?</h2>
+            <p className="mt-1 text-[15px] leading-[1.5] text-soft">May we use Google Analytics cookies to see which pages people read?</p>
+            <div className="mt-5 flex flex-wrap-reverse items-center justify-between gap-3">
+              <Link href="/cookie-policy" className="whitespace-nowrap text-[14px] text-label underline underline-offset-4 md:text-[15px]">Cookie policy</Link>
+              <div className="flex gap-2 max-[359px]:w-full md:gap-2.5">{([["no", "No thanks", "border-ink/60 hover:border-gold"], ["yes", "Accept", "border-gold bg-gold text-navy hover:bg-[#e8b04a]"]] as const).map(([value, text, look]) => <button key={value} type="button" onClick={() => choose(value)} className={`h-12 w-[98px] whitespace-nowrap max-[359px]:flex-1 rounded-[10px] border text-[15px] font-medium md:w-[112px] md:text-[16px] ${look}`}>{text}</button>)}</div>
+            </div>
           </div>
         </section>
       )}

@@ -31,7 +31,7 @@ export default function ApplyForm({ jobs, current }: { jobs: { id: string; title
       </div>
       <FileDrop title="DRAG & DROP OR CLICK TO UPLOAD MY RESUME" phoneTitle="TAP TO UPLOAD MY RESUME" required />
       <Captcha ref={captcha} />
-      <Send status={status} label="SEND APPLICATION" sent="Thank you. Your application is in our inbox, and we will reply by email." />
+      <Send status={status} label="SEND APPLICATION" sent="Amber has your application. We will read it and write to you." />
     </form>
   );
 }

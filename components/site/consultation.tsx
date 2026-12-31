@@ -43,7 +43,7 @@ export default function Consultation({ label = "GET IN TOUCH", white = "Book a f
         <div style={delay(510)} className="rise space-y-5 pt-5 md:space-y-7 md:pt-0">
           <FileDrop title="DRAG & DROP OR CLICK TO UPLOAD" phoneTitle="ATTACH A FILE" />
           <Captcha ref={captcha} />
-          <Send status={status} label="SEND MESSAGE" sent="Thank you. Your message is with us, and we will reply soon." />
+          <Send status={status} label="SEND MESSAGE" sent="Amber has your message. We will read it and reply soon." />
         </div>
       </form>
       <address id="contact-us" className="scroll-mt-[120px] grid grid-cols-2 gap-x-4 gap-y-5 text-[15px] not-italic leading-[1.45] md:text-[21px] xl:flex xl:flex-col xl:gap-6 xl:text-[24px]">

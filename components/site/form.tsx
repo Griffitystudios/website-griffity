@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import ReCAPTCHA from "react-google-recaptcha";
+import ThankYou from "./thank-you";
 import { useTheme } from "./theme";
 import { tellGoogle } from "./visits";
 
@@ -94,11 +95,13 @@ export function FileDrop({ title, phoneTitle, required }: { title: string; phone
 }
 
 export function Send({ status, label, sent }: { status: Status; label: string; sent: string }) {
+  const [closed, setClosed] = useState<Status | null>(null);
   return (
     <div>
+      {status.state === "sent" && closed !== status && <ThankYou text={sent} onClose={() => setClosed(status)} />}
       <button type="submit" disabled={status.state === "sending"} className="btn-gold w-full disabled:opacity-60">{status.state === "sending" ? "SENDING…" : label}</button>
       <p role="status" className={`mt-3 min-h-[1.5em] text-[15px] ${status.state === "error" ? "font-medium text-label" : "text-soft"}`}>
-        {status.state === "sent" ? sent : status.state === "error" ? status.message : <>By sending this, you agree to our <Link href="/privacy-policy" className="underline underline-offset-4">Privacy Policy</Link>.</>}
+        {status.state === "error" ? status.message : <>By sending this, you agree to our <Link href="/privacy-policy" className="underline underline-offset-4">Privacy Policy</Link>.</>}
       </p>
     </div>
   );

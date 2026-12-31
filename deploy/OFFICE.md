@@ -103,6 +103,11 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - Portfolio → a project → "Results in numbers". Each number gets its own drawing, chosen from what is typed: `75%` fills a circle, `+40%` shows before and after, `360°` goes round, `3x` gets bigger, `24` or `4 weeks` becomes dots, `10k+` becomes many dots, `0` stays empty, and words like `Top 10` get a ring.
 - The colours are Griffity's own: gold on dark, navy on light.
 
+## Amber on the website
+
+- After a form is sent, a popup with Amber says thank you. The cookie question has Amber too. The pictures are in `public/images/amber`, made by `node design/square-pages/amber-popups.js`.
+- To see the cookie question again: Cookie policy page → "Change my cookie choice", or a private window.
+
 ## Products
 
 - Website → **Products**. Two kinds of page: "System or app" (screens, what it does, what is inside) and "Printed or made to hold" (picture, details, how many, order).

@@ -1,0 +1,14 @@
+.popup { width: min(480px, calc(100vw - 40px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto; border: 1px solid rgb(var(--line)); border-radius: 20px; background: rgb(var(--card)); color: rgb(var(--ink)); text-align: center; text-transform: none; box-shadow: 0 16px 48px rgb(0 0 0 / .28); }
+.popup::backdrop { background: rgb(2 10 16 / .62); }
+.popup[open] { animation: rise .45s cubic-bezier(.2, .9, .3, 1.15); }
+.popup[open]::backdrop { animation: appear .3s ease; }
+.sky { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 250px; padding-bottom: 4px; overflow: hidden; background: radial-gradient(180px 150px at 50% 62%, rgb(255 199 128 / .42), transparent), linear-gradient(#0a1c33, #2b4a70); }
+.sky::before { content: ""; position: absolute; inset: auto 0 0; height: 34px; background: #4a3a38; }
+:global(:root[data-theme="light"]) .sky { background: linear-gradient(#b4dcf2, #eef3e4); }
+:global(:root[data-theme="light"]) .sky::before { background: #e8c9a0; }
+.amber { position: relative; height: 232px; width: auto; }
+@media (max-width: 640px) { .sky { height: 220px; } .amber { height: 204px; } }
+@media (max-height: 560px) { .sky { height: 150px; } .amber { height: 138px; } }
+@keyframes rise { from { opacity: 0; transform: translateY(26px) scale(.96); } }
+@keyframes appear { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .popup[open], .popup[open]::backdrop { animation: none; } }

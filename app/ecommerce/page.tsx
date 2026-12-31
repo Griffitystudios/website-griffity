@@ -13,6 +13,7 @@ import type { FormData } from "@/components/form-sections/form-type/form-type";
 import Link from "next/link";
 import { useRouter } from "next/navigation"; // <-- Add this import
 import { motion } from "framer-motion";
+import ThankYou from "@/components/site/thank-you";
 import { tellGoogle } from "@/components/site/visits";
 
 const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
@@ -168,51 +169,8 @@ export default function QuestionnairePage() {
         setSubmitStatus({
           type: "success",
           message:
-            "Thank you! Your questionnaire has been submitted successfully. We'll get back to you soon!",
+            "Amber has your answers. We will read them and write to you soon.",
         });
-
-        setTimeout(() => {
-          router.push("/");
-        }, 3000);
-
-        // Optional: Reset form after successful submission
-        setTimeout(() => {
-          setCurrentSection(1);
-          setFormData({
-            businessName: "",
-            businessDescription: "",
-            contact: "",
-            websiteGoal: [],
-            websiteGoalOther: "",
-            numberOfProducts: 0,
-            hasProductVariations: false,
-            wantProductReviews: false,
-            hasSeasonalProducts: false,
-            wantCustomerAccounts: false,
-            wantShoppingCart: false,
-            wantOnlinePayments: false,
-            wantContactForm: false,
-            wantNewsletter: false,
-            wantDiscountCodes: false,
-            wantAnalytics: false,
-            wantDeliveryIntegration: false,
-            designType: "",
-            brandingIdeas: "",
-            websiteManager: "",
-            wantMultipleAdminAccounts: false,
-            orderManagement: "",
-            orderManagementOther: "",
-            wantInventoryTracking: false,
-            expectedDailyVisitors: 0,
-            expectCatalogGrowth: false,
-            expectHighTrafficSales: false,
-            wantLoyaltyPrograms: false,
-            wantMultilingualSupport: false,
-            wantSocialMediaIntegration: false,
-            otherFeatures: "",
-          });
-          setSubmitStatus({ type: null, message: "" });
-        }, 5000);
       } else {
         throw new Error(result.message || "Failed to submit questionnaire");
       }
@@ -376,30 +334,10 @@ export default function QuestionnairePage() {
               </p>
             </div>
             {/* Status Messages */}
-            {submitStatus.type && (
-              <div
-                className={`mb-6 p-4 rounded-xl border ${
-                  submitStatus.type === "success"
-                    ? "bg-green-900/50 border-green-500/50 text-green-200"
-                    : "bg-red-900/50 border-red-500/50 text-red-200"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">
-                    {submitStatus.type === "success" ? "✅" : "❌"}
-                  </span>
-                  <p className="font-medium">{submitStatus.message}</p>
-                </div>
-                {submitStatus.type === "success" && (
-                  <div className="mt-4 flex justify-end">
-                    <Link
-                      href="/"
-                      className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary text-white font-semibold hover:bg-primary/90 transition"
-                    >
-                      <span>🏠</span> Go Home
-                    </Link>
-                  </div>
-                )}
+            {submitStatus.type === "success" && <ThankYou text={submitStatus.message} onClose={() => router.push("/")} />}
+            {submitStatus.type === "error" && (
+              <div role="alert" className="mb-6 p-4 rounded-xl border bg-red-900/50 border-red-500/50 text-red-200">
+                <p className="font-medium">{submitStatus.message}</p>
               </div>
             )}
 
