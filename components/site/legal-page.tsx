@@ -1,6 +1,7 @@
 import { ready } from "@/content/site";
 import { getPolicy } from "@/lib/content";
 import Footer from "./footer";
+import { CookieChoice } from "./visits";
 import { SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { ChevronDown } from "./icons";
 
@@ -30,6 +31,7 @@ export default async function LegalPage({ first, gold, policy }: { first: string
             </details>
           </nav>
           <div className="space-y-9 text-[16px] leading-[1.65] md:space-y-[52px] md:text-[18px] xl:text-[19px]">
+            {policy === "cookies" && <CookieChoice />}
             {sections.map((s, i) => (
               <section key={s.title} id={id(s.title)}>
                 <p className="text-[14px] font-semibold text-label">SECTION {String(i + 1).padStart(2, "0")}</p>

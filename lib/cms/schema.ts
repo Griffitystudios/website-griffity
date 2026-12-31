@@ -387,6 +387,9 @@ export const sections = [
   { key: "money", label: "Invoices, bills and vendors", group: "Office", levels: ["No access", "Make and see their own department's", "Make for any client, see all, record payments", "Also cancel invoices and remove vendors"] },
   { key: "records", label: "Assets, announcements and procedures", group: "Office", levels: ["No access", "See and add for their own department", "See and change every department", "Also remove"] },
   { key: "email", label: "Email", group: "Office", levels: ["No access", "Send emails, see their own", "Also see what others sent from shared addresses", "Also see what others sent from shared addresses"] },
+  { key: "messages", label: "Website messages", group: "Office", levels: ["No access", "Read them", "Also change them and make clients", "Also delete"] },
+  { key: "applications", label: "Job applications", group: "Office", levels: ["No access", "Read them and open CVs", "Also change them", "Also delete"] },
+  { key: "analytics", label: "Website visitors", group: "Office", levels: ["No access", "See the numbers", "See the numbers", "See the numbers"] },
   { key: "downloads", label: "Downloads", group: "Office", levels: ["No access", "Can download", "Can also add and change files", "Can also delete files"] },
   { key: "articles", label: "Articles", group: "Website" },
   { key: "projects", label: "Portfolio", group: "Website" },
@@ -424,7 +427,7 @@ const every = (level: Level) => Object.fromEntries(sections.map((s) => [s.key, l
 export const startRoles: { name: string; about: string; admin?: boolean; permissions: Permissions }[] = [
   { name: "Super admin", about: "Everything, including people, roles and settings.", admin: true, permissions: every(3) },
   { name: "Owner", about: "Partners of the company. Sees everything and makes invoices for any client, but cannot change people, roles or settings.", permissions: { ...every(3), payroll: 0 } },
-  { name: "Editor", about: "Publishes everything on the website, but cannot manage people.", permissions: { ...Object.fromEntries(sections.filter((s) => s.group === "Website").map((s) => [s.key, 3])), policies: 1, company: 2, ...officeStart } },
-  { name: "HR", about: "Attendance and leave of everyone, jobs and the careers page.", permissions: { jobs: 3, careers: 2, media: 1, ...officeStart, team: 3, staffpapers: 3 } },
+  { name: "Editor", about: "Publishes everything on the website, but cannot manage people.", permissions: { ...Object.fromEntries(sections.filter((s) => s.group === "Website").map((s) => [s.key, 3])), policies: 1, company: 2, analytics: 1, ...officeStart } },
+  { name: "HR", about: "Attendance and leave of everyone, jobs and the careers page.", permissions: { jobs: 3, careers: 2, media: 1, ...officeStart, team: 3, staffpapers: 3, applications: 3 } },
   { name: "Staff", about: "Writes drafts. An editor or admin publishes them.", permissions: { articles: 1, projects: 1, products: 1, testimonials: 1, media: 1, ...officeStart } },
 ];

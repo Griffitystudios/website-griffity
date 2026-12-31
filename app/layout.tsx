@@ -6,14 +6,11 @@ import "../globals.css";
 
 import { ReactNode } from "react";
 import { poppins } from "@/fonts";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
-import { GoogleAnalytics } from "@next/third-parties/google";
-import Script from "next/script";
 import { themeScript } from "@/components/site/theme";
 import type { Metadata, Viewport } from "next";
 import { CompanyProvider } from "@/components/site/company";
 import ClosedBar from "@/components/site/closed-bar";
+import Visits from "@/components/site/visits";
 import PreviewBar from "@/components/site/preview-bar";
 import { currentUser } from "@/lib/admin/auth";
 import { isClosed } from "@/lib/maintenance";
@@ -42,6 +39,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
+  const preview = await isPreview(), closed = isClosed(getSetting("maintenance"));
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -51,28 +49,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <link rel="icon" href="/logos/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/logos/apple-touch-icon.png" />
         
-        {/* Google Analytics */}
-        {track && <GoogleAnalytics gaId="G-ERFLFTBEEK" />}
-        
-        {/* Ahrefs Analytics - changed to lazyOnload */}
-        {track && (
-          <Script
-            src="https://analytics.ahrefs.com/analytics.js"
-            data-key="YZP9Yd1gdOh/bg8OscMkig"
-            strategy="lazyOnload"
-          />
-        )}
-        
         <meta name="ahrefs-site-verification" content="fcad86c6c0ed508072002e416ac7f8ed168abfa79bacf55b562e3c211aedf216" />
         <meta name="msapplication-TileColor" content="#e87c41" />
       </head>
 
       <body className={`${poppins.className} bg-page text-ink antialiased`}>
-        {track && <SpeedInsights />}
-        {track && <Analytics />}
         <CompanyProvider company={await getCompany()}>{children}</CompanyProvider>
-        {(await isPreview()) && <PreviewBar />}
-        {isClosed(getSetting("maintenance")) && (await currentUser())?.admin && <ClosedBar />}
+        {preview && <PreviewBar />}
+        <Visits track={track} off={preview || closed} />
+        {closed && (await currentUser())?.admin && <ClosedBar />}
       </body>
     </html>
   );

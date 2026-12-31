@@ -15,6 +15,8 @@ import { cancelDoc, chatDoc, chatWords, deleteDoc, emailDoc, finishDoc, getDoc, 
 import { cancelCode, dropCodeFile, saveCode, type CodeInput } from "@/lib/office/custom-codes";
 import type { DocInput, Kind } from "@/lib/office/doc-words";
 import { removeClient, saveClient, type ClientInput } from "@/lib/office/work";
+import { changeInbox, clientFrom, deleteInbox } from "@/lib/office/inbox";
+import type { InboxKind } from "@/lib/office/inbox-words";
 import { address } from "@/lib/office/address";
 import { cancelInvoice, makeBill, makeInvoice, getReceipt, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type ReceiveInput, type VendorInput } from "@/lib/office/money";
 import { bankRate } from "@/lib/office/rates";
@@ -898,4 +900,18 @@ export async function cancelQrCode(id: number, reason: string) {
 }
 export async function dropQrFile(id: number) {
   return safely(async () => { await mustBeAllowed("admin"); dropCodeFile(Number(id)); });
+}
+
+// ----- Messages and applications from the website -----
+
+const inboxKind = (kind: unknown): InboxKind => { if (kind !== "message" && kind !== "application") throw new Problem("This was not found."); return kind; };
+const inboxSection = (kind: InboxKind) => (kind === "message" ? "messages" : "applications");
+export async function saveInbox(kind: InboxKind, id: number, input: { state: string; note: string }) {
+  return safely(async () => changeInbox(await mustBeAllowed(inboxSection(inboxKind(kind)), 2), kind, Number(id), input));
+}
+export async function dropInbox(kind: InboxKind, id: number) {
+  return safely(async () => deleteInbox(await mustBeAllowed(inboxSection(inboxKind(kind)), 3), kind, Number(id)));
+}
+export async function makeClientFrom(id: number) {
+  return safely(async () => clientFrom(await mustBeAllowed("messages", 2), Number(id)));
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import ReCAPTCHA from "react-google-recaptcha";
 import { useTheme } from "./theme";
+import { tellGoogle } from "./visits";
 
 const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
 const MAX_MB = 5;
@@ -35,6 +36,7 @@ export function useSend(url: string) {
         throw new Error(body?.error || "We could not send this. Please try again.");
       }
       form.reset();
+      tellGoogle(url === "/api/join-us" ? "job_application" : "generate_lead");
       setStatus({ state: "sent" });
     } catch (err) {
       setStatus({ state: "error", message: err instanceof TypeError ? "No connection. Please check your internet and try again." : (err as Error).message });

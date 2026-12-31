@@ -9,7 +9,6 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@next/third-parties": "^15.5.31",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.1",
     "@tailwindcss/typography": "^0.5.16",
@@ -25,8 +24,6 @@
     "@tiptap/react": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
     "@types/react-google-recaptcha": "^2.1.9",
-    "@vercel/analytics": "^1.5.0",
-    "@vercel/speed-insights": "^1.2.0",
     "fontkit": "^3.1.1",
     "framer-motion": "^12.12.1",
     "gray-matter": "^4.0.3",

@@ -81,7 +81,18 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - `content/start/` and `articles/` only fill an empty database on the first start. After that, change content in the panel, not in the code.
 - The panel needs a server that keeps files, like this one. It does not work on Vercel, so the live website has to run from this server when the redesign goes live.
 - What can be edited, and every permission, is listed in `lib/cms/schema.ts`. Add a field there and it appears in the form.
-- Messages from the forms still go to the addresses in `.env`.
+- Messages from the forms still go to the addresses in `.env` by email, and are also saved in the office (next part).
+
+## Messages, applications and visitors
+
+- **Website messages** (the consultation form and the online shop questionnaire) and **Job applications**: saved first, then emailed from and to the Gmail in `.env`, with the old names and subjects. When Gmail fails, the page says so and the visitor still sees "Thank you".
+- Who sees them: super admins, Owner; also roles with "sales" or "business" in the name (messages) and HR (applications). Change it under **Roles**: "Website messages", "Job applications", "Website visitors".
+- The CV is deleted 12 months after the application, by itself. The rest stays until someone deletes it.
+- **Visitors** (`data/visits.db`): counted by the website itself, without cookies and without internet addresses. The same person on two days counts twice. Kept for 25 months. Office people who are signed in are not counted, so test it in a private window.
+- Google Analytics runs only on public pages, and only after "Accept". So Google shows fewer visitors than the office; that is right. Ahrefs has no cookies and runs on public pages. The test site sends nothing to either, but shows the question.
+- Links for ads and posts: add `?utm_source=facebook&utm_campaign=dashain` to the address, then the page shows them under Campaigns.
+- In Google Analytics, mark these as key events (Admin → Events): `generate_lead`, `job_application`, `call_click`, `email_click`, `whatsapp_click`.
+- Google Search Console: open https://search.google.com/search-console → Add property → Domain → `griffitystudios.com`, put the TXT record it shows into the domain's DNS at Hostinger, press Verify. Then Sitemaps → `https://www.griffitystudios.com/sitemap.xml` → Submit.
 
 ## Products
 

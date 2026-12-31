@@ -4,6 +4,7 @@ import { all } from "@/lib/cms/db";
 import { collections, pages } from "@/lib/cms/schema";
 import { festivalsToCheck } from "@/lib/festivals/show";
 import { isClosed, opensAt } from "@/lib/maintenance";
+import { newOnes } from "@/lib/office/inbox";
 import { unseen } from "@/lib/office/notices";
 import { myTasks } from "@/lib/office/projects";
 import { getSetting } from "@/lib/office/settings";
@@ -22,6 +23,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       { href: "/office/tasks", label: "Tasks", icon: "tasks", count: myTasks(user).length || undefined },
       { href: "/office/projects", label: "Projects", icon: "work" },
       ...(levelOf(user, "email") ? [{ href: "/office/email", label: "Email", icon: "email" as const }] : []),
+      ...(levelOf(user, "messages") ? [{ href: "/office/messages", label: "Website messages", icon: "messages" as const, count: newOnes("message") || undefined }] : []),
+      ...(levelOf(user, "applications") ? [{ href: "/office/applications", label: "Job applications", icon: "applications" as const, count: newOnes("application") || undefined }] : []),
       ...(levelOf(user, "work") ? [{ href: "/office/clients", label: "Clients", icon: "customers" as const }] : []),
     ] },
     { title: "Time and pay", links: levelOf(user, "team") || levelOf(user, "payroll") ? [
@@ -45,6 +48,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
       ...((levelOf(user, "overview") || levelOf(user, "money") >= 2 || levelOf(user, "work") >= 1 || levelOf(user, "letters") >= 1 || levelOf(user, "payroll") >= 2) ? [{ href: "/office/reports", label: "Reports", icon: "reports" as const }] : []),
     ] },
     { title: "Website", links: [
+      ...(levelOf(user, "analytics") ? [{ href: "/office/analytics", label: "Visitors", icon: "analytics" as const }] : []),
       ...collections.filter((c) => levelOf(user, c.key as "articles")).map((c) => ({ href: `/office/website/${c.key}`, label: c.label, icon: c.key as "articles", count: levelOf(user, c.key as "articles") >= 2 ? waiting[c.key] : undefined })),
       ...(usesWebsite(user) && levelOf(user, "media") ? [{ href: "/office/website/media", label: "Pictures and videos", icon: "media" as const }] : []),
     ] },

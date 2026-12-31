@@ -7,10 +7,10 @@ import {
   readAttachment,
   readFormData,
   required,
-  sendFormMail,
   text,
   verifyRecaptcha,
 } from "@/lib/form-security";
+import { receive } from "@/lib/office/inbox";
 
 export async function POST(req: Request) {
   try {
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     // Last, because each token can only be used once.
     await verifyRecaptcha(data.get("recaptchaToken"));
 
-    await sendFormMail({
+    return await receive(req, { kind: "message", name, email, phone: contact, subject: "", body: message, file: attachment }, {
       fromName: "Griffity Web Contact",
       replyTo: email,
       subject: contact ? `New Contact Message from ${name}` : `New Message from ${name}`,
@@ -49,8 +49,6 @@ ${message}
     `,
       attachments: attachment ? [attachment] : [],
     });
-
-    return Response.json({ success: true });
   } catch (err) {
     return errorResponse(err);
   }

@@ -164,7 +164,12 @@ export function updateOldDatabase() {
       const busy = (json: string) => JSON.stringify({ ...JSON.parse(json), ...video("night"), ...video("day") });
       run("UPDATE pages SET draft = ?, live = ? WHERE key = 'home'", busy(now.draft), busy(now.live));
     }
-    db().exec("PRAGMA user_version = 12");
+    // Messages and applications from the website, and its visitors
+    if (version < 13) for (const role of all<{ id: number; name: string; permissions: string }>("SELECT id, name, permissions FROM roles WHERE admin = 0")) {
+      const more = /^owner$/i.test(role.name) ? { messages: 3, applications: 3, analytics: 3 } : /^hr$|human/i.test(role.name) ? { applications: 3 } : /sales|business/i.test(role.name) ? { messages: 2 } : /^editor$/i.test(role.name) ? { analytics: 1 } : null;
+      if (more) run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ ...more, ...JSON.parse(role.permissions) }), role.id);
+    }
+    db().exec("PRAGMA user_version = 13");
   });
 }
 function addProducts(by: string) {
@@ -210,7 +215,7 @@ export async function firstImport() {
       run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
     }
     addProducts(by);
-    db().exec("PRAGMA user_version = 12");
+    db().exec("PRAGMA user_version = 13");
   });
   console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
 }

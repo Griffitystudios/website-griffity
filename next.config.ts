@@ -6,12 +6,12 @@ const isDev = process.env.NODE_ENV === "development";
 // Inline scripts do not carry a per-request nonce; that is why script-src needs 'unsafe-inline'.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.googletagmanager.com https://analytics.ahrefs.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://va.vercel-scripts.com`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://*.googletagmanager.com https://analytics.ahrefs.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com",
   "font-src 'self' data:",
   "media-src 'self'",
-  `connect-src 'self'${isDev ? " ws:" : ""} https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://analytics.ahrefs.com https://www.google.com https://vitals.vercel-insights.com`,
+  `connect-src 'self'${isDev ? " ws:" : ""} https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://analytics.ahrefs.com https://www.google.com`,
   "frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
   "object-src 'none'",
   "base-uri 'self'",
@@ -67,7 +67,7 @@ const nextConfig: NextConfig = {
     return [
       {
         // Uploads and company files set their own, stricter rules
-        source: "/((?!media/|share/|office/files/|office/project-file/|portal/file/).*)",
+        source: "/((?!media/|share/|office/files/|office/project-file/|office/inbox-file/|portal/file/).*)",
         headers: [
           ...(isTestSite ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
           {

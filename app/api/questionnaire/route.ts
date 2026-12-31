@@ -6,10 +6,10 @@ import {
     line,
     readJsonObject,
     required,
-    sendFormMail,
     text,
     verifyRecaptcha,
 } from '@/lib/form-security';
+import { receive } from '@/lib/office/inbox';
 
 type Questionnaire = ReturnType<typeof parseQuestionnaire>;
 
@@ -84,17 +84,14 @@ export async function POST(request: Request) {
         await verifyRecaptcha(body.recaptchaToken);
 
         const account = process.env.EMAIL_USER || process.env.SENDER_MAIL;
-        await sendFormMail({
+        // The form asks for one line of contact details, which can be an email address or a phone number
+        const mail = data.contact?.match(/[^\s@<>()",;:]+@[a-z0-9-]+(\.[a-z0-9-]+)+/i)?.[0] ?? '';
+        return await receive(request, { kind: 'message', name: data.businessName, email: mail, phone: mail === data.contact ? '' : data.contact ?? '', subject: 'Online shop questionnaire', body: generateEmailText(data).trim() }, {
             fromName: 'Griffity Questionnaire',
             subject: `New Website Questionnaire from ${data.businessName}`,
             text: generateEmailText(data),
             html: generateEmailHTML(escapeFields(data)),
         }, account, account);
-
-        return Response.json({
-            success: true,
-            message: 'Questionnaire submitted successfully!'
-        });
     } catch (error) {
         return errorResponse(error);
     }

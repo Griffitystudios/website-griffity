@@ -13,6 +13,7 @@ import type { FormData } from "@/components/form-sections/form-type/form-type";
 import Link from "next/link";
 import { useRouter } from "next/navigation"; // <-- Add this import
 import { motion } from "framer-motion";
+import { tellGoogle } from "@/components/site/visits";
 
 const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
 
@@ -163,6 +164,7 @@ export default function QuestionnairePage() {
       const result = await response.json();
 
       if (response.ok && result.success) {
+        tellGoogle("generate_lead");
         setSubmitStatus({
           type: "success",
           message:

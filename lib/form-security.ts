@@ -44,7 +44,7 @@ function consume(key: string, limit: number, windowMs: number) {
 const LOCAL_IP =
   /^(::1$|(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|f[cd][0-9a-f]{2}:)/i;
 
-function clientIp(req: Request): string | null {
+export function clientIp(req: Request): string | null {
   // The proxy appends the address it saw, so only the last entry is trustworthy.
   const candidates = [
     req.headers.get("x-real-ip"),
@@ -229,15 +229,17 @@ export async function verifyRecaptcha(token: unknown) {
 
 // ----- Sending -----
 
+export type FormMail = {
+  fromName: string;
+  subject: string;
+  text: string;
+  html?: string;
+  replyTo?: string;
+  attachments?: NonNullable<Awaited<ReturnType<typeof readAttachment>>>[];
+};
+
 export async function sendFormMail(
-  mail: {
-    fromName: string;
-    subject: string;
-    text: string;
-    html?: string;
-    replyTo?: string;
-    attachments?: NonNullable<Awaited<ReturnType<typeof readAttachment>>>[];
-  },
+  mail: FormMail,
   account = process.env.SENDER_MAIL,
   recipient = process.env.CONTACT_RECEIVER || account
 ) {
