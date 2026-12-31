@@ -20,16 +20,17 @@ function letters(text, x, y, size, colour) {
   return `<g fill="${colour}">${d}</g>`;
 }
 
-// The dog. It stands on 100,170
+// Amber. She sits on 101.5,254. With a helmet she waits for the workers, without it she has just eaten the page
+const amber = require("./amber.js");
 function dog(night, helmet) {
-  const a = night ? "#b07a48" : "#c08a55", b = night ? "#8c5c33" : "#9a6a3c", cream = night ? "#ecd9bf" : "#f7e8d2";
-  const body = E(104, 171, 58, 7, "#000", 0.18) + turn("tail", 134, 156, L("M136 158Q172 156 168 126Q166 114 156 118", a, 11)) + D("M70 170Q62 116 84 88H118Q142 112 140 170Z", a) + E(128, 154, 21, 17, b) + E(100, 118, 14, 24, cream) + R(80, 120, 14, 50, a, 7) + R(106, 120, 14, 50, a, 7) + E(86, 168, 10, 5.5, cream) + E(114, 168, 10, 5.5, cream);
-  let head = turn("ear", 74, 60, D("M78 54Q56 50 52 78Q52 96 64 94Q74 86 80 66Z", b)) + turn("ear", 126, 60, D("M122 54Q144 50 148 78Q148 96 136 94Q126 86 120 66Z", b), 1.3) + C(100, 70, 29, a) + D("M100 41Q92 52 95 70H105Q108 52 100 41Z", cream) + E(100, 82, 17, 12.5, cream) + E(100, 75, 6, 4.2, INK);
-  if (helmet) head += D("M72 58Q72 30 100 30Q128 30 128 58Z", G) + R(66, 55, 68, 7, "#b98326", 3.5) + R(96, 28, 8, 30, "#b98326", 3) + L("M84 70q4 4 8 0M108 70q4 4 8 0", INK, 2.6) + L("M94 87q6 5 12 0", INK, 2.2);
-  else head += turn("blink", 100, 67, C(88, 67, 4.6, INK) + C(112, 67, 4.6, INK) + C(89.8, 65.4, 1.5, "#fff") + C(113.8, 65.4, 1.5, "#fff")) + L("M80 59L91 55M120 59L109 55", b, 3) + `<g transform="rotate(-7 100 104)">${D("M66 88H134V120L127 126L121 119L113 128L105 120L98 129L90 121L83 127L75 119L66 124Z", "#fff")}${D("M134 88L134 100L122 88Z", "#dfe5e8")}${letters("404", 99, 111, 18, "#00324d")}</g>` + E(100, 87, 13, 5, cream);
-  return body + turn("head", 100, 96, head);
+  const light = night ? `<defs><radialGradient id="glow"><stop stop-color="#ffc780" stop-opacity=".42"/><stop offset=".55" stop-color="#ffbd75" stop-opacity=".17"/><stop offset="1" stop-color="#ffb366" stop-opacity="0"/></radialGradient></defs>` + E(101.5, 147, 193, 164, "url(#glow)") : "";
+  const hat = D("M60 64C60 34 76 20 101.5 20C127 20 143 34 143 64Z", G) + D("M94 17.5Q94 15 96.5 15H106.5Q109 15 109 17.5V60H94Z", "#b98326") + R(50, 57, 103, 9, "#b98326", 4.5) + L("M71 52C72 40 78 33 87 29", "#eec477", 3.5);
+  const bit = D("M90 105Q102 109 114 105L117 120L111.5 117L107 124L102 118L96.5 123.5L93 117L88 119Z", "#fff") + L("M95 112H108", "#c9d3d8", 2);
+  const page = `<g transform="rotate(-7 48 222)">${D("M14 187H52C52.5 194 58 196 62 194C62 201 67 205 73 203C73 208 77 211 82 210V254H14Z", "#cfd8dc")}${D("M12 184H50C50.5 191 56 193 60 191C60 198 65 202 71 200C71 205 75 208 80 207V252H12Z", "#fff")}${L("M21 235H70M21 242H58", "#c9d3d8", 3)}${L("M21 194H40", G, 3)}${letters("404", 43.5, 226, 25, "#00324d")}</g>`;
+  const head = amber.face + turn("blink", 101.5, 74, amber.eyes) + amber.dots + turn("ear", 72, 52, amber.left) + turn("ear", 131, 52, amber.right, 1.3) + (helmet ? hat : bit);
+  return light + amber.shadow + turn("tail", 141, 238, amber.tail) + amber.body + amber.back + amber.front + amber.harness + amber.collar + turn("head", 101.5, 112, head) + amber.tag + amber.bow + (helmet ? "" : page);
 }
-const scraps = turn("scrap", 15, 160, D("M8 160l14 -5l5 10l-12 5z", "#fff")) + turn("scrap", 195, 165, D("M186 164l12 -3l6 8l-15 3z", "#fff"), 1.1) + turn("scrap", 43, 171, D("M36 172l9 -4l5 7l-11 3z", "#fff"), 2.3);
+const scraps = turn("scrap", 174, 250, D("M168 247l12 -4l4 9l-11 4z", "#fff")) + turn("scrap", 193, 256, D("M186 254l9 -2l4 6l-11 2z", "#fff"), 1.1) + turn("scrap", 101, 257, D("M94 257l9 -3l5 6l-11 2z", "#fff"), 2.3);
 
 // A worker with the feet on x,y, looking to the right (1) or left (-1)
 function man(x, y, shirt, d, night, tool, helmet = G, late = 0) {
@@ -64,7 +65,7 @@ const below = (night) => E(140, 132, 120, 9, "#000", 0.14) + man(66, 128, "#f6f2
 const css = `
 .tail{animation:tail .5s ease-in-out infinite alternate}.ear{animation:ear 3.1s ease-in-out infinite}.head{animation:head 4.6s ease-in-out infinite}.blink{animation:blink 4.2s linear infinite}.scrap{animation:scrap 3.4s ease-in-out infinite}
 .hit-r{animation:hit 1s cubic-bezier(.6,0,.9,.4) infinite}.hit-l{animation:hitl 1.15s cubic-bezier(.6,0,.9,.4) infinite}.paint-r{animation:paint 1.5s ease-in-out infinite alternate}.wave{animation:wave .6s ease-in-out infinite alternate}.bucket{animation:bucket 9s ease-in-out infinite alternate}.birds{animation:birds 26s ease-in-out infinite alternate}
-@keyframes tail{from{transform:rotate(-7deg)}to{transform:rotate(13deg)}}@keyframes ear{0%,88%,100%{transform:rotate(0)}93%{transform:rotate(7deg)}}@keyframes head{0%,55%,100%{transform:rotate(-1.5deg)}70%,88%{transform:rotate(6deg)}}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}@keyframes scrap{0%,70%,100%{transform:none}82%{transform:translate(5px,-5px) rotate(16deg)}}
+@keyframes tail{from{transform:rotate(-5deg)}to{transform:rotate(9deg)}}@keyframes ear{0%,88%,100%{transform:rotate(0)}93%{transform:rotate(4deg)}}@keyframes head{0%,55%,100%{transform:rotate(-1.5deg)}70%,88%{transform:rotate(5deg)}}@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}@keyframes scrap{0%,70%,100%{transform:none}82%{transform:translate(5px,-5px) rotate(16deg)}}
 @keyframes hit{0%,100%{transform:rotate(38deg)}10%{transform:rotate(30deg)}65%{transform:rotate(-14deg)}}@keyframes hitl{0%,100%{transform:rotate(-38deg)}10%{transform:rotate(-30deg)}65%{transform:rotate(14deg)}}@keyframes paint{from{transform:rotate(-10deg)}to{transform:rotate(16deg)}}@keyframes wave{from{transform:rotate(-9deg)}to{transform:rotate(13deg)}}@keyframes bucket{0%,12%{transform:translateY(0)}88%,100%{transform:translateY(140px)}}@keyframes birds{from{transform:translate(-60px,8px)}to{transform:translate(50px,-10px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}`.replace(/\n/g, "");
 const at = (x, y, k, ax, ay, what) => `<g transform="translate(${n1(x - ax * k)} ${n1(y - ay * k)}) scale(${k})">${what}</g>`;
@@ -73,9 +74,9 @@ fs.mkdirSync(out, { recursive: true });
 for (const page of ["lost", "repair"]) for (const n of [0, 1]) for (const size of ["", "-tablet", "-phone"]) {
   const p = size === "-phone" ? 1 : 0;
   const W = p ? 640 : 1600, H = p ? 1384 : 900;
-  const svg = scene({ W, H, n, p, t: 6, clear: size === "-tablet", empty: ({ g, k }) => page === "lost"
-    ? at(p ? 282 : 800, p ? 1277 : 835, p ? 1.675 : 1.467, 100, 170, scraps + dog(n, false))
-    : at(p ? 532 : 1410, g + 22, p ? 0.66 : k, 0, 0, bamboo(n)) + at(p ? 230 : 967, g + (p ? 74 : 69), p ? 1.18 : 1.17, 140, 130, below(n)) + at(p ? 486 : 496, p ? 1300 : 827, p ? 1.02 : 0.944, 100, 170, dog(n, true)) })
+  const svg = scene({ W, H, n, p, t: 6, clear: size === "-tablet", moon: page === "repair" && size === "-tablet" ? 1478 : undefined, empty: ({ g, k }) => page === "lost"
+    ? at(p ? 300 : 800, p ? 1290 : 840, p ? 1.477 : 1.067, 101.5, 254, dog(n, false) + scraps)
+    : at(p ? 532 : 1410, g + 22, p ? 0.66 : k, 0, 0, bamboo(n)) + at(p ? 230 : 967, g + (p ? 74 : 69), p ? 1.18 : 1.17, 140, 130, below(n)) + at(p ? 490 : size ? 760 : 499, p ? 1303 : 831, p ? 0.854 : 0.778, 101.5, 254, dog(n, true)) })
     .replace(/(<svg[^>]*>)/, `$1<style>${css}</style>`).replace(/ width="\d+" height="\d+"/, "");
   const file = `${page}-${n ? "night" : "day"}${size}.svg`;
   fs.writeFileSync(path.join(out, file), svg);
