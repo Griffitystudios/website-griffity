@@ -7,7 +7,7 @@ import { articleShapes, drawArticle, type ArticleShape, type ArticleSpec } from 
 import { drawProject, projectShapes, type ProjectShape, type ProjectSpec } from "./project";
 
 /** Goes up when a drawing changes, so everyone gets the new pictures */
-const EDITION = 1;
+const EDITION = 2;
 
 const s = (v: unknown) => (typeof v === "string" ? v : "");
 const list = <T = string>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);

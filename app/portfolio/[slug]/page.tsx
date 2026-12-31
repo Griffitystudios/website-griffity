@@ -59,6 +59,8 @@ export default async function ProjectPage({ params }: Props) {
         <header className="relative flex min-h-[min(100svh,880px)] flex-col justify-end overflow-hidden">
           <Image src={p.pics.top} alt="" fill priority sizes="100vw" placeholder={p.pics.top.blurDataURL ? "blur" : "empty"} className="backdrop object-cover" style={{ objectPosition: p.drawn ? "72% 50%" : p.focus }} />
           <div aria-hidden className={`absolute inset-0 ${p.artwork ? "bg-page/[.92]" : p.drawn ? "bg-gradient-to-b from-page/40 via-page/60 to-page" : "photo-veil"}`} />
+          {/* A long title reaches over the drawing. It stays readable, and the logo steps back. */}
+          {p.drawn && p.name.length > 26 && <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-page/80 via-page/45 via-55% to-transparent" />}
           <div aria-hidden className="absolute inset-x-0 bottom-0 h-[32%] bg-gradient-to-t from-page to-transparent" />
           <FestivalOver />
           <div className="wrap relative pb-8 pt-[130px] md:pb-14 md:pt-[160px] xl:pb-[72px]">

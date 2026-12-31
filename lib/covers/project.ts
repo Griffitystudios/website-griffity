@@ -104,11 +104,11 @@ async function logoArt(spec: ProjectSpec, background: string, a: Area) {
     return write(text.lines, "bold", { x: a.x + a.w / 2, y: a.y + (a.h - text.height) / 2, size: text.size, leading: 1.08, spacing: -0.045, middle: true, colour: light(background) > 0.4 ? mix(background, "#000000", 0.75) : W });
   }
   const logo = await logoOn(spec.logo, background);
-  const pad = logo.clear ? 0 : 0.09 * Math.min(a.w, a.h);
+  const pad = logo.clear ? 0 : 0.1 * Math.min(a.w, a.h);
   const k = Math.min((a.w - 2 * pad) / logo.width, (a.h - 2 * pad) / logo.height);
   const [w, h] = [logo.width * k, logo.height * k];
   const [x, y] = [a.x + (a.w - w) / 2, a.y + (a.h - h) / 2];
-  return (logo.clear ? "" : R(x - pad, y - pad, w + 2 * pad, h + 2 * pad, W, pad)) + `<image x="${x}" y="${y}" width="${w}" height="${h}" href="${logo.uri}"/>`;
+  return (logo.clear ? "" : R(x - pad, y - pad, w + 2 * pad, h + 2 * pad, logo.back, pad)) + `<image x="${x}" y="${y}" width="${w}" height="${h}" href="${logo.uri}"/>`;
 }
 
 // ----- Full project: everything that was made, arranged by itself -----

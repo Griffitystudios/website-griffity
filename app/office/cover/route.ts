@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const pictures = await Promise.all(sizes[c.key].map(async ([shape, width]) => `data:image/${shape === "share" ? "jpeg" : "webp"};base64,${(await picture(spec, shape, width)).toString("base64")}`));
     if (spec.kind === "article") return Response.json({ pictures, words: shortWords(spec.data.title), colours: articleColours });
     const used = lookOf(spec.data);
-    const missing = used === spec.data.look ? "" : { "Full project": "Add at least two parts with pictures under “What we made”.", Logo: "Add the logo.", AI: "Add a screenshot, or a question and its answer." }[spec.data.look as string] ?? "Add a picture under “Pictures inside the cover”.";
+    const missing = used === spec.data.look ? "" : { "Full project": "This look needs at least two parts with pictures under “What we made”.", Logo: "Add the logo of the client first.", AI: "This look needs a screenshot, or a question and its answer." }[spec.data.look as string] ?? "This look needs a picture. Add one under “Pictures inside the cover”.";
     return Response.json({ pictures, note: missing ? `${missing} Until then the ${used.toLowerCase()} is shown.` : used === "Name" && spec.data.logo ? "The logo is not shown with this look. Choose “Logo” to show it." : "", colours: spec.data.logo ? await coloursOf(spec.data.logo).catch(() => []) : [] });
   } catch (error) {
     if (error instanceof Problem) return no(400, error.message);

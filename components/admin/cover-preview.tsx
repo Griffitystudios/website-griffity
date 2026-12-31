@@ -58,7 +58,7 @@ export default function CoverPreview({ data, of }: { data: Data; of: CoverOf }) 
     <div aria-busy={busy} className={`max-w-[680px] space-y-3.5 transition-opacity ${busy && drawn ? "opacity-60" : ""}`}>
       {one(big, names[0], project ? "aspect-[1.3]" : "aspect-[1200/630]")}
       <div className="grid grid-cols-[1.75fr_1fr] items-start gap-3.5">{one(middle, names[1], project ? "aspect-[1200/630]" : "aspect-[1.5]")}{one(small, names[2], project ? "aspect-[1.5]" : "aspect-[1.8]")}</div>
-      {error ? <p role="alert" className="text-[14px] text-red-500">{error}</p> : drawn?.note ? <p role="status" className="text-[14px] text-label">{drawn.note}</p> : null}
+      {error ? <p role="alert" className="text-[14px] text-red-500">{error}</p> : drawn?.note && !project ? <p role="status" className="text-[14px] text-label">{drawn.note}</p> : null}
     </div>
   );
 }

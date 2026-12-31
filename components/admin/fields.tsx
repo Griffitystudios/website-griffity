@@ -46,6 +46,12 @@ export function Fields({ fields, data, set, extra }: { fields: Field[]; data: Da
   );
 }
 
+/** What the chosen look still needs, right under the buttons */
+function LookNote() {
+  const note = useDrawn()?.note;
+  return note ? <p role="status" className="mt-2.5 text-[14px] leading-[1.45] text-label">{note}</p> : null;
+}
+
 function One({ field: f, data, set, extra }: Props) {
   const id = useId();
   const value = data[f.name];
@@ -67,6 +73,7 @@ function One({ field: f, data, set, extra }: Props) {
       return (
         <fieldset><legend className="w-full">{label}</legend>
           <div className="flex flex-wrap gap-2">{f.options!.map((o) => <button key={o} type="button" aria-pressed={o === chosen} onClick={() => put(o)} className={`${choice} ${o === chosen ? "border-gold bg-gold text-navy" : "border-ink/20 hover:border-gold"}`}>{o}</button>)}</div>
+          {f.name === "look" && <LookNote />}
           {help}
         </fieldset>
       );
@@ -192,7 +199,7 @@ function FileField({ field: f, data, set, extra, label, help }: FileProps) {
       {f.focus && url && <p className="mt-1.5 text-[13px] text-soft">Click the part of the picture that must stay in view when it is cropped.</p>}
       <div className={`flex gap-2 ${url ? "mt-2.5" : ""}`}>
         <button type="button" onClick={() => setPicking(true)} className={plain}>{f.type === "video" && <LuFilm />}{url ? "Change" : f.type === "video" ? "Choose a video" : "Choose a picture"}</button>
-        {url && !f.required && <button type="button" onClick={() => set({ [f.name]: "" })} className={plain}>Remove</button>}
+        {url && <button type="button" onClick={() => set({ [f.name]: "" })} className={plain}>Remove</button>}
       </div>
       {help}
       {picking && <Picker kind={f.type as "image" | "video"} canUpload={extra.canUpload} onClose={() => setPicking(false)} onPick={(m) => { set({ [f.name]: m.url, ...(f.focus ? { [f.focus]: "" } : {}) }); setPicking(false); }} />}
