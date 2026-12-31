@@ -102,7 +102,7 @@ const aboutAi = (d: Data) => d.topic === "Tech" && /^How AI is Changing/i.test(S
 /** Changes to databases made by an earlier version of the panel. */
 export function updateOldDatabase() {
   const { user_version: version } = one<{ user_version: number }>("PRAGMA user_version")!;
-  if (version < 1 || version >= 12) return;
+  if (version < 1 || version >= 14) return;
   together(() => {
     // The first hero videos had a slow camera zoom. Until the real ones are uploaded, the still pictures show instead
     const page = one<{ draft: string; live: string }>("SELECT draft, live FROM pages WHERE key = 'home'");
@@ -169,7 +169,12 @@ export function updateOldDatabase() {
       const more = /^owner$/i.test(role.name) ? { messages: 3, applications: 3, analytics: 3 } : /^hr$|human/i.test(role.name) ? { applications: 3 } : /sales|business/i.test(role.name) ? { messages: 2 } : /^editor$/i.test(role.name) ? { analytics: 1 } : null;
       if (more) run("UPDATE roles SET permissions = ? WHERE id = ?", JSON.stringify({ ...more, ...JSON.parse(role.permissions) }), role.id);
     }
-    db().exec("PRAGMA user_version = 13");
+    // A project that was saved before it had a logo kept the look "Name" for ever, so its logo never showed
+    if (version < 14) for (const { id, draft, live } of all<{ id: number; draft: string; live: string | null }>("SELECT id, draft, live FROM items WHERE collection = 'projects'")) {
+      const fix = (json: string | null) => { if (!json) return json; const d = JSON.parse(json); return d.logo && d.look === "Name" ? JSON.stringify({ ...d, look: "" }) : json; };
+      if (fix(draft) !== draft || fix(live) !== live) run("UPDATE items SET draft = ?, live = ? WHERE id = ?", fix(draft), fix(live), id);
+    }
+    db().exec("PRAGMA user_version = 14");
   });
 }
 function addProducts(by: string) {
@@ -215,7 +220,7 @@ export async function firstImport() {
       run("INSERT INTO pages (key, draft, live, updated_at, updated_by) VALUES (?, ?, ?, ?, ?)", key, json, json, now, by);
     }
     addProducts(by);
-    db().exec("PRAGMA user_version = 13");
+    db().exec("PRAGMA user_version = 14");
   });
   console.log(`Admin panel: copied ${collections.map((c) => `${one<{ n: number }>("SELECT COUNT(*) AS n FROM items WHERE collection = ?", c.key)!.n} ${c.label.toLowerCase()}`).join(", ")}.`);
 }

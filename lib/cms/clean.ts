@@ -45,7 +45,12 @@ export function clean(input: unknown, fields: Field[], strict: boolean): Data {
     switch (f.type) {
       case "switch": out[f.name] = f.on ? value !== false : value === true; break;
       case "cover": continue; // only a preview, nothing to keep
-      case "pills": out[f.name] = f.options!.includes(current(from, f.name)) ? current(from, f.name) : ""; break;
+      case "pills": {
+        // The look follows the logo until someone chooses one, so what is only suggested is not stored
+        const chosen = f.name === "look" ? String(value ?? "") : current(from, f.name);
+        out[f.name] = f.options!.includes(chosen) ? chosen : "";
+        break;
+      }
       case "choices": out[f.name] = f.options!.filter((o) => list.includes(o)); break;
       case "colour": out[f.name] = /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value).toLowerCase() : ""; break;
       case "select": out[f.name] = f.options!.includes(String(value)) ? value : ""; break;
