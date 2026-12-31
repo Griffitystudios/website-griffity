@@ -117,9 +117,7 @@ export default async function BlogPage() {
       keywords: Array.isArray(article.tags)
         ? article.tags.join(", ")
         : "",
-      image:
-        article.imageUrl ||
-        "https://www.griffitystudios.com/logos/logo.png",
+      image: new URL(article.imageUrl || "/logos/og-cover.jpg", "https://www.griffitystudios.com").href,
     })),
   };
 

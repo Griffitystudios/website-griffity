@@ -46,6 +46,9 @@ const nextConfig: NextConfig = {
   /* Redirects for www/non-www consistency */
   async redirects() {
     return [
+      // Contact details are a part of the homepage
+      { source: "/contact-us", destination: "/#contact-us", permanent: true },
+      { source: "/contact", destination: "/#contact-us", permanent: true },
       // The office was at /admin first
       { source: "/admin/:path*", destination: "/office/:path*", permanent: true },
       {
@@ -114,7 +117,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, max-age=86400",
+            value: "public, max-age=31536000",
           },
         ],
       },

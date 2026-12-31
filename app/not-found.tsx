@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Footer from "@/components/site/footer";
 import Square, { quiet } from "@/components/site/square";
 import { FestivalOver, SiteFestival, SiteHeader } from "@/components/festivals/site";
+
+export const metadata: Metadata = { title: "Page not found | Griffity Studios" };
 
 export default function NotFound() {
   return (

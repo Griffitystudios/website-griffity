@@ -10,13 +10,14 @@ import Portfolio from "@/components/home/portfolio";
 import Products from "@/components/home/products";
 import Services from "@/components/home/services";
 import Testimonials from "@/components/home/testimonials";
+import CleanAddress from "@/components/site/clean-address";
 import Consultation from "@/components/site/consultation";
 import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import Loader from "@/components/site/loader";
 import { getAwards, getClients, getCompany, getFaqs, getHome, getProducts, getProjects, getServices, getTestimonials } from "@/lib/content";
 import { festivalNow, festivalOf } from "@/lib/festivals/show";
-import { jsonLdHtml } from "@/lib/json-ld";
+import { companyLd, jsonLdHtml } from "@/lib/json-ld";
 
 const base: Metadata = {
   title: "Griffity Studios | Creative Branding & Web Development Nepal",
@@ -89,37 +90,8 @@ const Page = async () => {
   const [home, awards, services, projects, clients, testimonials, faqs, company, products] = await Promise.all([getHome(), getAwards(), getServices(), getProjects(), getClients(), getTestimonials(), getFaqs(), getCompany(), getProducts()]);
   const now = festivalNow();
   const festival = now && festivalOf(now.key, now.name);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "@id": "https://www.griffitystudios.com/#organization",
-    name: "Griffity Studios",
-    url: "https://www.griffitystudios.com",
-    logo: {
-      "@type": "ImageObject",
-      url: "https://www.griffitystudios.com/logos/logo.png",
-      width: 250,
-      height: 60,
-    },
-    description: "Full-service creative agency in Nepal specializing in branding, web design, video production, and digital marketing.",
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: "Mahalaxmisthan",
-      addressLocality: "Lalitpur",
-      addressCountry: "NP",
-    },
-    sameAs: [
-      "https://www.facebook.com/griffitystudios",
-      "https://www.instagram.com/griffitystudios",
-      "https://www.linkedin.com/company/griffitystudios",
-    ],
-    contactPoint: {
-      "@type": "ContactPoint",
-      contactType: "Customer Service",
-      areaServed: "NP",
-      availableLanguage: ["English", "Nepali"],
-    },
-  };
+  const jsonLd = companyLd(company, services);
+  const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.flatMap((f) => f.items).map((i) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: i.a } })) };
 
   const websiteJsonLd = {
     "@context": "https://schema.org",
@@ -138,6 +110,8 @@ const Page = async () => {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(jsonLd)} />
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(websiteJsonLd)} />
+      {faqs.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLdHtml(faqLd)} />}
+      <CleanAddress />
       <Loader />
       <Header hanging={festival && <FestivalStrings festival={festival} />} />
       <main className="overflow-x-clip">

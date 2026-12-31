@@ -62,6 +62,8 @@ export default function Faqs({ white, gold, text, faqs }: Props) {
             </li>
           ))}
         </ul>
+        {/* Every other answer is in the page too, so search engines and AI can read it without pressing a button */}
+        <div hidden>{all.filter((i) => !asked.includes(i.q)).map((i) => <div key={i.q}><p>{i.q}</p><p>{i.a}</p></div>)}</div>
         <div className="rise mt-6 flex flex-wrap justify-end gap-2.5" style={delay(touched ? 0 : 1900)}>
           {next.map((q) => <button key={q} type="button" onClick={() => ask(q)} className="rounded-full border border-gold px-[18px] py-2.5 text-[15px] font-medium leading-normal hover:bg-gold hover:text-navy">{q}</button>)}
         </div>

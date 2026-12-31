@@ -27,7 +27,7 @@ const list = <T = string>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
 
 const entries = cache(async (collection: string) => {
   const preview = await isPreview();
-  return listItems(collection).flatMap((i) => (preview ? [{ id: i.id, slug: i.slug, data: i.draft }] : i.live ? [{ id: i.id, slug: i.liveSlug!, data: i.live }] : []));
+  return listItems(collection).map((i) => ({ ...i, posted: new Date(i.createdAt).toISOString().slice(0, 10) })).flatMap((i) => (preview ? [{ id: i.id, posted: i.posted, slug: i.slug, data: i.draft }] : i.live ? [{ id: i.id, posted: i.posted, slug: i.liveSlug!, data: i.live }] : []));
 });
 const page = cache(async (key: string): Promise<Data> => {
   const row = getPageRow(key);
@@ -46,7 +46,7 @@ export type Company = { legalName: string; email: string; careersEmail: string; 
 export const getCompany = cache(async (): Promise<Company> => {
   const d = await page("company");
   // "Products" is in the menu by itself while there is something to show
-  const menu = list<{ label: string; href: string }>(d.menu), after = menu.findIndex((m) => m.href === "/portfolio") + 1 || menu.length;
+  const menu = list<{ label: string; href: string }>(d.menu).map((m) => (/^\/contact(-us)?\/?$/.test(m.href) ? { ...m, href: "/#contact-us" } : m)), after = menu.findIndex((m) => m.href === "/portfolio") + 1 || menu.length;
   if (!menu.some((m) => m.href === "/products") && (await getProducts()).length) menu.splice(after, 0, { label: "Products", href: "/products" });
   return {
     legalName: s(d.legalName), email: s(d.email), careersEmail: s(d.careersEmail), phones: list(d.phones), address: s(d.address), map: s(d.map), hours: s(d.hours), techBehemoths: s(d.techBehemoths), menu,
@@ -150,9 +150,9 @@ export const getProducts = cache(async (): Promise<Product[]> =>
     }];
   }));
 
-export type Job = { id: string; title: string; type: string; location: string; description: string; aboutRole: string; responsibilities: string[]; requirements: string[] };
+export type Job = { id: string; title: string; type: string; location: string; description: string; aboutRole: string; responsibilities: string[]; requirements: string[]; /** The day it was made, 2026-12-31 */ posted: string };
 export const getJobs = cache(async (): Promise<Job[]> =>
-  (await entries("jobs")).map(({ slug, data: d }) => ({ id: slug, title: s(d.title), type: s(d.type), location: s(d.location), description: s(d.description), aboutRole: s(d.aboutRole), responsibilities: list(d.responsibilities), requirements: list(d.requirements) })));
+  (await entries("jobs")).map(({ slug, posted, data: d }) => ({ posted, id: slug, title: s(d.title), type: s(d.type), location: s(d.location), description: s(d.description), aboutRole: s(d.aboutRole), responsibilities: list(d.responsibilities), requirements: list(d.requirements) })));
 
 export type Testimonial = { quote: string; name: string; role: string; company: string; photo?: Img };
 export const getTestimonials = cache(async (): Promise<Testimonial[]> =>

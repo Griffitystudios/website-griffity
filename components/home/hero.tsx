@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { bellefair } from "@/fonts";
 import FestivalIcon from "@/components/festivals/icon";
 import FestivalSky from "@/components/festivals/sky";
@@ -14,7 +15,7 @@ function Scene({ files, playing, className }: { files: Files; playing: boolean; 
     <div className={`${className} absolute inset-0`}>
       <picture>
         <source media="(max-width: 640px)" srcSet={files.imagePhone} />
-        <img src={files.image} alt="" className="h-full w-full object-cover object-[50%_80%] sm:object-bottom" />
+        <img src={files.image} alt="" loading="lazy" fetchPriority="high" className="h-full w-full object-cover object-[50%_80%] sm:object-bottom" />
       </picture>
       {playing && files.video && (
         <video autoPlay loop muted playsInline aria-hidden className="absolute inset-0 h-full w-full object-cover object-[50%_80%] sm:object-bottom motion-reduce:hidden">
@@ -30,10 +31,18 @@ type Props = { night: Files; day: Files; awards: { lines: string[]; year: string
 
 export default function Hero({ night, day, awards, link, festival }: Props) {
   const theme = useTheme();
+  // The picture comes first. The video is large, so it starts when everything else is there.
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const go = () => setLoaded(true);
+    if (document.readyState === "complete") return go();
+    window.addEventListener("load", go);
+    return () => window.removeEventListener("load", go);
+  }, []);
   return (
     <section aria-label="Griffity Studios" className="relative h-[100svh] min-h-[600px] overflow-hidden">
-      <Scene files={night} playing={theme === "dark"} className="dark-only" />
-      <Scene files={day} playing={theme === "light"} className="light-only" />
+      <Scene files={night} playing={loaded && theme === "dark"} className="dark-only" />
+      <Scene files={day} playing={loaded && theme === "light"} className="light-only" />
       {/* Soft edge into the page below */}
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-[26%] bg-[linear-gradient(to_top,rgb(var(--page)),rgb(var(--page)/.74)_22%,rgb(var(--page)/.32)_52%,rgb(var(--page)/.08)_78%,transparent)]" />
 

@@ -48,20 +48,20 @@ function Ridge({ numbers, from, to, id, className }: { numbers: Numbers; from: n
           <g key={px}><circle cx={px} cy={176 + py} r={width > 1000 ? 28 : 34} fill={`url(#${id}-glow)`} className="glow" style={{ animationDelay: `${px}ms` }} /><circle cx={px} cy={176 + py} r={width > 1000 ? 4.5 : 7} fill="currentColor" /></g>
         ))}
       </svg>
-      <dl>
+      <div>
         {numbers.slice(from, to).map((n, i) => {
           const [px, py] = peaks[from + i];
           const wait = 250 + ((px - x) / width) * 1500; // when the line reaches this peak
           return (
             <div key={n.label} className="absolute -translate-x-1/2 -translate-y-full" style={{ left: `${((px - x) / width) * 100}%`, top: `${((176 + py - top) / height) * 100}%` }}>
-              <div className="rise flex flex-col-reverse items-center whitespace-nowrap pb-3 text-center xl:pb-8" style={{ transitionDelay: `${wait}ms` }}>
+              <dl className="rise flex flex-col-reverse items-center whitespace-nowrap pb-3 text-center xl:pb-8" style={{ transitionDelay: `${wait}ms` }}>
               <dt className="text-[12px] font-semibold text-label md:text-[13px] xl:text-[16px]">{n.label}</dt>
               <dd className="text-[42px] font-light leading-[1.05] md:text-[40px] xl:text-[64px]"><Count value={n.value} delay={wait} /></dd>
-              </div>
+              </dl>
             </div>
           );
         })}
-      </dl>
+      </div>
     </InView>
   );
 }

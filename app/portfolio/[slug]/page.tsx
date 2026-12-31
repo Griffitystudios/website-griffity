@@ -10,7 +10,15 @@ import { FestivalOver, SiteFestival, SiteHeader } from "@/components/festivals/s
 import { ArrowUpRight } from "@/components/site/icons";
 import { InView } from "@/components/site/in-view";
 import { ready } from "@/content/site";
-import { getProjects, movedTo } from "@/lib/content";
+import { getProjects, movedTo, type Project } from "@/lib/content";
+
+/** The project's own words. A short or missing summary is filled up with the brief, or with what we did. */
+function about(p: Project) {
+  const words = [p.summary, p.brief].filter((t) => ready(t)).join(" ").replace(/\s+/g, " ").trim();
+  const made = p.services.length ? p.services : p.groups;
+  const text = words.length >= 70 ? words : `${words ? `${words.replace(/[.!?]?$/, ".")} ` : ""}See ${p.name}, a ${p.type.toLowerCase().replace(/^(a|an) /, "")} project by Griffity Studios in Lalitpur, Nepal${made.length ? `: ${made.slice(0, 4).join(", ").toLowerCase()}` : ""}.`;
+  return text.length <= 158 ? text : `${text.slice(0, 157).replace(/\s+\S*$/, "")}…`;
+}
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -19,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = (await getProjects()).find((x) => x.slug === slug);
   if (!p) return {};
   const title = `${p.name} | Portfolio | Griffity Studios`;
-  const description = !p.summary || p.summary.startsWith("[") ? `${p.name}: ${p.type.toLowerCase()} by Griffity Studios, Nepal.` : p.summary;
+  const description = about(p);
   const url = `https://www.griffitystudios.com/portfolio/${slug}`;
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "article", images: [{ url: p.pics.share.src, width: p.pics.share.width, height: p.pics.share.height }] }, twitter: { card: "summary_large_image", title, description, images: [p.pics.share.src] } };
 }

@@ -30,11 +30,11 @@ export async function generateMetadata({
     };
   }
 
-  const categoryText = article.category ? ` | ${article.category}` : "";
   const metaDescription = article.description || article.excerpt;
 
   return {
-    title: `${article.title}${categoryText} | Griffity Studios Blog`,
+    // Google cuts longer titles, so the name only comes behind when it fits
+    title: article.title.length <= 42 ? `${article.title} | Griffity Studios` : article.title,
     description: metaDescription.substring(0, 155),
     keywords: `${article.tags.join(", ")}${article.category ? `, ${article.category}` : ""}, ${article.title}, Griffity Studios`,
     authors: [{ name: article.author }],
@@ -46,7 +46,7 @@ export async function generateMetadata({
       canonical: `https://www.griffitystudios.com/blogs/${article.slug}`,
     },
     openGraph: {
-      title: `${article.title}${categoryText}`,
+      title: article.title,
       description: metaDescription.substring(0, 155),
       url: `https://www.griffitystudios.com/blogs/${article.slug}`,
       siteName: "Griffity Studios",
@@ -67,10 +67,10 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `${article.title}${categoryText}`,
+      title: article.title,
       description: metaDescription.substring(0, 155),
       images: [article.imageUrl || "/logos/og-cover.jpg"],
-      creator: `@GrifityStudios`,
+      creator: `@GriffityStudios`,
     },
     robots: {
       index: true,
@@ -107,7 +107,7 @@ const ArticlePage = async ({ params }: PageProps) => {
     description: article.description || article.excerpt,
     image: {
       "@type": "ImageObject",
-      url: article.imageUrl || "https://www.griffitystudios.com/logo.png",
+      url: new URL(article.imageUrl || "/logos/og-cover.jpg", "https://www.griffitystudios.com").href,
       height: 630,
       width: 1200,
     },
@@ -125,9 +125,9 @@ const ArticlePage = async ({ params }: PageProps) => {
       name: "Griffity Studios",
       logo: {
         "@type": "ImageObject",
-        url: "https://www.griffitystudios.com/logo.png",
-        height: 60,
-        width: 250,
+        url: "https://www.griffitystudios.com/logos/logo.png",
+        height: 512,
+        width: 512,
       },
     },
     mainEntityOfPage: {

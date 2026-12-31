@@ -31,6 +31,10 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  title: "Griffity Studios",
+  // For pages without their own picture
+  openGraph: { siteName: "Griffity Studios", images: [{ url: "/logos/og-cover.jpg", width: 1200, height: 630, alt: "Griffity Studios" }] },
+  twitter: { card: "summary_large_image", images: ["/logos/og-cover.jpg"] },
   metadataBase: new URL("https://www.griffitystudios.com"),
   icons: {
     icon: "/logos/favicon.svg",

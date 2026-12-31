@@ -59,7 +59,20 @@ export default function Visits({ track, off }: { /** False on the test site: not
   const path = usePathname();
   const on = isWebsitePage(path) && !off;
   const [choice, setChoice] = useState<Choice | null>(null);
+  const [ready, setReady] = useState(false);
   useCounting(path, on);
+  // The question waits until the GRIFFITYSTUDIOS animation is over, and one second more
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const until = Date.now() + 8000;
+    const look = () => {
+      const loader = document.querySelector(".loader");
+      const busy = loader && getComputedStyle(loader).display !== "none" && Date.now() < until;
+      timer = setTimeout(busy ? look : () => setReady(true), busy ? 100 : 1000);
+    };
+    look();
+    return () => clearTimeout(timer);
+  }, []);
   useEffect(() => {
     setChoice(read());
     const changed = (e: Event) => setChoice((e as CustomEvent<Choice>).detail);
@@ -76,8 +89,8 @@ export default function Visits({ track, off }: { /** False on the test site: not
         <Script id="google-start" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","${GOOGLE}");`}</Script>
         <Script src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE}`} strategy="afterInteractive" />
       </>}
-      {choice === "" && (
-        <section aria-label="Cookies" className="fixed inset-x-4 bottom-4 z-[60] text-ink md:inset-x-auto md:bottom-8 md:left-8 md:w-[440px]">
+      {ready && choice === "" && (
+        <section aria-label="Cookies" className="arrive fixed inset-x-4 bottom-4 z-[60] text-ink md:inset-x-auto md:bottom-8 md:left-8 md:w-[440px]">
           {/* Amber looks over the edge of the card. She lets clicks through to the page. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/amber/cookie.svg" alt="" width={312} height={252} className="pointer-events-none absolute bottom-[calc(100%-11px)] right-[36px] z-10 h-auto w-[126px] md:right-[46px] md:w-[153px]" />

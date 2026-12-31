@@ -108,6 +108,13 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - After a form is sent, a popup with Amber says thank you. The cookie question has Amber too. The pictures are in `public/images/amber`, made by `node design/square-pages/amber-popups.js`.
 - To see the cookie question again: Cookie policy page → "Change my cookie choice", or a private window.
 
+## Google, AI answers and speed
+
+- Name, address, phone, hours and social media in "Company details", the services, the FAQs and the open jobs are also written in the form that Google and AI read (`lib/json-ld.ts`). Keep them right in `/office` and this follows by itself. Write the hours like "Mon–Fri, 10 am – 5 pm".
+- The picture for shared links is `public/logos/og-cover.jpg`.
+- `/contact` and `/contact-us` go to the contact part of the homepage.
+- HTTP/2 makes the pages load faster. It is one word in the nginx file: `listen 443 ssl http2;`
+
 ## Products
 
 - Website → **Products**. Two kinds of page: "System or app" (screens, what it does, what is inside) and "Printed or made to hold" (picture, details, how many, order).

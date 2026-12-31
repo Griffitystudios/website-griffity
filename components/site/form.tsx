@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ReCAPTCHA from "react-google-recaptcha";
 import ThankYou from "./thank-you";
 import { useTheme } from "./theme";
@@ -50,10 +50,19 @@ export function useSend(url: string) {
 
 export function Captcha({ ref }: { ref: React.Ref<ReCAPTCHA> }) {
   const theme = useTheme();
+  const box = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  // Google's code is heavy, so it only loads when the visitor comes close to the form
+  useEffect(() => {
+    if (!box.current) return;
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setNear(true); observer.disconnect(); } }, { rootMargin: "900px 0px" });
+    observer.observe(box.current);
+    return () => observer.disconnect();
+  }, []);
   if (!siteKey)
     return <p className="flex h-[78px] w-[304px] items-center rounded border border-dashed border-line px-4 text-[13px] text-soft">reCAPTCHA appears here once its key is set.</p>;
   // Google draws the box itself, so it is loaded again when the mode changes.
-  return <div className="h-[78px]">{theme && <ReCAPTCHA key={theme} ref={ref} sitekey={siteKey} theme={theme} />}</div>;
+  return <div ref={box} className="h-[78px]">{near && theme && <ReCAPTCHA key={theme} ref={ref} sitekey={siteKey} theme={theme} />}</div>;
 }
 
 type FieldProps = { label: string; short?: string; name: string } & React.InputHTMLAttributes<HTMLInputElement>;
