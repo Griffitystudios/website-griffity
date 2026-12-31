@@ -16,6 +16,7 @@ import { cancelCode, dropCodeFile, saveCode, type CodeInput } from "@/lib/office
 import type { DocInput, Kind } from "@/lib/office/doc-words";
 import { removeClient, saveClient, type ClientInput } from "@/lib/office/work";
 import { changeInbox, clientFrom, deleteInbox } from "@/lib/office/inbox";
+import { dropShelf, saveShelf, type ShelfInput } from "@/lib/office/shelf";
 import type { InboxKind } from "@/lib/office/inbox-words";
 import { address } from "@/lib/office/address";
 import { cancelInvoice, makeBill, makeInvoice, getReceipt, makeReceipt, payBill, receivePayment, removeBill, removePayment, removeVendor, saveVendor, type BillInput, type InvoiceInput, type PaymentInput, type ReceiveInput, type VendorInput } from "@/lib/office/money";
@@ -914,4 +915,13 @@ export async function dropInbox(kind: InboxKind, id: number) {
 }
 export async function makeClientFrom(id: number) {
   return safely(async () => clientFrom(await mustBeAllowed("messages", 2), Number(id)));
+}
+
+// ----- Prompts and links: for everyone who can sign in -----
+
+export async function saveShelfItem(id: number | null, input: ShelfInput) {
+  return safely(async () => saveShelf(await mustBeAllowed(null), id === null ? null : Number(id), input));
+}
+export async function dropShelfItem(id: number) {
+  return safely(async () => dropShelf(await mustBeAllowed(null), Number(id)));
 }

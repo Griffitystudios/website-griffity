@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS doc_sends (id INTEGER PRIMARY KEY, doc_id INTEGER NOT
 `);
   // QR codes for files that were made somewhere else, like a certificate from a design program
   open.exec("CREATE TABLE IF NOT EXISTS inbox (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, at INTEGER NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '', subject TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'New', note TEXT NOT NULL DEFAULT '', file_id TEXT, file_name TEXT NOT NULL DEFAULT '', mail TEXT NOT NULL DEFAULT 'waiting', client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL, changed TEXT NOT NULL DEFAULT '')");
+  open.exec("CREATE TABLE IF NOT EXISTS shelf (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL DEFAULT '', url TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL DEFAULT '', by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
   open.exec("CREATE INDEX IF NOT EXISTS inbox_state ON inbox (kind, state)");
   open.exec("CREATE TABLE IF NOT EXISTS custom_codes (id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, title TEXT NOT NULL, person TEXT NOT NULL DEFAULT '', day TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', file_id TEXT, file_name TEXT NOT NULL DEFAULT '', look TEXT NOT NULL, shown INTEGER NOT NULL DEFAULT 0, cancelled TEXT, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL)");
   addColumn(open, "custom_codes", "reference_id", "INTEGER");

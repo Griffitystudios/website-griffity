@@ -94,6 +94,10 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 - In Google Analytics, mark these as key events (Admin → Events): `generate_lead`, `job_application`, `call_click`, `email_click`, `whatsapp_click`.
 - Google Search Console: open https://search.google.com/search-console → Add property → Domain → `griffitystudios.com`, put the TXT record it shows into the domain's DNS at Hostinger, press Verify. Then Sitemaps → `https://www.griffitystudios.com/sitemap.xml` → Submit.
 
+## Prompts and links
+
+- Everyone who can sign in sees everything there and can add prompts and links. People change and delete their own; a super admin can do it for all.
+
 ## Products
 
 - Website → **Products**. Two kinds of page: "System or app" (screens, what it does, what is inside) and "Printed or made to hold" (picture, details, how many, order).
