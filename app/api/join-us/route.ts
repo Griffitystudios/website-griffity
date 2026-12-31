@@ -31,9 +31,9 @@ export async function POST(req: Request) {
 
     await sendFormMail(
       {
-      fromName: "Griffity Careers",
+      fromName: "HeyJob Form",
       replyTo: email,
-      subject: `Job application: ${position} – ${name}`,
+      subject: `New Application Submission from ${name} for position ${position}`,
       text: `
 Position: ${position}
 Full Name: ${name}

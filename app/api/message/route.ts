@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     await sendFormMail({
       fromName: "Griffity Web Contact",
       replyTo: email,
-      subject: `Consultation: ${name}`,
+      subject: contact ? `New Contact Message from ${name}` : `New Message from ${name}`,
       text: `
 Full Name: ${name}
 Email: ${email}
