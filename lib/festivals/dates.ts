@@ -82,7 +82,7 @@ export function festivalOn(today: string, state: State): Now {
   const manual = festivals.flatMap((f) => { const m = state.modes[f.key]; return m?.mode === "on" && (!m.until || m.until >= today) ? [{ key: f.key, name: f.name as string, to: m.until, manual: true, at: m.at }] : []; }).sort((a, b) => b.at - a.at)[0];
   if (manual) return { key: manual.key, name: manual.name, to: manual.to, manual: true };
   const itsDay = (s: Showing) => Number(s.day <= today && today <= s.last);
-  const found = around(today, state).filter((s) => state.modes[s.key]?.mode !== "off" && s.from <= today && today <= s.to).sort((a, b) => itsDay(b) - itsDay(a) || (itsDay(a) ? Number(b.moves) - Number(a.moves) || (a.day === b.day ? (a.last < b.last ? -1 : 1) : a.day < b.day ? 1 : -1) : a.day < b.day ? -1 : 1))[0];
+  const found = around(today, state).filter((s) => state.modes[s.key]?.mode !== "off" && s.from <= today && today <= s.to).sort((a, b) => itsDay(b) - itsDay(a) || (itsDay(a) ? Number(b.moves) - Number(a.moves) || (a.day === b.day ? (a.last <= b.last ? -1 : 1) : a.day < b.day ? 1 : -1) : a.day < b.day ? -1 : 1))[0];
   return found ? { key: found.key, name: found.name, to: found.to, manual: false } : null;
 }
 /** The next one visitors will see, and from when */
