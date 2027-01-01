@@ -67,7 +67,7 @@ const pageData: Record<string, Data> = {
     film1: works("magazine bizcards calendar aitc socials wardrobe eureka"), film2: works("felt-cactus mystique cards grizza ghutghut eureka wardrobe"),
     portfolioTitle: "Built by", portfolioGold: "Griffity,", productsTitle: "Ready for", productsGold: "You,", productsText: "Made in our studio, under our own name.", testimonialsTitle: "Words from our", testimonialsGold: "Clients.",
     insightsTitle: "The", insightsGold: "Insights,", insightsText: "Writing about design, code, and everything in between.",
-    faqsTitle: "Questions,", faqsGold: "answered.", faqsText: "Ask us like you would ask a friend. Pick a question and we answer.",
+    faqsTitle: "Questions,", faqsGold: "answered.", faqsText: "Ask Amber like you would ask a friend. Pick a question and she answers.",
     consultationTitle: "Book a free", consultationGold: "Consultation.",
     seoTitle: "Griffity Studios | Creative Branding & Web Development Nepal",
     seoDescription: "Creative agency in Nepal specializing in branding, web design, video production, and digital marketing. Award-winning solutions to transform your brand.",

@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty } from "./amber-says";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LuArrowUpRight, LuCheck, LuCopy } from "react-icons/lu";
@@ -88,7 +89,7 @@ export default function Shelf({ list, admin }: { list: ShelfItem[]; admin: boole
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-soft"><span>{x.by}, {day(x.at)}</span>{(x.mine || admin) && <><button type="button" onClick={() => { setError(""); setForm({ id: x.id, kind: x.kind, title: x.title, text: x.text, url: x.url, topic: x.topic }); }} className={small}>Change</button><button type="button" onClick={() => drop(x)} className={small}>Delete</button></>}</p>
           </li>
         ))}</ul>
-      ) : <p className="text-soft">{list.length ? "Nothing found." : "Nothing here yet. Add the first prompt or link."}</p>}
+      ) : list.length ? <p className="text-soft">Nothing found.</p> : <Empty title="Nothing here yet" text="Amber's folder is empty. Add the first prompt or link, and she keeps it safe." action="Add a prompt" onAction={() => start("prompt")} />}
       {form && (
         <Dialog wide={form.kind === "prompt"} title={`${form.id === null ? "Add" : "Change"} a ${form.kind}`} onClose={close}>
           <form onSubmit={save} className="grid gap-4">

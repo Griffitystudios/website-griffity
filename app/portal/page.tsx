@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { portalSignOut } from "@/app/portal/actions";
-import { box, pageTitle, plain } from "@/components/admin/styles";
+import { box, plain } from "@/components/admin/styles";
 import { cash } from "@/components/office/time";
 import { percent } from "@/lib/office/project-words";
+import Hello, { firstName } from "@/components/portal/hello";
 import PortalPaper from "@/components/office/portal-paper";
 import { portalDocs } from "@/lib/office/docs";
 import { portalAccount } from "@/lib/portal/auth";
@@ -13,7 +14,7 @@ export const metadata = { title: "Your projects and invoices" };
 
 const dayOf = (value: string) => (value ? new Date(`${value}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "–");
 
-export default async function PortalHome() {
+export default async function PortalHome({ searchParams }: { searchParams: Promise<{ thanks?: string }> }) {
   const me = await portalAccount();
   if (!me) redirect("/portal/login");
   const projects = portalProjects(me.clientId);
@@ -22,10 +23,7 @@ export default async function PortalHome() {
   const owed = [...Map.groupBy(invoices.filter((i) => i.total > i.paid), (i) => i.currency)].map(([currency, list]) => cash(list.reduce((t, i) => t + i.total - i.paid, 0), currency)).join(" and ");
   return (
     <>
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-ink/10 pb-6">
-        <div><p className="text-[13px] text-soft">Griffity Studios · Client portal</p><h1 className={`${pageTitle} mt-1`}>{me.clientName}</h1></div>
-        <form action={portalSignOut}><button type="submit" className={plain}>Sign out</button></form>
-      </header>
+      <Hello name={firstName(me.contact, me.clientName)} company={me.clientName} thanks={(await searchParams).thanks === "1"}><form action={portalSignOut}><button type="submit" className={plain}>Sign out</button></form></Hello>
 
       <section className="mt-8">
         <h2 className="mb-3 text-[18px] font-semibold">Your projects</h2>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty } from "./amber-says";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -86,7 +87,7 @@ export function ProjectList({ projects, clients, people, me, mayStart }: { proje
           <Tick text="Only mine" checked={mine} onChange={setMine} />
         </div>
       )}
-      {found.length ? <ProjectRows projects={found} /> : <p className={`${box} px-5 py-10 text-center text-soft`}>{projects.length ? "No project matches." : "No projects yet."}</p>}
+      {found.length ? <ProjectRows projects={found} /> : projects.length ? <p className={`${box} px-5 py-10 text-center text-soft`}>No project matches.</p> : !adding && <Empty title="No projects yet" action={mayStart && clients.length > 0 && "New project"} onAction={() => setAdding(true)} />}
     </div>
   );
 }

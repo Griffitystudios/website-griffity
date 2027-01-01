@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty } from "./amber-says";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -54,7 +55,7 @@ export default function Quotes({ list, clients, today, level, me, signs, signatu
           <div className="md:col-span-2"><button disabled={busy} className={gold}>{busy ? "Making…" : "Make quotation"}</button></div>
         </form>
       )}
-      {list.length ? <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>{list.map((q) => <li key={q.id}><button type="button" onClick={() => { setError(""); setReason(""); setOpen(q); }} className="grid w-full gap-x-6 gap-y-1 px-5 py-3.5 text-left hover:text-label md:grid-cols-[230px_minmax(0,1fr)_150px_120px] md:items-center"><span className={`font-medium tabular-nums ${q.cancelled !== null ? "text-soft line-through" : ""}`}>{q.number}</span><span className="min-w-0"><span className="block [overflow-wrap:anywhere]">{q.client}</span><span className="block text-[13px] text-soft">{day(q.date)}</span></span><span className="text-[14px] tabular-nums md:text-right">{cash(q.total, q.currency)}</span><span className="text-[13px] text-soft md:text-right">{stateOf(q, today)}</span></button></li>)}</ul> : <p className={`${box} px-5 py-10 text-center text-soft`}>No quotations yet.</p>}
+      {list.length ? <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>{list.map((q) => <li key={q.id}><button type="button" onClick={() => { setError(""); setReason(""); setOpen(q); }} className="grid w-full gap-x-6 gap-y-1 px-5 py-3.5 text-left hover:text-label md:grid-cols-[230px_minmax(0,1fr)_150px_120px] md:items-center"><span className={`font-medium tabular-nums ${q.cancelled !== null ? "text-soft line-through" : ""}`}>{q.number}</span><span className="min-w-0"><span className="block [overflow-wrap:anywhere]">{q.client}</span><span className="block text-[13px] text-soft">{day(q.date)}</span></span><span className="text-[14px] tabular-nums md:text-right">{cash(q.total, q.currency)}</span><span className="text-[13px] text-soft md:text-right">{stateOf(q, today)}</span></button></li>)}</ul> : !adding && <Empty title="No quotations yet" action={clients.length > 0 && "New quotation"} onAction={() => { setError(""); setAdding(true); }} />}
       {shown && (
         <Dialog title={shown.number} onClose={() => setOpen(null)}>
           <div className="space-y-5">

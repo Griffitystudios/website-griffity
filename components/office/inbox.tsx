@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty } from "./amber-says";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -37,7 +38,7 @@ export function InboxList({ kind, state, search, page, counts, list, more }: { k
             <span className="text-[13px] text-soft md:text-right" suppressHydrationWarning>{short(x.at)}</span>
           </Link></li>
         ))}</ul>
-      ) : <p className="text-soft">{search || state ? "Nothing found." : w.none}</p>}
+      ) : search || state ? <p className="text-soft">Nothing found.</p> : <Empty title={w.none.replace(".", "")} text="Amber watches the door. When someone writes, it shows here." />}
       {(page > 1 || more) && <div className="mt-5 flex gap-3">{page > 1 && <Link href={to({ page: page - 1 })} className={plain}>Newer</Link>}{more && <Link href={to({ page: page + 1 })} className={plain}>Older</Link>}</div>}
     </div>
   );

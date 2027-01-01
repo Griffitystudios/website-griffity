@@ -8,8 +8,8 @@ import { getDepartments, getSetting, isDay, text } from "./settings";
 
 // Attendance, leave and staff details. Every time and day is Nepal time.
 
-export type Member = { id: number; name: string; email: string; active: boolean; department: number | null; departmentName: string; admin: boolean; level: number; position: string; kind: string; phone: string; emergency: string; joined: string; left: string; /** Day the account was made, used when the first day of work is not filled in */ added: string; checksIn: boolean };
-type Staff = { user_id: number; position: string; kind: string; phone: string; emergency: string; joined: string; left_on: string; checks_in: number };
+export type Member = { id: number; name: string; email: string; active: boolean; department: number | null; departmentName: string; admin: boolean; level: number; position: string; kind: string; phone: string; emergency: string; joined: string; left: string; /** Month and day, 06-20. Nobody has to give the year. */ birthday: string; /** Day the account was made, used when the first day of work is not filled in */ added: string; checksIn: boolean };
+type Staff = { user_id: number; position: string; kind: string; phone: string; emergency: string; joined: string; left_on: string; birthday: string; checks_in: number };
 
 const NEPAL = 345 * 60_000;
 export const now = () => {
@@ -31,7 +31,7 @@ export function getMembers(): Member[] {
   const staff = new Map(all<Staff>("SELECT * FROM staff").map((s) => [s.user_id, s]));
   return people<{ id: number; name: string; email: string; active: number; department_id: number | null; admin: number; permissions: string; created_at: number }>("SELECT u.id, u.name, u.email, u.active, u.created_at, u.department_id, r.admin, r.permissions FROM users u JOIN roles r ON r.id = u.role_id ORDER BY u.name COLLATE NOCASE").map((u) => {
     const s = staff.get(u.id);
-    return { id: u.id, name: u.name, email: u.email, active: u.active === 1, department: u.department_id, departmentName: departments.get(u.department_id ?? -1) ?? "", admin: u.admin === 1, level: u.admin ? 3 : ((JSON.parse(u.permissions) as Permissions).team ?? 0), position: s?.position ?? "", kind: s?.kind ?? "Full-time", phone: s?.phone ?? "", emergency: s?.emergency ?? "", joined: s?.joined ?? "", left: s?.left_on ?? "", added: new Date(u.created_at + NEPAL).toISOString().slice(0, 10), checksIn: (s?.checks_in ?? 1) === 1 };
+    return { id: u.id, name: u.name, email: u.email, active: u.active === 1, department: u.department_id, departmentName: departments.get(u.department_id ?? -1) ?? "", admin: u.admin === 1, level: u.admin ? 3 : ((JSON.parse(u.permissions) as Permissions).team ?? 0), position: s?.position ?? "", kind: s?.kind ?? "Full-time", phone: s?.phone ?? "", emergency: s?.emergency ?? "", joined: s?.joined ?? "", left: s?.left_on ?? "", birthday: s?.birthday ?? "", added: new Date(u.created_at + NEPAL).toISOString().slice(0, 10), checksIn: (s?.checks_in ?? 1) === 1 };
   });
 }
 const level = (user: User) => (user.admin ? 3 : (user.permissions.team ?? 0));
@@ -348,6 +348,12 @@ export function removeHoliday(day: string, by: string) {
 
 // ----- Staff details -----
 
+/** Who has a birthday today. Someone born on 29 February has it on the 28th in the other years. */
+export function birthdays(day: string) {
+  const short = day.slice(5), also = short === "02-28" && shift(day, 1).slice(5) === "03-01" ? "02-29" : short;
+  return getMembers().filter((m) => m.active && (!m.left || m.left >= day) && (m.birthday === short || m.birthday === also)).map((m) => ({ id: m.id, name: m.name, email: m.email }));
+}
+
 export const staffKinds = ["Full-time", "Part-time", "Intern", "Contract"];
 export type StaffRow = Member & { head: boolean; canChange: boolean; balances: Balance[]; own: Record<number, number> };
 export function listStaff(user: User): StaffRow[] {
@@ -360,21 +366,22 @@ export function listStaff(user: User): StaffRow[] {
     balances: leads(m) ? balances(m.id, year) : [], own: Object.fromEntries((own.get(m.id) ?? []).map((d) => [d.kind_id, d.days])),
   }));
 }
-export type StaffInput = { position: string; kind: string; phone: string; emergency: string; joined: string; left: string; checksIn: boolean; days: Record<number, string> };
+export type StaffInput = { position: string; kind: string; phone: string; emergency: string; joined: string; left: string; birthday: string; checksIn: boolean; days: Record<number, string> };
 export function saveStaff(user: User, id: number, input: StaffInput) {
   if (!powers(user).rules) throw new Problem("Your role does not allow this.");
   const member = getMembers().find((m) => m.id === id);
   if (!member) throw new Problem("This person was not found.");
   if (input.joined && !realDay(input.joined)) throw new Problem("Choose the first day of work.");
   if (input.left && (!realDay(input.left) || (input.joined && input.left < input.joined))) throw new Problem("Check the last day of work.");
+  if (input.birthday && !realDay(`2028-${input.birthday}`)) throw new Problem("Check the birthday.");
   const kinds = getKinds();
   const days = Object.entries(input.days ?? {}).filter(([kind]) => kinds.some((k) => k.id === Number(kind))).map(([kind, value]) => [Number(kind), optional(value)] as const);
   // HR cannot give themselves more leave
   const before = new Map(all<{ kind_id: number; days: number }>("SELECT kind_id, days FROM leave_days WHERE user_id = ?", id).map((d) => [d.kind_id, d.days]));
   if (id === user.id && !user.admin && days.some(([kind, value]) => (before.get(kind) ?? null) !== value)) throw new Problem("An admin has to change your own leave days.");
   together(() => {
-    run("INSERT INTO staff (user_id, position, kind, phone, emergency, joined, left_on, checks_in) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET position = excluded.position, kind = excluded.kind, phone = excluded.phone, emergency = excluded.emergency, joined = excluded.joined, left_on = excluded.left_on, checks_in = excluded.checks_in",
-      id, text(input.position, "Position", 80), staffKinds.includes(input.kind) ? input.kind : "Full-time", text(input.phone, "Phone", 40), text(input.emergency, "Emergency contact", 120), input.joined || "", input.left || "", input.checksIn ? 1 : 0);
+    run("INSERT INTO staff (user_id, position, kind, phone, emergency, joined, left_on, birthday, checks_in) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET position = excluded.position, kind = excluded.kind, phone = excluded.phone, emergency = excluded.emergency, joined = excluded.joined, left_on = excluded.left_on, birthday = excluded.birthday, checks_in = excluded.checks_in",
+      id, text(input.position, "Position", 80), staffKinds.includes(input.kind) ? input.kind : "Full-time", text(input.phone, "Phone", 40), text(input.emergency, "Emergency contact", 120), input.joined || "", input.left || "", input.birthday || "", input.checksIn ? 1 : 0);
     for (const [kind, value] of days) {
       if (value === null) run("DELETE FROM leave_days WHERE user_id = ? AND kind_id = ?", id, kind);
       else run("INSERT INTO leave_days (user_id, kind_id, days) VALUES (?, ?, ?) ON CONFLICT (user_id, kind_id) DO UPDATE SET days = excluded.days", id, kind, value);

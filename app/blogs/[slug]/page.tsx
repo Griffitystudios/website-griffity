@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import Share from "@/components/insights/share";
 import Cover from "@/components/site/cover";
+import Amber from "@/components/site/amber";
 import Footer from "@/components/site/footer";
 import { SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { prepare } from "@/lib/article-html";
@@ -218,6 +219,15 @@ const ArticlePage = async ({ params }: PageProps) => {
                 {article.tags.map((tag) => <li key={tag}><Link href={`/tags/${encodeURIComponent(tag)}`} className="block rounded-full border border-line px-4 py-2 text-[14px] hover:border-gold md:text-[15px]">{tag}</Link></li>)}
               </ul>
             )}
+            <aside aria-label="Talk to us" className="mt-12 md:mt-16">
+              <Amber pose="sits" className="mx-auto [--h:190px] md:hidden" />
+              <div className="relative rounded-[22px] border border-line bg-card px-[22px] py-7 max-md:-mt-1 md:min-h-[266px] md:py-9 md:pl-10 md:pr-[230px]">
+                <h2 className="text-[26px] font-bold leading-[1.15] tracking-[-0.02em] md:text-[34px] md:leading-[1.12]">Want this for your business?</h2>
+                <p className="mt-2 text-[16px] leading-[1.55] text-soft md:mt-2.5 md:text-[18px]">Tell Amber about it. The first consultation is free.</p>
+                <Link href="/#consultation" className="btn-gold mt-5 w-full md:mt-6 md:w-auto">TALK TO US</Link>
+                <Amber pose="sits" alt="Amber, the dog of the team" className="absolute bottom-0 right-5 hidden md:block md:[--h:236px] xl:[--h:256px]" />
+              </div>
+            </aside>
           </div>
         </div>
         <nav aria-label="More articles" className="mt-14 border-y border-line md:mt-24 xl:mt-[130px]">

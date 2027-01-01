@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty } from "./amber-says";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { LuDownload } from "react-icons/lu";
@@ -101,7 +102,7 @@ export default function Downloads({ list, departments, level, maxMb, site }: { l
           </ul>
         </section>
       ))}
-      {!found.length && <p className={`${box} px-5 py-10 text-center text-soft`}>{list.length ? "Nothing found." : level >= 2 ? "No files yet. Add the company profile first." : "No files yet."}</p>}
+      {!found.length && (list.length ? <p className={`${box} px-5 py-10 text-center text-soft`}>Nothing found.</p> : <Empty title="No files yet" text={level >= 2 ? "Amber's folder is empty. Add the company profile first." : "Amber's folder is empty. Come back later."} action={level >= 2 && "Add a file"} onAction={() => open({ id: null, title: "", category: "", about: "", departments: [] })} />)}
 
       {form && (
         <Dialog title={form.id === null ? "Add a file" : form.title || "Change"} onClose={() => open(null)}>

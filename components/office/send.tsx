@@ -107,7 +107,7 @@ export function SendInvoice({ way, invoice, options: o, onClose }: { way: "email
 
 const paisa = (v: string) => { const n = Number(v.replace(/[,\s]/g, "")); return Number.isFinite(n) ? Math.round(n * 100) : NaN; };
 /** One press when everything arrived. Everything else can be changed first. */
-export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, signature, onClose }: { invoice: { id: number; number: string; currency: string; fx: number }; own: number; net: number; /** Past due invoices on this one. They are paid first. */ dues: Due[]; client: { email: string; tds: string }; receipts: string; signature: boolean; onClose: () => void }) {
+export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, signature, onClose, onPaid }: { invoice: { id: number; number: string; currency: string; fx: number }; own: number; net: number; /** Past due invoices on this one. They are paid first. */ dues: Due[]; client: { email: string; tds: string }; receipts: string; signature: boolean; onClose: () => void; /** Nothing is left to pay: what arrived, and if the receipt went out */ onPaid: (amount: string, mailed: boolean) => void }) {
   const router = useRouter();
   const key = useRef(newKey());
   const [v, setV] = useState({ amount: null as string | null, tds: client.tds, tdsAs: "percent" as "percent" | "rupees", fee: "", other: "", otherName: "", npr: "", paidOn: today(), method: "Bank transfer", note: "" });
@@ -140,6 +140,7 @@ export function Receive({ invoice: i, own, net: ownNet, dues, client, receipts, 
     keepLook("receipt", style);
     router.refresh();
     onClose();
+    if (left === 0) onPaid(`${sign} ${m(sum.received)}`, r.value.state === "sent");
   };
   return (
     <Dialog title="Money received" onClose={onClose}>

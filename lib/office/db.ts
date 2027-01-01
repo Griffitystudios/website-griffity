@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS punches (serial TEXT NOT NULL, pin TEXT NOT NULL, day
   addColumn(open, "attendance", "how", "TEXT NOT NULL DEFAULT ''"); // door, home, machine, or empty for the plain button
   addColumn(open, "attendance", "note", "TEXT NOT NULL DEFAULT ''");
   addColumn(open, "staff", "left_on", "TEXT NOT NULL DEFAULT ''");
+  addColumn(open, "staff", "birthday", "TEXT NOT NULL DEFAULT ''"); // month and day only, 06-20
   addColumn(open, "departments", "head_id", "INTEGER");
   // Kept on every start, so databases from earlier versions get the newer kinds of paper too
   open.exec("INSERT OR IGNORE INTO reference_types (code, name) VALUES ('OFF', 'Offer letter'), ('EXP', 'Experience letter'), ('CON', 'Contract'), ('LET', 'Letter'), ('INV', 'Invoice'), ('QUO', 'Quotation'), ('REC', 'Receipt');");

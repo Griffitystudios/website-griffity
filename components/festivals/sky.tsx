@@ -1,5 +1,6 @@
 import type { Festival } from "@/lib/festivals/show";
 import FestivalIcon from "./icon";
+import FestivalScene from "./scene";
 
 const layer = "festival pointer-events-none absolute inset-x-0 overflow-hidden";
 
@@ -47,6 +48,11 @@ export function FestivalTop({ festival, dark }: { festival: Festival; dark?: boo
   return <div aria-hidden className={`${layer} inset-y-0 ${dark ? "festival-night" : ""}`} style={festival.icon.colours}>{dark && <Strings festival={festival} />}<Pieces festival={festival} /></div>;
 }
 
+/** The drawing that stands on the footer, with Amber beside it */
+export function FestivalEnd({ festival }: { festival: Festival }) {
+  return festival.amber ? <FestivalScene icon={festival.end} amber={festival.amber} className="mx-auto w-[300px] md:w-[400px]" /> : <FestivalIcon icon={festival.end} className="relative mx-auto w-[240px] md:w-[300px]" />;
+}
+
 /** The rest of the homepage: the same pieces keep moving behind the text and pictures, and the drawing stands on the footer. */
 export function FestivalPage({ festival, children }: { festival: Festival | null; children: React.ReactNode }) {
   if (!festival) return children;
@@ -55,7 +61,7 @@ export function FestivalPage({ festival, children }: { festival: Festival | null
       <FestivalBack festival={festival} />
       <div className="relative">
         {children}
-        <FestivalIcon icon={festival.end} className="relative mx-auto w-[240px] md:w-[300px]" />
+        <FestivalEnd festival={festival} />
       </div>
     </div>
   );

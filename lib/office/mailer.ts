@@ -6,7 +6,6 @@ import nodemailer from "nodemailer";
 import type { User } from "@/lib/admin/auth";
 import { Problem } from "@/lib/cms/clean";
 import { dataDir, log } from "@/lib/cms/db";
-import { escapeHtml } from "@/lib/form-security";
 import { all, one, run } from "./db";
 import { activePeople, nameOf } from "./people";
 import { signatureHtml, signaturePictures, signatureText, type Sign, type SignaturePicture } from "./signature";
@@ -173,7 +172,7 @@ export async function post(from: Row, mail: Letter): Promise<{ state: "sent" | "
   }
 }
 
-export type Out = { key: string; invoice: number; payment?: number; to: string[]; subject: string; body: string; file: { filename: string; content: Buffer } };
+export type Out = { key: string; invoice: number; payment?: number; to: string[]; subject: string; body: string; /** The same words in the design with Amber, and which picture is in it */ card: { html: string; picture: "amber-letter" | "amber-invoice" }; file: { filename: string; content: Buffer } };
 export type State = "sending" | "sent" | "failed" | "unsure" | "opened";
 /** Sends one email and writes down what happened. The same press of the button never sends twice. */
 async function deliver(user: User, from: Row, mail: Out): Promise<{ state: State; problem: string }> {
@@ -186,7 +185,7 @@ async function deliver(user: User, from: Row, mail: Out): Promise<{ state: State
   const id = Number(run("INSERT INTO mails (key, invoice_ref, payment_id, way, sender_id, sender, recipient, subject, body, state, by, by_id, at) VALUES (?, ?, ?, 'email', ?, ?, ?, ?, ?, 'sending', ?, ?, ?)", mail.key, mail.invoice, mail.payment ?? null, from.id, from.address, mail.to.join(", "), subject, mail.body, user.name, user.id, Date.now()).lastInsertRowid);
   let result: { state: State; problem: string } = { state: "failed", problem: "The email could not be made." };
   try {
-    result = await post(from, { to: mail.to, subject, text: mail.body, html: escapeHtml(mail.body).replace(/\r?\n/g, "<br>"), files: [{ ...mail.file, contentType: "application/pdf" }] });
+    result = await post(from, { to: mail.to, subject, text: mail.body, html: mail.card.html, files: [{ ...mail.file, contentType: "application/pdf" }, { filename: `${mail.card.picture}.png`, path: path.join(pictures, `${mail.card.picture}.png`), cid: `${mail.card.picture}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" }] });
   } finally {
     run("UPDATE mails SET state = ?, problem = ? WHERE id = ?", result.state, result.problem, id);
   }

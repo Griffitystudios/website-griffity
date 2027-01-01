@@ -16,6 +16,7 @@ export function Answer({ id }: { id: number }) {
     const r = await call(() => portalAnswer(id, yes, text));
     setBusy(false);
     if (!r.ok) return setError(r.error);
+    if (yes) return router.push("/portal?thanks=1");
     router.refresh();
   };
   return (

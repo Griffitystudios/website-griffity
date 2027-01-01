@@ -1,7 +1,6 @@
 import Header from "@/components/site/header";
 import { festivalNow, festivalOf } from "@/lib/festivals/show";
-import FestivalIcon from "./icon";
-import { FestivalBack, FestivalStrings, FestivalTop } from "./sky";
+import { FestivalBack, FestivalEnd, FestivalStrings, FestivalTop } from "./sky";
 
 // The festival on every page of the website except the homepage, which has its own larger version.
 
@@ -25,7 +24,7 @@ export function SiteFestival({ calm, photo, children }: { calm?: boolean; photo?
       <FestivalBack festival={festival} calm={calm} />
       <div className="relative">
         {children}
-        <FestivalIcon icon={festival.end} className="relative mx-auto w-[240px] md:w-[300px]" />
+        <FestivalEnd festival={festival} />
       </div>
       {!photo && <div className="pointer-events-none absolute inset-x-0 top-0 z-10"><FestivalStrings festival={festival} /></div>}
     </div>

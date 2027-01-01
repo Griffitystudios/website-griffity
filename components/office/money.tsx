@@ -1,10 +1,11 @@
 "use client";
 
+import { Empty, Moment } from "./amber-says";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { addReceipt, dropPayment, dropBill, dropVendor, newBill, newInvoice, payBillRecord, saveVendorRecord, stopInvoice } from "@/app/office/actions";
-import { plain, box, call, danger, gold, input, Message, pageTitle } from "@/components/admin/ui";
+import { plain, box, call, danger, Dialog, gold, input, Message, pageTitle } from "@/components/admin/ui";
 import Currency from "./currency";
 import type { ClientOption } from "@/lib/office/work";
 import Lines, { emptyLine, type LineRow, type Off } from "./lines";
@@ -96,14 +97,27 @@ export function InvoiceList({ from, invoices, open, clients, hasDepartment, leve
             </Link></li>
           ))}
         </ul>
-      ) : <p className="text-soft">No invoices yet.</p>}
+      ) : !adding && <Empty title="No invoices yet" action={clients.length > 0 && "New invoice"} onAction={() => setAdding(true)} />}
       {level < 1 && <p className="mt-4 text-soft">You can see invoices of your own department.</p>}
     </div>
   );
 }
 
 type ClientInfo = { contact: string; email: string; phone: string; tds: string };
-export function InvoiceDetail({ invoice: i, lines, payments, level, client, dues, older, bank, sent, options, signs }: { invoice: Invoice; lines: Line[]; payments: Payment[]; level: number; client: ClientInfo; dues: Due[]; older: Due[]; bank: number | null; sent: Sent[]; options: SendOptions; signs: Record<number, SignedBy> }) {
+type DetailProps = { invoice: Invoice; lines: Line[]; payments: Payment[]; level: number; client: ClientInfo; dues: Due[]; older: Due[]; bank: number | null; sent: Sent[]; options: SendOptions; signs: Record<number, SignedBy> };
+/** After a payment the page starts fresh with the new numbers (`version`). The good news stays over it. */
+export function InvoicePage({ version, ...props }: DetailProps & { version: string }) {
+  const { invoice: i, payments } = props;
+  const [paid, setPaid] = useState<{ amount: string; mailed: boolean } | null>(null);
+  const newest = payments.filter((p) => p.receipt).sort((a, b) => b.id - a.id)[0];
+  return (
+    <>
+      <InvoiceDetail key={version} {...props} onPaid={(amount, mailed) => setPaid({ amount, mailed })} />
+      {paid && <Dialog title="Good news" onClose={() => setPaid(null)}><Moment plain pose="paid" title="Paid in full" text={`${i.client} paid ${paid.amount}. ${paid.mailed ? "The receipt is on its way to them." : "The receipt is ready."}`}>{newest && <a href={`/office/pdf/receipt?id=${newest.id}`} className={plain}>See the receipt</a>}<button type="button" onClick={() => setPaid(null)} className={gold}>Close</button></Moment></Dialog>}
+    </>
+  );
+}
+function InvoiceDetail({ invoice: i, lines, payments, level, client, dues, older, bank, sent, options, signs, onPaid }: DetailProps & { onPaid: (amount: string, mailed: boolean) => void }) {
   const router = useRouter();
   const balance = i.total - i.paid;
   const inOwn = (value: number) => cash(value, i.currency);
@@ -140,7 +154,7 @@ export function InvoiceDetail({ invoice: i, lines, payments, level, client, dues
       </div>
       {error && <div className="mb-5"><Message text={error} bad /></div>}
       {(window === "email" || window === "whatsapp") && <SendInvoice way={window} options={options} onClose={close} invoice={{ id: i.id, unsigned: !signs[i.id], email: client.email, phone: client.phone, bank, older, dues: dues.map((d) => d.id), words: { dues: [], currency: i.currency, number: i.number, date: i.date, client: i.client, contact: client.contact, lines: lines.map((l) => l.description), balance } }} />}
-      {window === "receive" && <Receive invoice={i} own={balance} dues={dues} net={(i.subtotal - i.discount) / i.total} client={client} receipts={options.from} signature={options.signature} onClose={close} />}
+      {window === "receive" && <Receive invoice={i} own={balance} dues={dues} net={(i.subtotal - i.discount) / i.total} client={client} receipts={options.from} signature={options.signature} onClose={close} onPaid={onPaid} />}
       {mails.length > 0 && (
         <ul className={`${box} mb-6 divide-y divide-ink/10`}>{mails.slice(0, 6).map((m) => <li key={m.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 px-5 py-3 text-[14px]"><span className={`[overflow-wrap:anywhere] ${m.state === "failed" || m.state === "unsure" ? "text-red-500" : ""}`}>{m.state === "sent" ? `Sent to ${m.to} from ${m.sender}` : m.state === "opened" ? `Opened in WhatsApp for ${m.to}` : m.state === "sending" ? `Sending to ${m.to}…` : m.state === "unsure" ? `Not sure if it reached ${m.to}. ${options.bcc ? `Look at the copy in ${options.bcc} first.` : "Ask an admin to look for the copy first."}` : `Not sent to ${m.to}. ${m.problem}`}</span><span className="text-[13px] text-soft">{m.by}, {new Date(m.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kathmandu" })}</span></li>)}</ul>
       )}
@@ -261,7 +275,7 @@ export function BillList({ bills, vendors, hasDepartment, level }: { bills: Bill
             );
           })}
         </ul>
-      ) : <p className="text-soft">No bills yet.</p>}
+      ) : !adding && <Empty title="No bills yet" action={hasDepartment && vendors.length > 0 && "New bill"} onAction={() => setAdding(true)} />}
     </div>
   );
 }
@@ -335,7 +349,7 @@ export function VendorList({ vendors, level }: { vendors: Vendor[]; level: numbe
             </li>
           ))}
         </ul>
-      ) : <p className="text-soft">No vendors yet.</p>}
+      ) : <Empty title="No vendors yet" />}
     </div>
   );
 }

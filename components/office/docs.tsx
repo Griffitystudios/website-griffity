@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty } from "./amber-says";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -48,7 +49,7 @@ export default function Docs({ kind, list, starts, mayMake, today }: { kind: Kin
             <span className="min-w-0"><span className="block [overflow-wrap:anywhere]">{d.title}</span><span className="block text-[13px] text-soft">{[d.client, d.shared && (d.answer === "yes" ? "confirmed by the client" : d.answer === "no" ? "the client wants a change" : "shared with the client")].filter(Boolean).join(" · ")}</span></span>
             <span className="text-[13px] text-soft md:text-right">{day(d.day)}<span className="block">{d.mine ? <b className="font-semibold text-label">Waiting for your signature</b> : d.cancelled !== null ? "Cancelled" : d.draft ? `Draft by ${d.by}` : d.signers ? `${d.signs} of ${d.signers} signed` : d.by}</span></span>
           </Link></li>))}</ul>
-      ) : <p className={`${box} px-5 py-10 text-center text-soft`}>{search ? "Nothing found." : "Nothing here yet."}</p>}
+      ) : search ? <p className={`${box} px-5 py-10 text-center text-soft`}>Nothing found.</p> : <Empty title={kind === "letter" ? "No papers yet" : kind === "minutes" ? "No minutes yet" : "No board meetings yet"} action={mayMake && (kind === "letter" ? "New paper" : kind === "minutes" ? "New minutes" : "New board meeting")} onAction={start} />}
       {making && starts && <NewLetter starts={starts} today={today} onClose={() => setMaking(false)} />}
     </div>
   );

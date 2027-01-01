@@ -185,6 +185,10 @@ Set up once, under **Settings** (admins only):
 - Answers arrive in info@ at Hostinger. The office has no inbox; the Email page, sent emails and invoices link to it, also for emails that came back.
 - Not for newsletters: 60 emails an hour for each person, 10 people in "To".
 
+## Amber in the office
+
+She shows on empty lists, on the sign-in page, when an invoice is paid in full, when all your tasks are done, and with a cake on a birthday. Birthdays (day and month, no year) are under Staff → the person. The invoice and receipt emails have her at the top, and your own words stay as you wrote them.
+
 ## Festivals
 
 Office → Festivals. For everyone who may publish the homepage (Roles → "Homepage, festivals, Portfolio and Insights pages").
@@ -193,6 +197,8 @@ Office → Festivals. For everyone who may publish the homepage (Roles → "Home
 - It shows on every page of the website. The homepage has the most; articles, policies and the job form are calmer, so they stay easy to read. The office and the client portal stay as they are.
 - Only one shows at a time. One turned on by hand wins. After that a festival on its own day wins from one that is still coming, and Nepal's festivals win from the others.
 - Festivals that follow the moon or the Nepali calendar are filled in until the end of 2031. From 30 days before, the start page asks someone to compare the date with the patro. Correct it under "Dates".
+- **Years on the new year drawings** (2027, 2084) count on by themselves every 1 July. You can write another year on this page. It stays until the next 1 July, so an old year is never shown by mistake.
+- Amber wears the clothes of the day everywhere she sits, and stands beside the drawing at the end of every page and over the check-in box. Not on Eid. Her drawings are in `lib/amber/draw.ts`, and `/amber/sits.svg?wear=holi` shows one.
 - The wish on the homepage ("Happy Dashain") takes the place of "Scroll to explore" while a festival is on. The wishes are in `lib/festivals/dates.ts`.
 - The Griffity anniversary is on 20 June. The number on the cake is counted from the year under its "Dates".
 - The next years go in `lib/festivals/dates.ts`, in `moving`.

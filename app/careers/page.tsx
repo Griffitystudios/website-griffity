@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Jobs from "@/components/careers/jobs";
+import Amber from "@/components/site/amber";
 import Footer from "@/components/site/footer";
 import { FestivalOver, SiteFestival, SiteHeader } from "@/components/festivals/site";
 import { InView } from "@/components/site/in-view";
@@ -116,7 +117,18 @@ const Page = async () => {
             <p className="eyebrow rise">[OPEN JOBS]</p>
             <h2 id="jobs-title" style={{ "--d": "120ms" } as React.CSSProperties} className="rise mt-1 whitespace-nowrap text-[clamp(30px,9.9vw,136px)] font-bold leading-[1.04] tracking-[-0.045em]">Current <span className="text-gold">Openings,</span></h2>
           </InView>
-          {jobs.length ? <Jobs jobs={jobs} /> : <p className="wrap border-t border-line py-14 text-[18px] md:text-[22px]">{page.noJobs}</p>}
+          {jobs.length ? <Jobs jobs={jobs} /> : (
+            <div className="border-t border-line">
+              <div className="wrap flex flex-col items-center gap-x-10 pt-8 md:flex-row-reverse md:items-end md:justify-between md:pt-12 xl:pr-[140px]">
+                <div className="flex w-full justify-center border-b border-line md:w-[46%] xl:w-[430px]"><Amber pose="nap" alt="Amber, the dog of the team, is asleep" className="-mb-px [--h:172px] md:[--h:190px] xl:[--h:236px]" /></div>
+                <div className="w-full pb-4 pt-7 md:max-w-[560px] md:pb-0 md:pt-0">
+                  <h3 className="text-[26px] font-bold leading-[1.15] tracking-[-0.02em] md:text-[34px]">No open jobs right now.</h3>
+                  <p className="mt-3 text-[17px] leading-[1.55] text-soft md:text-[20px]">{/^We have no open jobs right now\./.test(page.noJobs) || !page.noJobs ? "Amber is having a nap. Send us your CV anyway, and we wake her up when something fits you." : page.noJobs}</p>
+                  <a href={`mailto:${contact.careersEmail}?subject=My%20CV`} className="btn-gold mt-7 w-full md:w-auto">SEND YOUR CV</a>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         <section>

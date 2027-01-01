@@ -10,7 +10,7 @@ const cookieName = "griffity_portal";
 const days = 14;
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 
-export type Portal = { account: number; clientId: number; clientName: string; email: string };
+export type Portal = { account: number; clientId: number; clientName: string; /** Who we write to there, for a hello */ contact: string; email: string };
 
 export async function portalSignIn(email: string, password: string) {
   const address = email.trim().toLowerCase();
@@ -31,7 +31,7 @@ export async function portalAccount(): Promise<Portal | null> {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token) return null;
   return one<Portal>(
-    "SELECT a.id AS account, a.client_id AS clientId, c.name AS clientName, a.email FROM portal_sessions s JOIN portal_accounts a ON a.id = s.account_id JOIN clients c ON c.id = a.client_id WHERE s.token = ? AND s.until > ? AND a.active = 1",
+    "SELECT a.id AS account, a.client_id AS clientId, c.name AS clientName, c.contact, a.email FROM portal_sessions s JOIN portal_accounts a ON a.id = s.account_id JOIN clients c ON c.id = a.client_id WHERE s.token = ? AND s.until > ? AND a.active = 1",
     digest(token), Date.now(),
   ) ?? null;
 }

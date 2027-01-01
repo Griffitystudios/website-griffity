@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty } from "./amber-says";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -76,7 +77,7 @@ export function ClientList({ clients, departments, level, hasDepartment }: { cli
             </Link></li>
           ))}
         </ul>
-      ) : <p className="text-soft">{clients.length ? "No client matches." : "No clients yet."}</p>}
+      ) : clients.length ? <p className="text-soft">No client matches.</p> : !adding && <Empty title="No clients yet" action={hasDepartment && "New client"} onAction={() => setAdding(true)} />}
     </div>
   );
 }

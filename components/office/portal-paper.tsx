@@ -19,6 +19,7 @@ export default function PortalPaper({ paper: p, day }: { paper: PortalDoc; day: 
     setBusy(false);
     if (!r.ok) return setError(r.error);
     setWriting(false); setText("");
+    if (yes) return router.push("/portal?thanks=1");
     router.refresh();
   };
   return (

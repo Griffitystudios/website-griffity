@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty } from "./amber-says";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { editReference, newReference, nextReference, stopReference } from "@/app/office/actions";
@@ -82,7 +83,7 @@ export default function References({ list, departments, types, mine, me, level, 
             </li>
           ))}
         </ul>
-      ) : <p className={`${box} px-5 py-10 text-center text-soft`}>{list.length ? "Nothing found." : "No numbers yet. The first one will end with 01."}</p>}
+      ) : list.length ? <p className={`${box} px-5 py-10 text-center text-soft`}>Nothing found.</p> : <Empty title="No numbers yet" text="Amber's folder is empty. The first number will end with 01." action={departments.length > 0 && types.length > 0 && "New number"} onAction={() => { setMade(null); setForm(empty); }} />}
       {found.length > shown && <button type="button" onClick={() => setShown(shown + 100)} className={`${plain} mt-4`}>Show more ({found.length - shown})</button>}
 
       {form && (

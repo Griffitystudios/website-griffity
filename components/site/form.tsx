@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import ReCAPTCHA from "react-google-recaptcha";
+import Amber from "./amber";
+import { useCompany } from "./company";
 import ThankYou from "./thank-you";
 import { useTheme } from "./theme";
 import { tellGoogle } from "./visits";
@@ -10,7 +12,7 @@ import { tellGoogle } from "./visits";
 const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY?.trim();
 const MAX_MB = 5;
 
-type Status = { state: "idle" | "sending" | "sent" | "error"; message?: string };
+type Status = { state: "idle" | "sending" | "sent" | "error"; message?: string; /** It was sent and did not arrive, so it is not about a field */ lost?: boolean };
 
 /** Sends a form to one of our API routes, with the file check and reCAPTCHA. */
 export function useSend(url: string) {
@@ -40,7 +42,7 @@ export function useSend(url: string) {
       tellGoogle(url === "/api/join-us" ? "job_application" : "generate_lead");
       setStatus({ state: "sent" });
     } catch (err) {
-      setStatus({ state: "error", message: err instanceof TypeError ? "No connection. Please check your internet and try again." : (err as Error).message });
+      setStatus({ state: "error", lost: true, message: err instanceof TypeError ? "No connection. Please check your internet and try again." : (err as Error).message });
     } finally {
       captcha.current?.reset(); // each tick works only once
     }
@@ -105,12 +107,26 @@ export function FileDrop({ title, phoneTitle, required }: { title: string; phone
 
 export function Send({ status, label, sent }: { status: Status; label: string; sent: string }) {
   const [closed, setClosed] = useState<Status | null>(null);
+  const { socials } = useCompany();
   return (
     <div>
       {status.state === "sent" && closed !== status && <ThankYou text={sent} onClose={() => setClosed(status)} />}
-      <button type="submit" disabled={status.state === "sending"} className="btn-gold w-full disabled:opacity-60">{status.state === "sending" ? "SENDING…" : label}</button>
-      <p role="status" className={`mt-3 min-h-[1.5em] text-[15px] ${status.state === "error" ? "font-medium text-label" : "text-soft"}`}>
-        {status.state === "error" ? status.message : <>By sending this, you agree to our <Link href="/privacy-policy" className="underline underline-offset-4">Privacy Policy</Link>.</>}
+      {status.lost && (
+        <div role="alert" className="mb-6 md:mb-7">
+          <Amber pose="sorry" className="mx-auto [--h:128px] md:hidden" />
+          <div className="flex items-end gap-6 rounded-[22px] border border-[#c8453b] bg-card px-5 py-5 md:py-0 md:pl-6 md:pr-7">
+            <Amber pose="sorry" className="hidden self-end md:block md:[--h:150px]" />
+            <div className="min-w-0 md:py-6">
+              <p className="text-[20px] font-bold leading-[1.25] tracking-[-0.01em] md:text-[22px]">Your message did not go out.</p>
+              <p className="mt-1.5 text-[15px] leading-[1.5] text-soft md:text-[16px]">{status.message} Everything you wrote is still here.</p>
+              {socials.whatsapp && <a href={socials.whatsapp} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex rounded-[10px] border border-gold px-[18px] py-2.5 text-[14px] font-medium hover:text-label">WRITE ON WHATSAPP</a>}
+            </div>
+          </div>
+        </div>
+      )}
+      <button type="submit" disabled={status.state === "sending"} className="btn-gold w-full disabled:opacity-60">{status.state === "sending" ? "SENDING…" : status.lost ? "TRY AGAIN" : label}</button>
+      <p role="status" className={`mt-3 min-h-[1.5em] text-[15px] ${status.state === "error" && !status.lost ? "font-medium text-label" : "text-soft"}`}>
+        {status.state === "error" && !status.lost ? status.message : <>By sending this, you agree to our <Link href="/privacy-policy" className="underline underline-offset-4">Privacy Policy</Link>.</>}
       </p>
     </div>
   );

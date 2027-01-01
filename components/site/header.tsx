@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { tel } from "@/content/site";
+import Amber from "./amber";
 import { useCompany } from "./company";
 import { montserrat } from "@/fonts";
 import { Close, LogoMark, MenuIcon } from "./icons";
@@ -97,7 +98,11 @@ export default function Header({ icons = "ink", logo = "gold", hanging }: Props)
           <Link href="/" aria-label="Griffity Studios, home"><Wordmark className="text-[18px] md:text-[22px]" /></Link>
           <div className="flex items-center gap-7 xl:gap-9">
             <Link href={CONTACT} onClick={toContact} className="hidden text-[17px] font-medium hover:text-label xl:block">Contact us</Link>
-            <Link href={CONSULTATION} className="hidden rounded-[14px] bg-gold px-6 py-3 text-[14px] font-semibold text-navy hover:bg-[#e8b04a] md:block">BOOK A FREE CONSULTATION</Link>
+            <Link href={CONSULTATION} className="relative hidden rounded-[14px] bg-gold py-3 pl-[101px] pr-6 text-[14px] font-semibold text-navy hover:bg-[#e8b04a] md:block">
+              {/* Amber at the phone. Her head comes out above the button, and the button cuts her off below. */}
+              <Amber pose="bar" className="absolute bottom-0 left-[6px] [--h:69px]" />
+              BOOK A FREE CONSULTATION
+            </Link>
             <ThemeToggle className="-m-2 p-2" />
             <button type="button" onClick={openMenu} aria-label="Open menu" className="-m-3 p-3"><MenuIcon /></button>
           </div>
@@ -128,7 +133,10 @@ export default function Header({ icons = "ink", logo = "gold", hanging }: Props)
               </ul>
             </nav>
             <div className="self-center">
-              <Link href={CONSULTATION} onClick={() => setOpen(false)} className="btn-gold w-full font-semibold md:w-auto">BOOK A FREE CONSULTATION</Link>
+              <div className="relative mt-16 w-full md:mt-[120px] md:w-fit xl:mt-0">
+                <Amber pose="calls" className="absolute bottom-[calc(100%-15px)] right-[14px] z-10 [--h:115px] md:bottom-[calc(100%-16px)] md:right-0 md:[--h:140px]" />
+                <Link href={CONSULTATION} onClick={() => setOpen(false)} className="btn-gold w-full font-semibold max-[359px]:px-2 max-[359px]:text-[15px] md:w-auto">BOOK A FREE CONSULTATION</Link>
+              </div>
               <div className="mt-10 space-y-6 text-[16px] leading-[1.7] md:mt-14 md:text-[18px]">
                 <div><p className="text-[13px] text-soft md:text-[14px]">HOURS</p>{contact.hours}</div>
                 <div className="flex flex-wrap gap-x-12 gap-y-6 md:gap-x-20">

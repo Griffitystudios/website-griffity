@@ -4,8 +4,9 @@ import { log } from "@/lib/cms/db";
 import { Problem } from "@/lib/cms/clean";
 import { today } from "@/lib/office/references";
 import { getSetting, saveFestivals } from "@/lib/office/settings";
+import { amberPieces, type Pieces } from "@/lib/amber/draw";
 import files from "./drawings.json";
-import { festivalOn, isFestival, nameOf, shift, showings, toCheck, wishFor, yearFor, type FestivalKey, type Mode } from "./dates";
+import { festivalOn, isFestival, nameOf, shift, showings, toCheck, wishFor, yearFor, yearShown, isYearKey, type FestivalKey, type Mode } from "./dates";
 
 // The drawings come from the Figma page "Festival effects". They stay on the server, so visitors only download the one that is on.
 
@@ -28,7 +29,7 @@ type File = {
 const drawings = files as unknown as { digits: Record<"latin" | "nepali", [string, number][]>; festivals: Record<FestivalKey, File> };
 
 export type Icon = { name: string; colours: Record<string, string>; parts: Part[]; burst: string[]; fly: number[][]; calm: boolean };
-export type Festival = { key: FestivalKey; wish: string; icon: Icon; /** The same drawing once more, for the end of the page */ end: Icon; bits: string[]; sky: number[][]; motion: string | string[]; fixed: File["fixed"] };
+export type Festival = { key: FestivalKey; wish: string; icon: Icon; /** The same drawing once more, for the end of the page */ end: Icon; /** Amber in her clothes of the day, beside that drawing */ amber: Pieces | null; bits: string[]; sky: number[][]; motion: string | string[]; fixed: File["fixed"] };
 
 /** Gradients need their own names when two drawings are on one page */
 const own = (svg: string, name: string) => svg.replace(/(id="|url\(#|href="#)/g, `$1${name}-`);
@@ -46,7 +47,7 @@ function numbers(key: FestivalKey, year: string, fill: string): Part[] {
 }
 
 /** The year in a drawing and its wish: 2028, 2085, or how old Griffity is */
-const yearOf = (key: FestivalKey) => yearFor(key, today(), getSetting("festivals").started);
+const yearOf = (key: FestivalKey) => yearShown(key, today(), getSetting("festivals"));
 
 /** The number on the anniversary cake moves with the cake */
 function onCake(age: string) {
@@ -63,7 +64,7 @@ export function iconOf(key: FestivalKey, place = "i"): Icon {
 }
 export function festivalOf(key: FestivalKey, name?: string): Festival {
   const { bits, sky, motion, fixed } = drawings.festivals[key];
-  return { key, wish: wishFor(key, name, yearOf(key)), icon: iconOf(key, "h"), end: iconOf(key, "e"), bits: bits.map((b, i) => own(b, `b${i}`)), sky, motion, fixed: fixed.map((f, i) => ({ ...f, svg: own(f.svg, `f${i}`) })) };
+  return { key, wish: wishFor(key, name, yearOf(key)), icon: iconOf(key, "h"), end: iconOf(key, "e"), amber: amberPieces(key), bits: bits.map((b, i) => own(b, `b${i}`)), sky, motion, fixed: fixed.map((f, i) => ({ ...f, svg: own(f.svg, `f${i}`) })) };
 }
 
 /** The festival of today. A problem here must never stop the homepage. */
@@ -106,6 +107,19 @@ export function setStarted(value: unknown, by: string) {
   if (!Number.isInteger(year) || year < 1990 || year > now) throw new Problem(`Write a year between 1990 and ${now}.`);
   saveFestivals({ ...getSetting("festivals"), started: year }, by);
   log(by, `Griffity started in ${year}`);
+}
+/** The year on a new year drawing. Empty goes back to the automatic one. Nepali digits are fine too. */
+export function setYear(key: unknown, value: unknown, by: string) {
+  if (!isYearKey(key)) throw new Problem("This drawing has no year.");
+  const state = getSetting("festivals"), of = yearFor(key, today(), state.started), years = { ...state.years };
+  const year = String(value ?? "").trim().replace(/[०-९]/g, (n) => String(n.charCodeAt(0) - 0x966));
+  delete years[key];
+  if (year && year !== of) {
+    if (!/^[12]\d{3}$/.test(year)) throw new Problem("Write a year with 4 numbers, like 2027 or 2084.");
+    years[key] = { value: year, of };
+  }
+  saveFestivals({ ...state, years }, by);
+  log(by, `${nameOf(key)} shows ${year && year !== of ? year : `${of}, automatic`}`);
 }
 /** Without days, goes back to the filled-in ones */
 export function setDates(id: unknown, days: { from: string; to: string } | null, by: string) {

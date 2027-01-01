@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty } from "@/components/office/amber-says";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -48,7 +49,7 @@ export default function ItemList({ collection, start, canOrder }: { collection: 
       {rows.length > 6 && <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" aria-label="Search" className={`${input} mb-4 max-w-[320px]`} />}
       {error && <div className="mb-3"><Message bad text={error} /></div>}
       <p role="status" className={saved ? "mb-3 text-[14px] text-soft" : "sr-only"}>{saved && "Saved. Reload the website page if you have it open."}</p>
-      {!found.length ? <p className={`${box} px-5 py-14 text-center text-[15px] text-soft`}>{rows.length ? "Nothing found." : "Nothing here yet. Add the first one."}</p> : (
+      {!found.length ? (rows.length ? <p className={`${box} px-5 py-14 text-center text-[15px] text-soft`}>Nothing found.</p> : <Empty title="Nothing here yet" text="Amber's folder is empty. Add the first one, and she keeps it safe." />) : (
         <ul className={`${box} divide-y divide-ink/10 overflow-hidden`}>
           {found.map((r, i) => (
             <li key={r.id} draggable={order && dragged === i} onDragOver={(e) => { if (dragged === null) return; e.preventDefault(); if (dragged !== i) { move(dragged, i, false); setDragged(i); } }} onDragEnd={() => { setDragged(null); store(rows); }} className={`flex items-center gap-1 pl-2 pr-2 md:gap-2 md:pr-4 ${dragged === i ? "bg-gold/10" : ""}`}>

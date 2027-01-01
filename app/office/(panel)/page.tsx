@@ -4,10 +4,12 @@ import { State } from "@/components/admin/ui";
 import { levelOf, requireUser, usesWebsite } from "@/lib/admin/auth";
 import { collections, pages } from "@/lib/cms/schema";
 import { ProjectRows } from "@/components/office/projects";
+import { Moment } from "@/components/office/amber-says";
 import Clock from "@/components/office/clock";
 import CheckIn from "@/components/office/check-in";
+import { amberPieces } from "@/lib/amber/draw";
 import { festivalNow, festivalsToCheck, iconOf } from "@/lib/festivals/show";
-import { keepsAttendance, now, todayOf, waitingLeaves, whoIsHere } from "@/lib/office/team";
+import { birthdays, keepsAttendance, now, todayOf, waitingLeaves, whoIsHere } from "@/lib/office/team";
 import { getPageRow, listItems, pageChanged, stateOf } from "@/lib/cms/store";
 import { announcements } from "@/lib/office/records";
 import { EntryLine } from "@/components/office/calendar";
@@ -35,6 +37,7 @@ export default async function StartPage() {
   const row = todayOf(user);
   const waiting = levelOf(user, "team") ? waitingLeaves(user) : 0;
   const patro = levelOf(user, "pages") >= 2 ? festivalsToCheck() : 0;
+  const cake = birthdays(now().day);
   const notes = announcements(user);
   const { day } = now();
   const agenda = sortEntries([...entries(user, day, day), ...(await googleEntries(user.id, day, day))]).filter((e) => e.kind !== "task");
@@ -54,7 +57,12 @@ export default async function StartPage() {
       <h1 className={pageTitle}>Hi {user.name.split(" ")[0]}</h1>
       <p className="mt-1.5 text-soft">You are signed in as {user.role}.{website && " Nothing changes on the website until it is published."}</p>
       </div><Clock now={Date.now()} /></div>
-      {keepsAttendance(user) && <div className="mt-6"><CheckIn today={now().day} row={row ? { came: row.came, went: row.went, place: row.place } : null} door={strict() ? { phone: await myPhone(user), home: homeToday(user), finished: finishedToday(user) } : null} festival={festival && iconOf(festival.key)} /></div>}
+      {keepsAttendance(user) && <div className="mt-6"><CheckIn today={now().day} row={row ? { came: row.came, went: row.went, place: row.place } : null} door={strict() ? { phone: await myPhone(user), home: homeToday(user), finished: finishedToday(user) } : null} festival={festival && iconOf(festival.key)} amber={festival && amberPieces(festival.key)} /></div>}
+      {cake.length > 0 && (
+        <section aria-label="Birthday" className={`mt-6 grid gap-3 ${cake.length > 1 ? "md:grid-cols-2" : ""}`}>
+          {cake.map((p) => <Moment key={p.id} pose="birthday" title={`Happy birthday, ${p.name.split(" ")[0]}!`} text={p.id === user.id ? "Amber brought a cake for you. Share it with the office." : "Amber brought a cake. It is for the whole office."}>{p.id !== user.id && p.email && <a href={levelOf(user, "email") >= 1 ? `/office/email/new?to=${encodeURIComponent(p.email)}&subject=${encodeURIComponent("Happy birthday!")}` : `mailto:${p.email}?subject=Happy%20birthday!`} className={plain}>Send a wish</a>}</Moment>)}
+        </section>
+      )}
       {waiting > 0 && <Link href="/office/leave" className={`${box} mt-3 block px-5 py-4 transition-colors hover:border-gold`}><b className="font-semibold text-label">{waiting}</b> leave {waiting === 1 ? "request is" : "requests are"} waiting for an answer</Link>}
       {patro > 0 && <Link href="/office/festivals" className={`${box} mt-3 block px-5 py-4 transition-colors hover:border-gold`}><b className="font-semibold text-label">{patro}</b> festival {patro === 1 ? "date" : "dates"} to compare with the patro</Link>}
       {owner && (

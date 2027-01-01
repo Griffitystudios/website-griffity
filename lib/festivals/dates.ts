@@ -14,8 +14,11 @@ export const nameOf = (key: FestivalKey) => festivals.find((f) => f.key === key)
 /** `day` to `last` is the festival itself, `from` to `to` is when it shows. `moves` means the date has to be checked every year. */
 export type Showing = { id: string; key: FestivalKey; name: string; day: string; last: string; from: string; to: string; moves: boolean; changed: boolean };
 export type Mode = "auto" | "on" | "off";
-export type State = { modes: Partial<Record<FestivalKey, { mode: Mode; until: string; at: number }>>; dates: Record<string, { from: string; to: string }>; checked: string[]; /** The year Griffity started, for the number on the cake */ started: number };
+export type State = { modes: Partial<Record<FestivalKey, { mode: Mode; until: string; at: number }>>; dates: Record<string, { from: string; to: string }>; checked: string[]; /** The year Griffity started, for the number on the cake */ started: number; /** Years someone wrote by hand. `of` is the year it would have been, so an old one never stays by mistake. */ years?: Partial<Record<YearKey, { value: string; of: string }>> };
 export const empty: State = { modes: {}, dates: {}, checked: [], started: 2023 };
+/** The two drawings that are a year */
+export type YearKey = "newyear" | "baisakh";
+export const isYearKey = (key: unknown): key is YearKey => key === "newyear" || key === "baisakh";
 
 export const shift = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -102,6 +105,12 @@ export const runningOut = (today: string) => shift(today, 365) > `${filledUntil}
 export function yearFor(key: FestivalKey, today: string, started: number) {
   const year = Number(today.slice(0, 4)) + (Number(today.slice(5, 7)) >= 7 ? 1 : 0);
   return key === "newyear" ? String(year) : key === "baisakh" ? String(year + 57) : key === "anniversary" && year > started ? String(year - started) : "";
+}
+
+/** The same, or the year someone wrote in /office. That one counts until the automatic year moves on. */
+export function yearShown(key: FestivalKey, today: string, state: State) {
+  const auto = yearFor(key, today, state.started), own = isYearKey(key) ? state.years?.[key] : undefined;
+  return own && own.of === auto ? own.value : auto;
 }
 
 const wishes: Partial<Record<FestivalKey, string>> = { christmas: "Merry Christmas", eid: "Eid Mubarak", women: "Happy Women's Day", anniversary: "Happy Anniversary, Griffity" };

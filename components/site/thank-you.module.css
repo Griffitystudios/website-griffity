@@ -6,9 +6,9 @@
 .sky::before { content: ""; position: absolute; inset: auto 0 0; height: 34px; background: #4a3a38; }
 :global(:root[data-theme="light"]) .sky { background: linear-gradient(#b4dcf2, #eef3e4); }
 :global(:root[data-theme="light"]) .sky::before { background: #e8c9a0; }
-.amber { position: relative; height: 232px; width: auto; }
-@media (max-width: 640px) { .sky { height: 220px; } .amber { height: 204px; } }
-@media (max-height: 560px) { .sky { height: 150px; } .amber { height: 138px; } }
+.amber { --h: 228px; position: relative; }
+@media (max-width: 640px) { .sky { height: 220px; } .amber { --h: 200px; } }
+@media (max-height: 560px) { .sky { height: 150px; } .amber { --h: 134px; } }
 @keyframes rise { from { opacity: 0; transform: translateY(26px) scale(.96); } }
 @keyframes appear { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .popup[open], .popup[open]::backdrop { animation: none; } }

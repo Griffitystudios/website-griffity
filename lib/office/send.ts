@@ -7,9 +7,10 @@ import { address } from "./address";
 import { activeBanks, chooseBank } from "./banks";
 import { all, one, run } from "./db";
 import { invoiceSender, recipients, sendPaper, type State } from "./mailer";
-import { getInvoice, getReceipt, partsOf, setDues } from "./money";
+import { duesOf, getInvoice, getReceipt, partsOf, setDues } from "./money";
 import { invoiceFor, receiptFor } from "./papers";
 import { fileName, makePdf } from "./pdf";
+import { invoiceCard, receiptCard } from "./mail-card";
 import { receiptSubject, receiptText } from "./send-words";
 import { getSetting } from "./settings";
 import { hasSignature, signPaper } from "./sign";
@@ -53,7 +54,9 @@ export async function sendInvoice(user: User, id: number, input: SendInput) {
   chooseBank(id, Number(input.bank));
   if (input.sign === true) signPaper(user, id);
   const made = invoiceFor(user, id)!;
-  const result = await sendPaper(user, { key: String(input.key), invoice: id, to, subject, body, file: { filename: fileName(made.name), content: await makePdf(made.document) } });
+  const { invoice: i } = found, dues = duesOf(id);
+  const html = invoiceCard(body, { number: i.number, date: i.date, client: i.client, contact: "", lines: [], balance: i.total - i.paid, currency: i.currency, dues }, activeBanks().find((b) => b.id === Number(input.bank))!);
+  const result = await sendPaper(user, { key: String(input.key), invoice: id, to, subject, body, card: { html, picture: "amber-invoice" }, file: { filename: fileName(made.name), content: await makePdf(made.document) } });
   if (result.state === "sent") log(user.name, `Emailed the invoice ${found.invoice.number} to ${to.join(", ")}`);
   return result;
 }
@@ -106,7 +109,7 @@ export async function sendReceipt(user: User, payment: number, key: string, to: 
   const parts = partsOf(f.payment);
   const words = { receipt: f.payment.receipt!, number: f.invoice.number, client: f.invoice.client, contact: f.client.contact, day: dayWords(f.payment.paidOn), received: f.payment.amount - parts.reduce((t, [, v]) => t + v, 0), parts, left: f.left, covers: f.covers, currency: f.invoice.currency, email: getSetting("mail").invoices };
   const made = receiptFor(user, payment)!;
-  const result = await sendPaper(user, { key: String(key), invoice: f.invoice.id, payment, to: list, subject: receiptSubject(words), body: receiptText(words), file: { filename: fileName(made.name), content: await makePdf(made.document) } });
+  const result = await sendPaper(user, { key: String(key), invoice: f.invoice.id, payment, to: list, subject: receiptSubject(words), body: receiptText(words), card: { html: receiptCard(receiptText(words)), picture: "amber-letter" }, file: { filename: fileName(made.name), content: await makePdf(made.document) } });
   if (result.state === "sent") log(user.name, `Emailed the receipt ${words.receipt} to ${list.join(", ")}`);
   return result;
 }

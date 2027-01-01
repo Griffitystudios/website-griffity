@@ -1,0 +1,33 @@
+/* Amber beside the drawing of the festival. Measures are parts of the whole width: 473 units, like in Figma. */
+.scene { position: relative; aspect-ratio: 473 / 262; }
+.amber { position: absolute; left: 0; bottom: -1.5%; width: 46.9%; overflow: visible; }
+.drawing { position: absolute; right: 0; bottom: 0; width: 63.4%; }
+.hello { position: absolute; bottom: 0; left: 6%; width: 32%; height: 92%; border-radius: 12px; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+
+.tail { transform-origin: 141px 238px; }
+.head { transform-origin: 101.5px 112px; }
+.eyes { transform-origin: 101.5px 74.5px; }
+.left { transform-origin: 72px 52px; }
+.right { transform-origin: 131px 52px; }
+
+/* Before she is seen the clothes wait above her */
+.scene[data-in="no"] :is(.neck, .top) { opacity: 0; }
+.scene[data-in="yes"] .neck { animation: drop .75s .5s both; }
+.scene[data-in="yes"] .top { animation: fall .75s 1.2s both; }
+.scene[data-in="yes"] .tail { animation: wag 6s .9s linear infinite; }
+.scene[data-in="yes"] .head { animation: look 9s 1.9s ease-in-out infinite; }
+.scene[data-in="yes"] .eyes { animation: blink 5.2s 1s linear infinite; }
+.scene[data-in="yes"] .left { animation: flapl 9s 1.9s ease-in-out infinite; }
+.scene[data-in="yes"] .right { animation: flapr 9s 1.9s ease-in-out infinite; }
+.calm[data-in="yes"] .tail { animation-duration: 15s; }
+.calm[data-in="yes"] :is(.head, .left, .right) { animation-duration: 18s; }
+.scene[data-away="yes"] * { animation-play-state: paused !important; }
+
+@keyframes drop { 0% { opacity: 0; transform: translateY(-64px); animation-timing-function: ease-in; } 18% { opacity: 1; } 60% { transform: translateY(0); animation-timing-function: ease-out; } 80% { transform: translateY(-5px); animation-timing-function: ease-in; } 100% { transform: none; } }
+@keyframes fall { 0% { opacity: 0; transform: translateY(-84px); animation-timing-function: ease-in; } 12% { opacity: 1; } 60% { transform: translateY(0); animation-timing-function: ease-out; } 78% { transform: translateY(-13px); animation-timing-function: ease-in; } 100% { transform: none; } }
+@keyframes wag { 0%, 50%, 100% { transform: rotate(0); } 4%, 12%, 20%, 28%, 36%, 44% { transform: rotate(-9deg); } 8%, 16%, 24%, 32%, 40%, 47% { transform: rotate(6deg); } }
+@keyframes look { 0%, 100% { transform: rotate(0); } 1.5% { transform: translateY(4px) rotate(-2deg); } 4% { transform: none; } 14% { transform: rotate(-4deg); } 24% { transform: rotate(2deg); } 31%, 42% { transform: rotate(10deg); } 50% { transform: rotate(-3deg); } 64% { transform: rotate(3deg); } 78% { transform: rotate(-1deg); } }
+@keyframes flapl { 0%, 4%, 24%, 44%, 100% { transform: rotate(0); } 1.5% { transform: rotate(6deg); } 31% { transform: rotate(7deg); } 36% { transform: rotate(-3deg); } }
+@keyframes flapr { 0%, 4%, 24%, 44%, 100% { transform: rotate(0); } 1.5% { transform: rotate(-6deg); } 31% { transform: rotate(-7deg); } 36% { transform: rotate(3deg); } }
+@keyframes blink { 0%, 44%, 47%, 50%, 53%, 100% { transform: scaleY(1); } 45.5%, 51.5% { transform: scaleY(.06); } }
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } .scene[data-in="no"] :is(.neck, .top) { opacity: 1; } }

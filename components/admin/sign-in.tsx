@@ -1,26 +1,32 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { choosePassword, signIn, typeCode } from "@/app/office/actions";
+import Amber from "@/components/site/amber";
 import { Wordmark } from "@/components/site/header";
 import { box, gold, input, Message } from "./ui";
 
-export const Card = ({ title, children }: { title: string; children: React.ReactNode }) => (
+export const Card = ({ title, amber, children }: { title: string; /** Looks over the edge of the box */ amber?: React.ReactNode; children: React.ReactNode }) => (
   <main className="flex min-h-dvh flex-col items-center justify-center px-5 py-12">
     <Wordmark className="text-[24px]" />
-    <div className={`${box} mt-8 w-full max-w-[400px] p-6 md:p-8`}><h1 className="mb-5 text-[22px] font-semibold">{title}</h1>{children}</div>
+    {amber}
+    <div className={`${box} ${amber ? "" : "mt-8"} w-full max-w-[400px] p-6 md:p-8`}><h1 className="mb-5 text-[22px] font-semibold">{title}</h1>{children}</div>
   </main>
 );
 const Label = ({ text, children }: { text: string; children: React.ReactNode }) => <label className="mb-4 block text-[14px] font-medium"><span className="mb-1.5 block">{text}</span>{children}</label>;
 
 export function SignInForm({ empty }: { empty: boolean }) {
   const [state, action, busy] = useActionState(signIn, null);
+  const [show, setShow] = useState(false);
+  const [secret, setSecret] = useState(false);
+  // She watches the email, covers her eyes for the password, and looks with one eye when it is shown
+  const pose = !secret ? "look" : show ? "peek" : "hide";
   return (
-    <Card title="Sign in">
+    <Card title="Sign in" amber={<div aria-hidden className="relative z-10 mt-7 flex h-[117px] items-end">{(["look", "hide", "peek"] as const).map((p) => <Amber key={p} now pose={p} className={`${p === "look" ? "-mb-[13px] [--h:130px]" : "-mb-px [--h:117px]"} ${p === pose ? "" : "!hidden"}`} />)}</div>}>
       {empty && <p className="mb-5 rounded-[10px] bg-gold/10 px-4 py-3 text-[14px]">There is no account yet. Make the first one with the command from the setup steps.</p>}
       <form action={action}>
-        <Label text="Email"><input name="email" type="email" autoComplete="username" required className={input} /></Label>
-        <Label text="Password"><input name="password" type="password" autoComplete="current-password" required className={input} /></Label>
+        <Label text="Email"><input name="email" type="email" autoComplete="username" required onFocus={() => setSecret(false)} className={input} /></Label>
+        <Label text="Password"><span className="relative block"><input name="password" type={show ? "text" : "password"} autoComplete="current-password" required onFocus={() => setSecret(true)} className={`${input} pr-[70px]`} /><button type="button" aria-pressed={show} aria-label="Show the password" onClick={() => { setShow(!show); setSecret(true); }} className="absolute inset-y-0 right-0 px-4 text-[13px] font-normal text-soft hover:text-ink">{show ? "Hide" : "Show"}</button></span></Label>
         {state && <div className="mb-4"><Message bad text={state.error} /></div>}
         <button disabled={busy} className={`${gold} w-full py-3`}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>

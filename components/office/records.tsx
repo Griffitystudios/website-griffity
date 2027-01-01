@@ -1,5 +1,6 @@
 "use client";
 
+import { Empty } from "./amber-says";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { dropRecordItem, saveRecordItem } from "@/app/office/actions";
@@ -109,7 +110,7 @@ export function RecordList({ kind, rows, level, hasDepartment }: { kind: string;
             </li>
           ))}
         </ul>
-      ) : <p className={`${box} px-5 py-10 text-center text-soft`}>Nothing here yet.</p>}
+      ) : !adding && <Empty title="Nothing here yet" action={canAdd && `New ${def.label.toLowerCase()}`} onAction={() => { setAdding(true); setEditing(null); }} />}
     </div>
   );
 }

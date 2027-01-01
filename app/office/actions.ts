@@ -28,7 +28,7 @@ import { openChat, sendInvoice, sendReceipt, type ChatInput, type SendInput } fr
 import { dropSignature, needSignature, previewOf, removeSignature, saveSignature, signPaper, unsignPaper } from "@/lib/office/sign";
 import { answerQuote, cancelQuote, makeQuote, type QuoteInput } from "@/lib/office/quotes";
 import { addCheck, addComment, askClient, giveProject, leaveProject, moveTask, removeComment, removeFile, removeMilestone, removeProject, removeTask, saveMilestone, saveProject, saveTask, setCheck, shareProjectFile, taskMore, type MilestoneInput, type ProjectInput, type TaskInput } from "@/lib/office/projects";
-import { confirmDate, setDates, setMode, setStarted } from "@/lib/festivals/show";
+import { confirmDate, setDates, setMode, setStarted, setYear } from "@/lib/festivals/show";
 import type { Mode as FestivalMode } from "@/lib/festivals/dates";
 import { markSeen } from "@/lib/office/notices";
 import { answerMeeting, removeMeeting, saveMeeting, writeDecided, type MeetingInput } from "@/lib/office/calendar";
@@ -401,6 +401,9 @@ export async function festivalDateRight(id: string) {
   return safely(async () => confirmDate(id, (await mustBeAllowed("pages", 2)).name));
 }
 
+export async function festivalYear(key: string, year: string) {
+  return safely(async () => setYear(key, year, (await mustBeAllowed("pages", 2)).name));
+}
 export async function festivalStarted(year: string) {
   return safely(async () => setStarted(year, (await mustBeAllowed("pages", 2)).name));
 }

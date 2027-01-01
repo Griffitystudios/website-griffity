@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { Icon, Part } from "@/lib/festivals/show";
 
 const QUIET = "(prefers-reduced-motion: reduce)";
@@ -15,7 +15,7 @@ const origin = (pivot: Part["pivot"]): React.CSSProperties =>
   Array.isArray(pivot) ? { transformOrigin: `${pivot[0]}px ${pivot[1]}px` } : { transformBox: "fill-box", transformOrigin: pivot === "b" ? "50% 100%" : pivot === "t" ? "50% 0" : "50% 50%" };
 
 /** The small festival drawing. Touch it: it presses down, jumps, throws things in the air and settles. Times and moves are from Figma. */
-export default function FestivalIcon({ icon, className = "" }: { icon: Icon; className?: string }) {
+export default function FestivalIcon({ icon, className = "", go }: { icon: Icon; className?: string; /** Plays once by itself, a moment after this turns true */ go?: boolean }) {
   const box = useRef<SVGSVGElement>(null);
   const playing = useRef<Animation[]>([]);
   // For people who turned off animations it is just a picture
@@ -38,6 +38,14 @@ export default function FestivalIcon({ icon, className = "" }: { icon: Icon; cla
     });
     playing.current = started;
   };
+
+  const first = useRef(play);
+  first.current = play;
+  useEffect(() => {
+    if (!go || window.matchMedia(QUIET).matches) return;
+    const timer = setTimeout(() => box.current && first.current(), 2600);
+    return () => clearTimeout(timer);
+  }, [go]);
 
   const picture = (
     <svg ref={box} viewBox="0 0 300 190" fill="none" aria-hidden className="block w-full overflow-visible">
