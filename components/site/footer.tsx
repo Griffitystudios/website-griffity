@@ -59,8 +59,8 @@ export default async function Footer() {
             </div>
             <p className="mt-2 hidden text-[16px] font-light xl:block">{copyright}</p>
           </div>
-          <ul className="flex divide-x divide-white/70 whitespace-nowrap text-[13px] font-light md:text-[18px]">
-            {policies.map((p) => <li key={p.href} className="px-3 first:pl-0 last:pr-0 md:px-4"><Link href={p.href} className="hover:underline">{p.label}</Link></li>)}
+          <ul className="flex divide-x divide-white/70 whitespace-nowrap text-[13px] max-[359px]:text-[12px] font-light md:text-[18px]">
+            {policies.map((p) => <li key={p.href} className="px-3 max-[359px]:px-2 first:pl-0 last:pr-0 md:px-4"><Link href={p.href} className="hover:underline">{p.label}</Link></li>)}
           </ul>
           <p className="text-[13px] font-light md:text-[15px] xl:hidden">{copyright}</p>
         </div>

@@ -106,6 +106,7 @@ Then `sudo nginx -t && sudo systemctl reload nginx`.
 ## Amber on the website
 
 - After a form is sent, a popup with Amber says thank you. The cookie question has Amber too. The pictures are in `public/images/amber`, made by `node design/square-pages/amber-popups.js`.
+- The page behind the QR code on papers has her too: what she does shows the answer. Made by `node design/square-pages/amber-check.js`.
 - To see the cookie question again: Cookie policy page → "Change my cookie choice", or a private window.
 
 ## Google, AI answers and speed
