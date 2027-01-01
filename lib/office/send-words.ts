@@ -30,7 +30,7 @@ Once the transfer is done, feel free to share the payment slip and I'll confirm 
 
 Thank you, and looking forward to the month ahead.
 
-Best regards,${way === "email" ? "" : "\nGriffity Studios"}`;
+Best regards,${way === "email" ? "" : "\nSales, Griffity Studios"}`;
 
 export type ForReceipt = { receipt: string; number: string; client: string; contact: string; day: string; received: number; parts: [string, number][]; left: number; /** For more than one invoice: what each one got */ covers: { number: string; now: number; left: number }[]; currency: string; email: string };
 const forWhich = (r: ForReceipt) => (r.covers.length > 1 ? `invoices ${join(r.covers.map((c) => c.number))}` : `invoice ${r.number}`);

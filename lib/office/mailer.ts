@@ -8,7 +8,7 @@ import { Problem } from "@/lib/cms/clean";
 import { dataDir, log } from "@/lib/cms/db";
 import { all, one, run } from "./db";
 import { activePeople, nameOf } from "./people";
-import { signatureHtml, signaturePictures, signatureText, type Sign, type SignaturePicture } from "./signature";
+import { hasRegards, signatureHtml, signaturePictures, signatureText, type Sign, type SignaturePicture } from "./signature";
 import { getSetting, saveMailbox, text } from "./settings";
 
 // The company's own addresses. Mail goes out through its mail company (Hostinger).
@@ -137,7 +137,7 @@ export const signOf = (r: Pick<Row, "title" | "address" | "phone" | "kind">): Si
   return { title: r.title || "Griffity Studios", mail: receipts ? getSetting("paper").email : r.address, phone: r.phone || getSetting("paper").phones.split(",")[0].trim(), receipts };
 };
 const pictures = path.join(process.cwd(), "public/images/signature");
-export type Letter = { to: string[]; cc?: string[]; /** Their own copy. The company gets one too. */ ownCopy?: string; subject: string; /** Finished HTML and the same in plain text, without the signature */ html: string; text: string; files: { filename: string; content?: Buffer; path?: string; cid?: string; contentType?: string; contentDisposition?: "inline" | "attachment" }[]; /** A code for a member of the team: no copies */ private?: boolean };
+export type Letter = { to: string[]; cc?: string[]; /** Their own copy. The company gets one too. */ ownCopy?: string; subject: string; /** Finished HTML and the same in plain text, without the signature */ html: string; text: string; files: { filename: string; content?: Buffer; path?: string; cid?: string; contentType?: string; contentDisposition?: "inline" | "attachment" }[]; /** A code for a member of the team: no copies */ private?: boolean; /** Amber is in the email already, so not in the signature */ noAmber?: boolean };
 export const withTest = (subject: string) => (process.env.NEXT_PUBLIC_SITE_ENV === "test" ? `[TEST] ${subject}` : subject);
 export const frame = (html: string) => `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1b1b1b">${html}</div>`;
 
@@ -147,6 +147,7 @@ export async function post(from: Row, mail: Letter): Promise<{ state: "sent" | "
   if (!account) throw new Problem("The mailbox has no password yet. An admin can add it under Settings → Email addresses.");
   const password = open(account.password);
   const sign = signOf(from);
+  const look = { amber: !mail.noAmber, regards: !hasRegards(mail.text) };
   const everyone = [...mail.to, ...(mail.cc ?? [])];
   const copies = mail.private ? [] : [...new Set([getSetting("mail").bcc, mail.ownCopy ?? ""].filter((v) => v && !everyone.includes(v)))];
   let signedIn = false;
@@ -156,9 +157,9 @@ export async function post(from: Row, mail: Letter): Promise<{ state: "sent" | "
     signedIn = true;
     const info = await line.sendMail({
       from: { name: from.kind === "personal" ? `${nameOf(from.owner_id) || sign.title}, Griffity Studios` : "Griffity Studios", address: from.address },
-      to: mail.to, cc: mail.cc, bcc: copies, subject: mail.subject, text: `${mail.text}\n\n${signatureText(sign)}`,
-      html: `${frame(mail.html)}${signatureHtml(sign, (p) => `cid:sign-${p}@griffitystudios`)}`,
-      attachments: [...mail.files, ...(Object.keys(signaturePictures) as SignaturePicture[]).map((p) => ({ filename: `${p}.png`, path: path.join(pictures, `${p}.png`), cid: `sign-${p}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" as const }))],
+      to: mail.to, cc: mail.cc, bcc: copies, subject: mail.subject, text: `${mail.text}\n\n${signatureText(sign, look)}`,
+      html: `${frame(mail.html)}${signatureHtml(sign, (p) => `cid:sign-${p}@griffitystudios`, look)}`,
+      attachments: [...mail.files, ...(Object.keys(signaturePictures) as SignaturePicture[]).filter((p) => look.amber || p !== "amber").map((p) => ({ filename: `${p}.png`, path: path.join(pictures, `${p}.png`), cid: `sign-${p}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" as const }))],
     });
     // The copies can arrive while the client's address was refused
     const refused = (info.rejected as (string | { address: string })[]).map((r) => (typeof r === "string" ? r : r.address)).filter((r) => everyone.includes(r));
@@ -185,7 +186,7 @@ async function deliver(user: User, from: Row, mail: Out): Promise<{ state: State
   const id = Number(run("INSERT INTO mails (key, invoice_ref, payment_id, way, sender_id, sender, recipient, subject, body, state, by, by_id, at) VALUES (?, ?, ?, 'email', ?, ?, ?, ?, ?, 'sending', ?, ?, ?)", mail.key, mail.invoice, mail.payment ?? null, from.id, from.address, mail.to.join(", "), subject, mail.body, user.name, user.id, Date.now()).lastInsertRowid);
   let result: { state: State; problem: string } = { state: "failed", problem: "The email could not be made." };
   try {
-    result = await post(from, { to: mail.to, subject, text: mail.body, html: mail.card.html, files: [{ ...mail.file, contentType: "application/pdf" }, { filename: `${mail.card.picture}.png`, path: path.join(pictures, `${mail.card.picture}.png`), cid: `${mail.card.picture}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" }] });
+    result = await post(from, { to: mail.to, subject, text: mail.body, noAmber: true, html: mail.card.html, files: [{ ...mail.file, contentType: "application/pdf" }, { filename: `${mail.card.picture}.png`, path: path.join(pictures, `${mail.card.picture}.png`), cid: `${mail.card.picture}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" }] });
   } finally {
     run("UPDATE mails SET state = ?, problem = ? WHERE id = ?", result.state, result.problem, id);
   }
