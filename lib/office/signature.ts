@@ -7,7 +7,7 @@ import { socials } from "@/content/start/site";
 export type Sign = { title: string; mail: string; phone: string; /** Automatic emails lead to info@ instead of the consultation */ receipts?: boolean };
 export type SignLook = { /** Not in emails that have her at the top already */ amber?: boolean; /** Not when the email itself ends with it */ regards?: boolean };
 /** Pictures in public/images/signature, with the size they are shown at on a computer. They are drawn three times larger. */
-export const signaturePictures = { consultation: [294, 118], "consultation-plain": [294, 118], write: [294, 118], "round-linkedin": [26, 26], "round-instagram": [26, 26], "round-facebook": [26, 26] } as const;
+export const signaturePictures = { consultation: [600, 150], "consultation-plain": [600, 128], write: [600, 150], "round-linkedin": [26, 26], "round-instagram": [26, 26], "round-facebook": [26, 26] } as const;
 export type SignaturePicture = keyof typeof signaturePictures;
 
 const site = "https://www.griffitystudios.com";
@@ -20,7 +20,7 @@ const plain = (s: Sign) => s.title === "Griffity Studios";
 /** Does the text end with “Best regards,” or “Kind regards, Ram”? Then the signature does not say it again. */
 export const hasRegards = (text: string) => /\bregards\b[,.!]?[^\n]{0,40}(\n[^\n]{0,40}){0,3}$/i.test(text.trim());
 const box = (s: Sign, amber: boolean): { picture: SignaturePicture; href: string; alt: string } => (s.receipts
-  ? { picture: "write", href: `mailto:${ask}`, alt: "Any question? We are here to help. Write to us" }
+  ? { picture: "write", href: `mailto:${ask}`, alt: "Any question? We are here. Write to us" }
   : { picture: amber ? "consultation" : "consultation-plain", href: socials.whatsapp, alt: "Let creativity grow your business. Get a free consultation" });
 /** The pictures this signature needs */
 export const picturesOf = (s: Sign, { amber = true }: SignLook = {}): SignaturePicture[] => [box(s, amber).picture, "round-linkedin", "round-instagram", "round-facebook"];
