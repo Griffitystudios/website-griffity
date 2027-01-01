@@ -6,8 +6,8 @@ import { socials } from "@/content/start/site";
 
 export type Sign = { title: string; mail: string; phone: string; /** Automatic emails lead to info@ instead of the consultation */ receipts?: boolean };
 export type SignLook = { /** Not in emails that have her at the top already */ amber?: boolean; /** Not when the email itself ends with it */ regards?: boolean };
-/** Pictures in public/images/signature, with the size they are shown at on a computer. They are drawn three times larger. */
-export const signaturePictures = { consultation: [600, 150], "consultation-plain": [600, 128], write: [600, 150], "round-linkedin": [26, 26], "round-instagram": [26, 26], "round-facebook": [26, 26] } as const;
+/** Pictures in public/images/signature, with the size they are shown at on a computer. They are drawn four times larger. */
+export const signaturePictures = { "amber-headset": [76, 59], "button-consultation": [196, 44], "button-write": [196, 44], "round-linkedin": [26, 26], "round-instagram": [26, 26], "round-facebook": [26, 26] } as const;
 export type SignaturePicture = keyof typeof signaturePictures;
 
 const site = "https://www.griffitystudios.com";
@@ -19,11 +19,11 @@ const safe = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&
 const plain = (s: Sign) => s.title === "Griffity Studios";
 /** Does the text end with “Best regards,” or “Kind regards, Ram”? Then the signature does not say it again. */
 export const hasRegards = (text: string) => /\bregards\b[,.!]?[^\n]{0,40}(\n[^\n]{0,40}){0,3}$/i.test(text.trim());
-const box = (s: Sign, amber: boolean): { picture: SignaturePicture; href: string; alt: string } => (s.receipts
-  ? { picture: "write", href: `mailto:${ask}`, alt: "Any question? We are here. Write to us" }
-  : { picture: amber ? "consultation" : "consultation-plain", href: socials.whatsapp, alt: "Let creativity grow your business. Get a free consultation" });
+const offer = (s: Sign): { words: string; picture: SignaturePicture; href: string; button: string } => (s.receipts
+  ? { words: "Any question? We are here.", picture: "button-write", href: `mailto:${ask}`, button: "Write to us" }
+  : { words: "Let creativity grow your business", picture: "button-consultation", href: socials.whatsapp, button: "Get a free consultation" });
 /** The pictures this signature needs */
-export const picturesOf = (s: Sign, { amber = true }: SignLook = {}): SignaturePicture[] => [box(s, amber).picture, "round-linkedin", "round-instagram", "round-facebook"];
+export const picturesOf = (s: Sign, { amber = true }: SignLook = {}): SignaturePicture[] => [...(amber ? ["amber-headset" as const] : []), offer(s).picture, "round-linkedin", "round-instagram", "round-facebook"];
 
 /** `src` gives the address of each picture: inside the email, or on the website */
 export function signatureHtml(s: Sign, src: (picture: SignaturePicture) => string, { amber = true, regards = true }: SignLook = {}) {
@@ -37,12 +37,17 @@ export function signatureHtml(s: Sign, src: (picture: SignaturePicture) => strin
     ? label("Email:", 0) + row(mail) + label("Mobile:") + row(phone)
     : (regards ? label("Best Regards,", 0) : "") + `<div style="${font}font-size:19px;line-height:25px;font-weight:bold;color:${ink};padding:1px 0 3px">${safe(s.title)}</div>` + row(mail) + row(phone);
   const icons = (["linkedin", "instagram", "facebook"] as const).map((n, i) => `<td width="26" style="width:26px;padding:0 0 0 ${i ? 10 : 0}px"><a href="${socials[n]}"><img src="${src(`round-${n}`)}" width="26" height="26" alt="${{ linkedin: "LinkedIn", instagram: "Instagram", facebook: "Facebook" }[n]}" style="display:block;border:0;width:26px;height:26px"></a></td>`).join("");
-  const look = box(s, amber);
+  const { words, picture, href, button } = offer(s), line = "border-top:1px solid #cfd6da;", [aw, ah] = signaturePictures["amber-headset"];
+  // On a narrow line the words break after the second one
+  const text = `<td valign="middle" style="padding:${amber ? "10px 0 0 12px" : "0"};${font}font-size:18px;line-height:22px;font-weight:bold;color:${ink}">${safe(words).replace(/ /g, "&nbsp;").replace(/^(\S+?&nbsp;\S+?)&nbsp;/, "$1 ")}</td>`;
+  const dog = amber ? `<td width="${aw}" valign="bottom" style="width:${aw}px"><img src="${src("amber-headset")}" width="${aw}" height="${ah}" alt="Amber, the dog of the team" style="display:block;border:0;width:${aw}px;height:${ah}px"></td>` : "";
+  // Beside each other when there is room for 480 points, else below each other. No media queries, because Gmail drops them.
+  const part = (wide: number, style: string, inside: string) => `<div style="display:inline-block;vertical-align:bottom;min-width:${wide}%;max-width:100%;width:calc((480px - 100%) * 480);${style}">${inside}</div>`;
   return `<table ${table} width="600" style="width:100%;max-width:600px;margin:${plain(s) || regards ? 28 : 14}px 0 0;border-collapse:collapse">
 <tr><td style="padding:0 0 18px">${details}${label("Address:")}${row(address.join("<br>"), "font-size:13px;line-height:20px;color:#4b5563")}</td></tr>
-<tr><td style="border-top:1px solid #cfd6da;padding:14px 0 10px"><table ${table} width="100%"><tr><td style="${font}font-size:14px;line-height:26px;font-weight:bold"><a href="${site}" style="color:#dba039;text-decoration:none">www.griffitystudios.com</a></td><td align="right"><table ${table} align="right"><tr>${icons}</tr></table></td></tr></table></td></tr>
-<tr><td style="padding:0 0 12px"><a href="${look.href}"><img src="${src(look.picture)}" width="${signaturePictures[look.picture][0]}" alt="${look.alt}" style="display:block;border:0;width:100%;max-width:${signaturePictures[look.picture][0]}px;height:auto;${font}font-size:13px;line-height:18px;color:#b9832a"></a></td></tr>
-<tr><td style="${font}font-size:10px;line-height:15px;color:#7c868c;padding:2px 0 0">${note(s)}</td></tr>
+<tr><td style="${line}padding:13px 0 11px"><table ${table} width="100%"><tr><td style="${font}font-size:14px;line-height:26px;font-weight:bold"><a href="${site}" style="color:#dba039;text-decoration:none">www.griffitystudios.com</a></td><td align="right"><table ${table} align="right"><tr>${icons}</tr></table></td></tr></table></td></tr>
+<tr><td style="${line}font-size:0;line-height:0">${part(67, "", `<table ${table}><tr height="${amber ? 82 : 76}">${dog}${text}</tr></table>`)}${part(32.6, `padding:0 0 ${amber ? 14 : 16}px`, `<a href="${href}"><img src="${src(picture)}" width="196" alt="${button}" style="display:block;border:0;width:100%;max-width:196px;height:auto;${font}font-size:14px;line-height:20px;color:#b9832a"></a>`)}</td></tr>
+<tr><td style="${font}font-size:10px;line-height:15px;color:#7c868c;${line}padding:14px 0 0">${note(s)}</td></tr>
 </table>`;
 }
 export const signatureText = (s: Sign, { regards = true }: SignLook = {}) => `${plain(s) ? "" : `${regards ? "Best Regards,\n" : ""}${s.title}\n`}${s.mail} | ${s.phone}\n${address.join(" ")}\nwww.griffitystudios.com${s.receipts ? "" : `\nGet a free consultation: ${socials.whatsapp}`}\n\n${note(s)}`;
