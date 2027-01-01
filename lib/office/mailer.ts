@@ -186,7 +186,7 @@ async function deliver(user: User, from: Row, mail: Out): Promise<{ state: State
   const id = Number(run("INSERT INTO mails (key, invoice_ref, payment_id, way, sender_id, sender, recipient, subject, body, state, by, by_id, at) VALUES (?, ?, ?, 'email', ?, ?, ?, ?, ?, 'sending', ?, ?, ?)", mail.key, mail.invoice, mail.payment ?? null, from.id, from.address, mail.to.join(", "), subject, mail.body, user.name, user.id, Date.now()).lastInsertRowid);
   let result: { state: State; problem: string } = { state: "failed", problem: "The email could not be made." };
   try {
-    result = await post(from, { to: mail.to, subject, text: mail.body, noAmber: true, html: mail.card.html, files: [{ ...mail.file, contentType: "application/pdf" }, ...["wordmark", mail.card.picture].map((p) => ({ filename: `${p}.png`, path: path.join(pictures, `${p}.png`), cid: `${p}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" as const }))] });
+    result = await post(from, { to: mail.to, subject, text: mail.body, noAmber: true, html: mail.card.html, files: [{ ...mail.file, contentType: "application/pdf" }, { filename: `${mail.card.picture}.png`, path: path.join(pictures, `${mail.card.picture}.png`), cid: `${mail.card.picture}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" }] });
   } finally {
     run("UPDATE mails SET state = ?, problem = ? WHERE id = ?", result.state, result.problem, id);
   }
