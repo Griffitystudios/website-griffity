@@ -58,6 +58,8 @@ type Outfit = { neck: string; head: string; /** Only when her mouth is free */ m
 const outfits: Partial<Record<FestivalKey, Outfit>> = {
   dashain: { neck: garland("#c8322b", "#dba039"), head: tika() + jamara },
   tihar: { neck: garland("#e8871e", "#f2b33d"), head: tika() + `<path d="M92 64H111" stroke="#f2b33d" stroke-width="2.400" stroke-linecap="round"/>` },
+  /** Her own day, as in Figma: the same garland and tika, with her bowl beside her */
+  kukur: { neck: garland("#e8871e", "#f2b33d"), head: tika() + `<path d="M92 64H111" stroke="#f2b33d" stroke-width="2.400" stroke-linecap="round"/>` },
   teej: { neck: garland("#2f9e5b", "#c8322b"), head: tika() + flower(140, 48, 13, "#d6335a", "#f4e58c") },
   indra: { neck: garland("#c8322b", "#ffffff"), head: tika() },
   chhath: { neck: garland("#e8871e", "#f2b33d"), head: L("M101.500 46V63", "#f0701e", 5.5) },
