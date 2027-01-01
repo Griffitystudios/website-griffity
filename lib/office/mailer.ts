@@ -8,7 +8,7 @@ import { Problem } from "@/lib/cms/clean";
 import { dataDir, log } from "@/lib/cms/db";
 import { all, one, run } from "./db";
 import { activePeople, nameOf } from "./people";
-import { hasRegards, signatureHtml, signaturePictures, signatureText, type Sign, type SignaturePicture } from "./signature";
+import { hasRegards, picturesOf, signatureHtml, signatureText, type Sign } from "./signature";
 import { getSetting, saveMailbox, text } from "./settings";
 
 // The company's own addresses. Mail goes out through its mail company (Hostinger).
@@ -159,7 +159,7 @@ export async function post(from: Row, mail: Letter): Promise<{ state: "sent" | "
       from: { name: from.kind === "personal" ? `${nameOf(from.owner_id) || sign.title}, Griffity Studios` : "Griffity Studios", address: from.address },
       to: mail.to, cc: mail.cc, bcc: copies, subject: mail.subject, text: `${mail.text}\n\n${signatureText(sign, look)}`,
       html: `${frame(mail.html)}${signatureHtml(sign, (p) => `cid:sign-${p}@griffitystudios`, look)}`,
-      attachments: [...mail.files, ...(Object.keys(signaturePictures) as SignaturePicture[]).filter((p) => look.amber || p !== "amber").map((p) => ({ filename: `${p}.png`, path: path.join(pictures, `${p}.png`), cid: `sign-${p}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" as const }))],
+      attachments: [...mail.files, ...picturesOf(sign, look).map((p) => ({ filename: `${p}.png`, path: path.join(pictures, `${p}.png`), cid: `sign-${p}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" as const }))],
     });
     // The copies can arrive while the client's address was refused
     const refused = (info.rejected as (string | { address: string })[]).map((r) => (typeof r === "string" ? r : r.address)).filter((r) => everyone.includes(r));
@@ -186,7 +186,7 @@ async function deliver(user: User, from: Row, mail: Out): Promise<{ state: State
   const id = Number(run("INSERT INTO mails (key, invoice_ref, payment_id, way, sender_id, sender, recipient, subject, body, state, by, by_id, at) VALUES (?, ?, ?, 'email', ?, ?, ?, ?, ?, 'sending', ?, ?, ?)", mail.key, mail.invoice, mail.payment ?? null, from.id, from.address, mail.to.join(", "), subject, mail.body, user.name, user.id, Date.now()).lastInsertRowid);
   let result: { state: State; problem: string } = { state: "failed", problem: "The email could not be made." };
   try {
-    result = await post(from, { to: mail.to, subject, text: mail.body, noAmber: true, html: mail.card.html, files: [{ ...mail.file, contentType: "application/pdf" }, { filename: `${mail.card.picture}.png`, path: path.join(pictures, `${mail.card.picture}.png`), cid: `${mail.card.picture}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" }] });
+    result = await post(from, { to: mail.to, subject, text: mail.body, noAmber: true, html: mail.card.html, files: [{ ...mail.file, contentType: "application/pdf" }, ...["wordmark", mail.card.picture].map((p) => ({ filename: `${p}.png`, path: path.join(pictures, `${p}.png`), cid: `${p}@griffitystudios`, contentType: "image/png", contentDisposition: "inline" as const }))] });
   } finally {
     run("UPDATE mails SET state = ?, problem = ? WHERE id = ?", result.state, result.problem, id);
   }

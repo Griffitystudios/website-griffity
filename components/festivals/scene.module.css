@@ -4,6 +4,15 @@
 .drawing { position: absolute; right: 0; bottom: 0; width: 63.4%; }
 .hello { position: absolute; bottom: 0; left: 6%; width: 32%; height: 92%; border-radius: 12px; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 
+/* On the homepage: 265 units wide, she 103 and the drawing 195 */
+.small { aspect-ratio: 265 / 131; }
+.small .amber { width: 38.9%; }
+.small .drawing { width: 73.6%; }
+.small .hello { left: 3%; width: 30%; }
+.alone { aspect-ratio: 203 / 258; }
+.alone .amber { width: 100%; }
+.alone .hello { left: 10%; width: 80%; height: 100%; }
+
 .tail { transform-origin: 141px 238px; }
 .head { transform-origin: 101.5px 112px; }
 .eyes { transform-origin: 101.5px 74.5px; }
@@ -19,6 +28,7 @@
 .scene[data-in="yes"] .eyes { animation: blink 5.2s 1s linear infinite; }
 .scene[data-in="yes"] .left { animation: flapl 9s 1.9s ease-in-out infinite; }
 .scene[data-in="yes"] .right { animation: flapr 9s 1.9s ease-in-out infinite; }
+.alone[data-in="yes"] .head { animation: down 9s 1.9s ease-in-out infinite; }
 .calm[data-in="yes"] .tail { animation-duration: 15s; }
 .calm[data-in="yes"] :is(.head, .left, .right) { animation-duration: 18s; }
 .scene[data-away="yes"] * { animation-play-state: paused !important; }
@@ -27,6 +37,7 @@
 @keyframes fall { 0% { opacity: 0; transform: translateY(-84px); animation-timing-function: ease-in; } 12% { opacity: 1; } 60% { transform: translateY(0); animation-timing-function: ease-out; } 78% { transform: translateY(-13px); animation-timing-function: ease-in; } 100% { transform: none; } }
 @keyframes wag { 0%, 50%, 100% { transform: rotate(0); } 4%, 12%, 20%, 28%, 36%, 44% { transform: rotate(-9deg); } 8%, 16%, 24%, 32%, 40%, 47% { transform: rotate(6deg); } }
 @keyframes look { 0%, 100% { transform: rotate(0); } 1.5% { transform: translateY(4px) rotate(-2deg); } 4% { transform: none; } 14% { transform: rotate(-4deg); } 24% { transform: rotate(2deg); } 31%, 42% { transform: rotate(10deg); } 50% { transform: rotate(-3deg); } 64% { transform: rotate(3deg); } 78% { transform: rotate(-1deg); } }
+@keyframes down { 0%, 24%, 60%, 100% { transform: none; } 12% { transform: rotate(-4deg); } 31%, 41% { transform: translateY(13px) scaleY(.93); } 36% { transform: translateY(10px) scaleY(.93); } 48% { transform: translateY(-2px) scaleY(1.02); } 52% { transform: none; } 66%, 76% { transform: rotate(-10deg); } 86% { transform: rotate(4deg); } }
 @keyframes flapl { 0%, 4%, 24%, 44%, 100% { transform: rotate(0); } 1.5% { transform: rotate(6deg); } 31% { transform: rotate(7deg); } 36% { transform: rotate(-3deg); } }
 @keyframes flapr { 0%, 4%, 24%, 44%, 100% { transform: rotate(0); } 1.5% { transform: rotate(-6deg); } 31% { transform: rotate(-7deg); } 36% { transform: rotate(3deg); } }
 @keyframes blink { 0%, 44%, 47%, 50%, 53%, 100% { transform: scaleY(1); } 45.5%, 51.5% { transform: scaleY(.06); } }

@@ -10,9 +10,10 @@ const inside = (svg: string) => ({ dangerouslySetInnerHTML: { __html: svg } });
 
 /**
  * Amber in her clothes of the day, beside the drawing of the festival. When it comes into view her clothes drop on and the
- * drawing jumps once. Touch her and she is happy. `className` sets the width.
+ * drawing jumps once. Touch her and she is happy. `className` sets the width. Without a festival she sits alone and looks
+ * down now and then. With `small` she is smaller beside the drawing, as on the first screen of the homepage.
  */
-export default function FestivalScene({ icon, amber, className = "" }: { icon: Icon; amber: Pieces; className?: string }) {
+export default function FestivalScene({ icon, amber, small, className = "" }: { icon?: Icon; amber: Pieces; small?: boolean; className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
@@ -34,9 +35,9 @@ export default function FestivalScene({ icon, amber, className = "" }: { icon: I
     turn(css.right, [0, -9, 5, -3, 0], 900);
   };
   return (
-    <div ref={box} className={`${css.scene} ${icon.calm ? css.calm : ""} pointer-events-none ${className}`}>
-      <div className={css.drawing}><FestivalIcon icon={icon} className="relative" go={seen} /></div>
-      <svg viewBox="0 0 203 262" fill="none" role="img" aria-label={`Amber, the dog of the team, on ${icon.name}`} className={css.amber}>
+    <div ref={box} className={`${css.scene} ${icon?.calm ? css.calm : ""} ${!icon ? css.alone : small ? css.small : ""} pointer-events-none ${className}`}>
+      {icon && <div className={css.drawing}><FestivalIcon icon={icon} className="relative" go={seen} /></div>}
+      <svg viewBox="0 0 203 262" fill="none" role="img" aria-label={`Amber, the dog of the team${icon ? `, on ${icon.name}` : ""}`} className={css.amber}>
         <g className={css.tail} {...inside(amber.tail)} />
         <g {...inside(amber.body)} />
         {amber.neck && <g className={css.neck} {...inside(amber.neck)} />}

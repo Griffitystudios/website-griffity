@@ -16,6 +16,7 @@ import Footer from "@/components/site/footer";
 import Header from "@/components/site/header";
 import Loader from "@/components/site/loader";
 import { getAwards, getClients, getCompany, getFaqs, getHome, getProducts, getProjects, getServices, getTestimonials } from "@/lib/content";
+import { amberPieces } from "@/lib/amber/draw";
 import { festivalNow, festivalOf } from "@/lib/festivals/show";
 import { companyLd, jsonLdHtml } from "@/lib/json-ld";
 
@@ -115,7 +116,7 @@ const Page = async () => {
       <Loader />
       <Header hanging={festival && <FestivalStrings festival={festival} />} />
       <main className="overflow-x-clip">
-        <Hero night={home.night} day={home.day} awards={awards} link={company.techBehemoths} festival={festival} />
+        <Hero night={home.night} day={home.day} awards={awards} link={company.techBehemoths} festival={festival} amber={festival ? null : amberPieces()} />
         <FestivalPage festival={festival}>
           <About {...home.about} />
           <Services title={home.services} services={services} />

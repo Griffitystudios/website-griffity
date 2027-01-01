@@ -114,9 +114,9 @@ export function amberSvg(name: string, festival?: FestivalKey | null) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${box}" fill="none">${drawing.replaceAll("ID", "cut")}</svg>`;
 }
 
-/** Her pieces one by one, for the festival scene where they move. Null when she stays at home that day. */
+/** Her pieces one by one, for the places where they move. Null when she stays at home that day. Without a festival she wears only her harness. */
 export type Pieces = Record<"tail" | "body" | "neck" | "tag" | "face" | "eyes" | "left" | "right" | "dots" | "head", string>;
-export function amberPieces(festival: FestivalKey): Pieces | null {
-  const o = outfits[festival];
+export function amberPieces(festival?: FestivalKey): Pieces | null {
+  const o = festival ? outfits[festival] : none;
   return o ? { tail: a.tail, body: a.body + a.back + a.front + a.harness + a.collar + a.bow, neck: o.neck, tag: a.tag, face: a.face, eyes: a.eyes, dots: a.dots, left: a.left, right: a.right, head: o.head + (o.mouth ?? "") } : null;
 }

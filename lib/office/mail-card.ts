@@ -21,7 +21,7 @@ const account = (rows: [string, string][]) => `<table ${table} width="100%" styl
 const words = (text: string) => `<div style="${font}font-size:16px;line-height:26px;color:#04202f">${safe(text).replace(/\n/g, "<br>")}</div>`;
 
 function card({ kind, title, line, picture, alt, blocks }: { kind: string; title: string; line: string; picture: CardPicture; alt: string; blocks: string[] }) {
-  const src = (p: CardPicture) => (p === "wordmark" ? "cid:sign-wordmark@griffitystudios" : `cid:${p}@griffitystudios`);
+  const src = (p: CardPicture) => `cid:${p}@griffitystudios`;
   return `<table ${table} width="600" style="width:100%;max-width:600px">
 <tr><td style="padding:0 0 20px"><table ${table} width="100%"><tr><td><img src="${src("wordmark")}" width="148" height="16" alt="GRIFFITYSTUDIOS" style="display:block;border:0;width:148px;height:16px"></td><td align="right" style="${font}font-size:13px;line-height:20px;color:#5d676d">${kind}</td></tr></table></td></tr>
 <tr><td bgcolor="#f7efdf" style="background:#f7efdf;border-radius:16px;padding:16px 20px 0 24px"><table ${table} width="100%"><tr><td valign="middle" style="padding:0 0 16px"><div style="${font}font-size:32px;line-height:38px;font-weight:bold;letter-spacing:-1px;color:#04202f">${title}</div><div style="${font}font-size:15px;line-height:22px;color:#04202f;padding:6px 0 0">${line}</div></td><td width="118" align="right" valign="bottom"><img src="${src(picture)}" width="118" height="154" alt="${alt}" style="display:block;border:0;width:118px;height:154px"></td></tr></table></td></tr>

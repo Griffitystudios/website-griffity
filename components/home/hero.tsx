@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { bellefair } from "@/fonts";
 import FestivalIcon from "@/components/festivals/icon";
+import FestivalScene from "@/components/festivals/scene";
 import FestivalSky from "@/components/festivals/sky";
 import ScrollCue from "@/components/site/scroll-cue";
 import { useTheme } from "@/components/site/theme";
 import type { Scene as Files } from "@/lib/content";
+import type { Pieces } from "@/lib/amber/draw";
 import type { Festival } from "@/lib/festivals/show";
 
 /** Night video in dark mode, day video in light mode. Only the one in use downloads, and phones get a smaller one. */
@@ -27,9 +29,11 @@ function Scene({ files, playing, className }: { files: Files; playing: boolean; 
   );
 }
 
-type Props = { night: Files; day: Files; awards: { lines: string[]; year: string }[]; link: string; festival?: Festival | null };
+const glow = "bg-[radial-gradient(closest-side,var(--glow),transparent)] [--glow:rgb(219_160_57/.34)] [[data-theme=light]_&]:[--glow:rgb(243_230_216/.95)]";
 
-export default function Hero({ night, day, awards, link, festival }: Props) {
+type Props = { night: Files; day: Files; awards: { lines: string[]; year: string }[]; link: string; festival?: Festival | null; /** She sits above “Scroll to explore” on days without a festival */ amber?: Pieces | null };
+
+export default function Hero({ night, day, awards, link, festival, amber }: Props) {
   const theme = useTheme();
   // The picture comes first. The video is large, so it starts when everything else is there.
   const [loaded, setLoaded] = useState(false);
@@ -60,11 +64,16 @@ export default function Hero({ night, day, awards, link, festival }: Props) {
           </span>
         ))}
       </a>
-      {festival && (
-        <div className="absolute bottom-[86px] left-1/2 w-[277px] -translate-x-1/2 md:bottom-[106px]">
-          {/* A soft light behind it, because the day picture is busy */}
-          <div aria-hidden className="light-only absolute inset-x-[-10%] bottom-[-14%] h-[78%] bg-[radial-gradient(closest-side,rgb(243_230_216/.95),transparent)]" />
-          <FestivalIcon icon={festival.icon} className="relative" />
+      {/* A soft light behind the drawing and Amber, because the picture is busy by day and she is black at night */}
+      {festival ? (
+        <div className={`absolute bottom-[86px] left-1/2 -translate-x-1/2 md:bottom-[106px] ${festival.amber ? "w-[209px] md:w-[265px]" : "w-[277px]"}`}>
+          <div aria-hidden className={`absolute inset-x-[-10%] bottom-[-14%] ${festival.amber ? "h-[120%]" : "light-only h-[78%]"} ${glow}`} />
+          {festival.amber ? <FestivalScene small icon={festival.icon} amber={festival.amber} className="w-full" /> : <FestivalIcon icon={festival.icon} className="relative" />}
+        </div>
+      ) : amber && (
+        <div className="absolute bottom-[86px] left-1/2 w-[76px] -translate-x-1/2 md:bottom-[106px] md:w-[95px]">
+          <div aria-hidden className={`absolute inset-x-[-50%] inset-y-[-16%] ${glow}`} />
+          <FestivalScene amber={amber} className="w-full" />
         </div>
       )}
       <ScrollCue href="#about" wish={festival?.wish} className="absolute bottom-0 left-1/2 -translate-x-1/2 px-3 pt-2 text-ink" />
