@@ -1,4 +1,5 @@
 import "server-only";
+import { randomInt } from "node:crypto";
 import { addColumn, openDb } from "@/lib/cms/db";
 import { newCode } from "./code";
 import { emptyBody } from "./doc-words";
@@ -139,6 +140,12 @@ CREATE TABLE IF NOT EXISTS email_people (user_id INTEGER PRIMARY KEY, address TE
   addColumn(open, "payments", "other_name", "TEXT NOT NULL DEFAULT ''");
   addColumn(open, "payments", "key", "TEXT"); // one press of the button, one payment
   open.exec("CREATE UNIQUE INDEX IF NOT EXISTS payments_key ON payments (key)");
+  // Things the company owns, and everything that happened to them. AUTOINCREMENT: the number is on a sticker and is never used again.
+  open.exec(`
+CREATE TABLE IF NOT EXISTS assets (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, category TEXT NOT NULL DEFAULT '', serial TEXT NOT NULL DEFAULT '', holder TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'In store', bought TEXT NOT NULL DEFAULT '', price INTEGER, note TEXT NOT NULL DEFAULT '', department_id INTEGER REFERENCES departments(id), gone INTEGER NOT NULL DEFAULT 0, by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS asset_steps (id INTEGER PRIMARY KEY, asset_id INTEGER NOT NULL REFERENCES assets(id), step TEXT NOT NULL, person TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', by TEXT NOT NULL, by_id INTEGER NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS asset_steps_asset ON asset_steps (asset_id);
+`);
   const { user_version } = open.prepare("PRAGMA user_version").get() as { user_version: number };
   if (user_version < 1) {
     open.exec(`
@@ -193,4 +200,18 @@ PRAGMA user_version = 2;`);
     open.exec("PRAGMA user_version = 6;");
   }
   if (user_version < 7) open.exec("INSERT OR IGNORE INTO reference_types (code, name) VALUES ('SAL', 'Salary certificate'), ('PRO', 'Promotion or new pay'), ('WAR', 'Warning letter'), ('REL', 'Relieving letter'), ('NDA', 'Confidentiality agreement'), ('AGR', 'Client agreement'), ('HAN', 'Project handover'), ('INT', 'Internship certificate'); PRAGMA user_version = 7;");
+  if (user_version < 8) {
+    // All of it or nothing, so a stop in the middle never makes them twice
+    open.exec("BEGIN IMMEDIATE");
+    // Assets got their own table, with a number and a code for the sticker. The oldest one gets number 1.
+    for (const r of open.prepare("SELECT title, data, department_id, by, by_id, at, updated_at FROM records WHERE kind = 'asset' ORDER BY id").all() as { title: string; data: string; department_id: number | null; by: string; by_id: number; at: number; updated_at: number }[]) {
+      const d = JSON.parse(r.data) as Record<string, string>, holder = d.assigned ?? "";
+      const code = Array.from({ length: 8 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)]).join("");
+      const id = Number(open.prepare("INSERT INTO assets (code, name, category, serial, holder, state, note, department_id, by, by_id, at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(code, r.title, d.category ?? "", d.serial ?? "", holder, d.status || (holder ? "In use" : "In store"), d.note ?? "", r.department_id, r.by, r.by_id, r.at, r.updated_at).lastInsertRowid);
+      const add = open.prepare("INSERT INTO asset_steps (asset_id, step, person, by, by_id, at) VALUES (?, ?, ?, ?, ?, ?)");
+      add.run(id, "added", "", r.by, r.by_id, r.at);
+      if (holder) add.run(id, "given", holder, r.by, r.by_id, r.updated_at);
+    }
+    open.exec("DELETE FROM records WHERE kind = 'asset'; PRAGMA user_version = 8; COMMIT;");
+  }
 });

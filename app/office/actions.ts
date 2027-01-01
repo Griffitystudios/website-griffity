@@ -36,6 +36,8 @@ import { forget, syncSoon } from "@/lib/office/google";
 import { approvePhone, finishPhone, finishScan, homeDone, newPairLink, pairScreen, removePhone, setDoor, startHome, startPhone, strict, type Step } from "@/lib/office/door";
 import { answerMachine, savePins } from "@/lib/office/machine";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from "@simplewebauthn/server";
+import { moveAsset, removeAsset, saveAsset } from "@/lib/office/assets";
+import type { AssetInput, AssetMove } from "@/lib/office/asset-words";
 import { saveRecord, removeRecord } from "@/lib/office/records";
 import { savePortalLogin, setPortalActive } from "@/lib/office/portal";
 import { getDepartments, saveDepartment, saveHours, saveMaintenance, saveLetterhead, saveMail, savePaper, savePayRules, saveSecurity, saveType, saveVat, type Hours, type Letterhead, type Paper, type PayRules, type Vat } from "@/lib/office/settings";
@@ -785,7 +787,19 @@ export async function setPayRules(input: PayRules) {
   return safely(async () => savePayRules(input, (await payUser(3)).name));
 }
 
-// ----- Assets, announcements and procedures. The module checks each person's level. -----
+// ----- Assets. The module checks each person's level. -----
+
+export async function saveAssetItem(id: number | null, input: AssetInput) {
+  return safely(async () => saveAsset(await mustBeAllowed("records"), id === null ? null : Number(id), input));
+}
+export async function moveAssetItem(id: number, what: AssetMove, input: { person?: string; note?: string }) {
+  return safely(async () => { moveAsset(await mustBeAllowed("records"), Number(id), what, input); return true; });
+}
+export async function dropAsset(id: number) {
+  return safely(async () => { removeAsset(await mustBeAllowed("records", 3), Number(id)); return true; });
+}
+
+// ----- Announcements and procedures. The module checks each person's level. -----
 
 export async function saveRecordItem(kind: string, id: number | null, input: { title: string; data: Record<string, unknown> }) {
   return safely(async () => saveRecord(await mustBeAllowed("records", 1), kind, id === null || id === undefined ? null : Number(id), input));

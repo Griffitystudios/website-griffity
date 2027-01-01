@@ -1,14 +1,8 @@
 // Shared by the server and the forms. Keep this file free of server-only imports.
-// Assets, announcements and procedures share one table. Each kind has its own fields.
+// Announcements and procedures share one table. Each kind has its own fields.
 export type FieldDef = { key: string; label: string; kind: "text" | "long" | "date" | "choice"; options?: string[]; required?: boolean };
 export type KindDef = { label: string; plural: string; about: string; titleLabel: string; fields: FieldDef[]; path: string };
 export const kinds: Record<string, KindDef> = {
-  asset: { label: "Asset", plural: "Assets", path: "assets", about: "Laptops, phones, furniture and other things we own, and who has them.", titleLabel: "Name", fields: [
-    { key: "category", label: "Kind (laptop, desk, phone...)", kind: "text" },
-    { key: "serial", label: "Serial or ID number", kind: "text" },
-    { key: "assigned", label: "Who has it", kind: "text" },
-    { key: "status", label: "Status", kind: "choice", options: ["In use", "In store", "Being repaired", "Lost or gone"], required: true },
-    { key: "note", label: "Note", kind: "long" }] },
   announcement: { label: "Announcement", plural: "Announcements", path: "announcements", about: "Short notes for the team. Pinned ones stay at the top of the start page.", titleLabel: "Title", fields: [
     { key: "body", label: "Message", kind: "long", required: true },
     { key: "pinned", label: "Keep at the top", kind: "choice", options: ["No", "Yes"] },

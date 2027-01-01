@@ -38,4 +38,4 @@ export function middleware(request: NextRequest) {
 }
 
 // The office and the portal must stay out of this list: Next.js cuts every upload that passes here at 10 MB.
-export const config = { runtime: "nodejs", matcher: ["/((?!(?:_next|office|admin|portal|check|share|door|iclock|api|media|images|video|logos|covers)(?:/|$)).*)"] };
+export const config = { runtime: "nodejs", matcher: ["/((?!(?:_next|office|admin|portal|check|a|A|share|door|iclock|api|media|images|video|logos|covers)(?:/|$)).*)"] };

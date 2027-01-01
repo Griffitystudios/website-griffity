@@ -20,5 +20,5 @@ export function opensAt(until: string, now = Date.now()) {
 }
 
 /** These stay open while the website is closed: the office, the client portal, and every link on a paper or in an email. */
-const staysOpen = /^\/(office|admin|portal|check|share|door|iclock|api|media|images|video|logos|covers|_next|robots\.txt|favicon\.ico)(\/|$)/;
+const staysOpen = /^\/(office|admin|portal|check|a|A|share|door|iclock|api|media|images|video|logos|covers|_next|robots\.txt|favicon\.ico)(\/|$)/;
 export const isWebsitePage = (path: string) => !staysOpen.test(path);

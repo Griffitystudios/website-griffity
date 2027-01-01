@@ -58,8 +58,6 @@ function RecordForm({ kind, level, row, onDone, cancel }: { kind: string; level:
 function summary(kind: string, row: RecordView) {
   return [
     row.department ?? "Everyone",
-    kind === "asset" && row.data.status,
-    kind === "asset" && row.data.assigned && `with ${row.data.assigned}`,
     kind === "announcement" && row.data.pinned === "Yes" && "Pinned",
     kind === "sop" && row.data.version && `version ${row.data.version}`,
     row.by,

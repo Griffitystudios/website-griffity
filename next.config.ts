@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
   
+  /* The stickers on our things have a link of only capitals, which makes their QR code easier to scan */
+  async rewrites() {
+    return [{ source: "/A/:code", destination: "/a/:code" }];
+  },
+
   /* Redirects for www/non-www consistency */
   async redirects() {
     return [
